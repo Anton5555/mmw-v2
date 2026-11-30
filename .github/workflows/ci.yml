@@ -5,9 +5,12 @@ on:
   push:
     branches: [master]
 
+# A new commit on a PR cancels that PR's older run. Pushes to master never
+# cancel each other: each gets its own group (a shared group would still drop a
+# pending run when a newer one queues), so every master commit is verified.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
