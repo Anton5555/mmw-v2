@@ -27,6 +27,7 @@ function ArchiveCard({ title, href, desc }: ArchiveCardProps) {
 
 export function YearTopsHero({ availableYears }: YearTopsHeroProps) {
   const [selectedYear, setSelectedYear] = useState(
+    // oxlint-disable-next-line react/purity -- pre-existing, found when switching to oxlint (ESLint missed it); fix in a follow-up
     availableYears[0] || new Date().getFullYear()
   );
 

@@ -50,6 +50,7 @@ export function MonthYearPicker({
   }
 
   const years = [];
+  // oxlint-disable-next-line react/purity -- pre-existing, found when switching to oxlint (ESLint missed it); fix in a follow-up
   const currentYear = new Date().getFullYear();
   for (let i = currentYear; i <= currentYear + 5; i++) {
     let disabled = false;

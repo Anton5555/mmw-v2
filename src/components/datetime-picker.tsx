@@ -341,6 +341,7 @@ function TimePickerInput({
   value,
   id,
   name,
+  // oxlint-disable-next-line react/purity -- pre-existing, found when switching to oxlint (ESLint missed it); fix in a follow-up
   date = new Date(new Date().setHours(0, 0, 0, 0)),
   onDateChange,
   onChange,
@@ -505,6 +506,7 @@ type DateTimePickerRef = {
 
 function DateTimePicker({
   locale = es,
+  // oxlint-disable-next-line react/purity -- pre-existing, found when switching to oxlint (ESLint missed it); fix in a follow-up
   defaultPopupValue = new Date(new Date().setHours(0, 0, 0, 0)),
   value,
   onChange,

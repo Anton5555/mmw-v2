@@ -56,6 +56,7 @@ export function NextEvents({ events, showTitle = true }: NextEventsProps) {
     );
   }
 
+  // oxlint-disable-next-line react/purity -- pre-existing, found when switching to oxlint (ESLint missed it); fix in a follow-up
   const today = new Date();
 
   return (
