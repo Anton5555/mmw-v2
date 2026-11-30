@@ -1,0 +1,43 @@
+name: Setup
+description: >-
+  Node, pnpm and installed dependencies. Caches node_modules itself plus the
+  Prisma client and zod schemas that `postinstall` generates, so an exact cache
+  hit skips `pnpm install` entirely. On a miss it installs from the pnpm store
+  cache and saves both for the next run. Pushes to master seed the cache every
+  PR restores.
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .node-version
+
+    # Key on everything that changes what install produces: Node version,
+    # lockfile, and the Prisma schema (postinstall runs `prisma generate`).
+    - id: deps
+      uses: actions/cache@v4
+      with:
+        path: |
+          node_modules
+          generated/prisma
+          src/lib/validations/generated
+        key: deps-${{ runner.os }}-${{ hashFiles('.node-version') }}-${{ hashFiles('pnpm-lock.yaml', 'prisma/schema.prisma') }}
+
+    - if: steps.deps.outputs.cache-hit != 'true'
+      id: store
+      shell: bash
+      run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+
+    - if: steps.deps.outputs.cache-hit != 'true'
+      uses: actions/cache@v4
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: pnpm-store-${{ runner.os }}-
+
+    - if: steps.deps.outputs.cache-hit != 'true'
+      shell: bash
+      run: pnpm install --frozen-lockfile

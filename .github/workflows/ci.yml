@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  # `prisma generate` (postinstall) reads prisma.config.ts, which needs DIRECT_URL.
+  # `prisma generate` (postinstall, on a deps cache miss) reads prisma.config.ts, which needs DIRECT_URL.
   DIRECT_URL: postgresql://test:test@localhost:5432/test
   DATABASE_URL: postgresql://test:test@localhost:5432/test
 
@@ -26,12 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - run: pnpm typecheck
       - run: pnpm lint
 
@@ -40,12 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       - run: pnpm test:coverage
       - uses: actions/upload-artifact@v4
         if: always()
@@ -59,12 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
       # Boots a throwaway PostgreSQL (npm `embedded-postgres`) and applies the real migrations.
       - run: pnpm test:integration
 
@@ -92,16 +77,11 @@ jobs:
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-dummy
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-          cache: pnpm
+      - uses: ./.github/actions/setup
       - uses: actions/cache@v4
         with:
           path: .next/cache
           key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**') }}
           restore-keys: |
             nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-      - run: pnpm install --frozen-lockfile
       - run: pnpm build
