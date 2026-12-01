@@ -28,6 +28,7 @@ export default function TermsPage() {
         <p>
           El servicio se ofrece tal cual, sin garantía de disponibilidad
           continua. El tratamiento de datos está en la{' '}
+          {/* oxlint-disable-next-line nextjs/no-html-link-for-pages -- pre-existing, found when switching to oxlint (ESLint missed it); fix in a follow-up */}
           <a href="/privacy" className="text-yellow-500 hover:underline">
             política de privacidad
           </a>

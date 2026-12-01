@@ -51,7 +51,9 @@ export function CreateEventSheet({
       title: '',
       description: '',
       type: 'OTHER',
+      // oxlint-disable-next-line react/purity -- pre-existing, found when switching to oxlint (ESLint missed it); fix in a follow-up
       month: selectedDate?.getMonth() ?? new Date().getMonth() + 1,
+      // oxlint-disable-next-line react/purity -- pre-existing, found when switching to oxlint (ESLint missed it); fix in a follow-up
       day: selectedDate?.getDate() ?? new Date().getDate(),
       time: selectedDate,
     },

@@ -43,7 +43,7 @@ pnpm test:integration # run integration tests against a real PostgreSQL
 pnpm test:watch      # watch mode
 pnpm test:coverage   # with coverage report in ./coverage
 pnpm typecheck       # tsc --noEmit
-pnpm lint            # eslint
+pnpm lint            # oxlint, then eslint for the one rule oxlint lacks
 ```
 
 - Tests are colocated as `*.test.ts(x)` next to the code they cover. Unit tests need no database or network: `@/lib/db`, `@/lib/auth` and `fetch` are mocked per test.

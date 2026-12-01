@@ -38,6 +38,7 @@ export function OscarResultsPageClient({
 
   // Only enable streaming if ceremony has started
   const ceremonyStarted =
+    // oxlint-disable-next-line react/purity -- pre-existing, found when switching to oxlint (ESLint missed it); fix in a follow-up
     edition.ceremonyDate && new Date(edition.ceremonyDate) <= new Date();
 
   useOscarResultsStream(
