@@ -42,7 +42,7 @@ pnpm test            # run unit tests once (vitest)
 pnpm test:integration # run integration tests against a real PostgreSQL
 pnpm test:watch      # watch mode
 pnpm test:coverage   # with coverage report in ./coverage
-pnpm typecheck       # tsc --noEmit
+pnpm typecheck       # TypeScript 7 (native) tsc --noEmit; the `typescript` package stays 5.x for ESLint, Next and editors
 pnpm lint            # oxlint, then eslint for the one rule oxlint lacks
 ```
 
