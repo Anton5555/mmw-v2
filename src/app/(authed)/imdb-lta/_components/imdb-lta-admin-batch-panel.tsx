@@ -43,6 +43,12 @@ export function ImdbLtaAdminBatchPanel({
     startRotate(async () => {
       try {
         const result = await rotateBatchNowAction();
+        if (!result.ok) {
+          toast.error(result.error);
+          // The lote may have rotated even though the announce failed.
+          router.refresh();
+          return;
+        }
         if (
           !result.rotation.rotated &&
           result.rotation.reason?.includes('anuncio')
@@ -58,10 +64,8 @@ export function ImdbLtaAdminBatchPanel({
           toast.message(result.rotation.reason ?? 'Sin cambios');
         }
         router.refresh();
-      } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : 'No se pudo rotar el lote'
-        );
+      } catch {
+        toast.error('No se pudo rotar el lote');
       }
     });
   };
@@ -71,13 +75,13 @@ export function ImdbLtaAdminBatchPanel({
     startRemind(async () => {
       try {
         const result = await remindOpenBatchAction();
+        if (!result.ok) {
+          toast.error(result.error);
+          return;
+        }
         toast.success(`Recordatorio del lote #${result.batchNumber} enviado`);
-      } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : 'No se pudo mandar el recordatorio'
-        );
+      } catch {
+        toast.error('No se pudo mandar el recordatorio');
       }
     });
   };

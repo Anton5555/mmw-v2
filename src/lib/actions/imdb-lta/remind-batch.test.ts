@@ -26,12 +26,26 @@ beforeEach(() => {
 describe('remindOpenBatchAction', () => {
   it('rejects users who are not admins', async () => {
     mocks.getSession.mockResolvedValue({ user: { id: 'u1', role: 'user' } });
-    await expect(remindOpenBatchAction()).rejects.toThrow('Solo admins');
+    await expect(remindOpenBatchAction()).resolves.toEqual({
+      ok: false,
+      error: 'Solo admins pueden mandar el recordatorio',
+    });
     expect(mocks.remindOpenBatch).not.toHaveBeenCalled();
   });
 
   it('sends the open-batch reminder for admins', async () => {
-    await expect(remindOpenBatchAction()).resolves.toEqual({ batchNumber: 3 });
+    await expect(remindOpenBatchAction()).resolves.toEqual({
+      ok: true,
+      batchNumber: 3,
+    });
     expect(mocks.remindOpenBatch).toHaveBeenCalledOnce();
+  });
+
+  it('returns the Telegram error instead of throwing', async () => {
+    mocks.remindOpenBatch.mockRejectedValueOnce(new Error('Telegram caído'));
+    await expect(remindOpenBatchAction()).resolves.toEqual({
+      ok: false,
+      error: 'Telegram caído',
+    });
   });
 });

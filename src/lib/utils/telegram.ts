@@ -109,15 +109,101 @@ export async function sendTelegramAlbum(
       : {}),
   }));
 
+  const chatId = options.chatId ?? getLtaTelegramChatId();
+
   try {
-    return await callTelegram('sendMediaGroup', {
-      chat_id: options.chatId ?? getLtaTelegramChatId(),
-      media,
-    });
+    return await callTelegram('sendMediaGroup', { chat_id: chatId, media });
   } catch (error) {
+    if (error instanceof Error && UNREACHABLE_MEDIA_URL.test(error.message)) {
+      // Telegram could not download one of the URLs (host blocks it, times
+      // out, or the file is gone). Download them here and upload the bytes.
+      console.warn(
+        'Telegram could not fetch a photo URL; uploading the album instead:',
+        error.message
+      );
+      return await uploadTelegramAlbum(photos.slice(0, 10), chatId);
+    }
     console.error('Failed to send Telegram album:', error);
     throw error;
   }
+}
+
+const UNREACHABLE_MEDIA_URL =
+  /WEBPAGE_|failed to get HTTP URL content|wrong file identifier\/HTTP URL/i;
+
+const PHOTO_DOWNLOAD_TIMEOUT_MS = 8000;
+
+async function downloadPhoto(url: string): Promise<Blob | null> {
+  try {
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(PHOTO_DOWNLOAD_TIMEOUT_MS),
+    });
+    const type = response.headers.get('content-type') ?? '';
+    if (!response.ok || !type.startsWith('image/')) {
+      console.warn(`Skipping album photo ${url}: ${response.status} ${type}`);
+      return null;
+    }
+    return await response.blob();
+  } catch (error) {
+    console.warn(`Skipping album photo ${url}:`, error);
+    return null;
+  }
+}
+
+/**
+ * Same album as sendTelegramAlbum, but the photos are downloaded here and sent
+ * as multipart. Photos that cannot be downloaded are left out; the caption
+ * moves to the first photo that remains.
+ */
+async function uploadTelegramAlbum(
+  photos: Array<{ url: string; caption?: string }>,
+  chatId: string
+) {
+  const caption = photos.find((photo) => photo.caption)?.caption;
+  const blobs = (await Promise.all(photos.map((p) => downloadPhoto(p.url)))).filter(
+    (blob): blob is Blob => blob !== null
+  );
+
+  if (blobs.length === 0) {
+    throw new Error('No se pudo descargar ningún póster para Telegram');
+  }
+
+  if (blobs.length === 1) {
+    // sendMediaGroup needs at least two items.
+    return sendTelegramPhotoUpload(Buffer.from(await blobs[0].arrayBuffer()), {
+      chatId,
+      caption,
+      filename: 'poster.jpg',
+    });
+  }
+
+  const form = new FormData();
+  form.append('chat_id', chatId);
+  form.append(
+    'media',
+    JSON.stringify(
+      blobs.map((_, index) => ({
+        type: 'photo',
+        media: `attach://photo${index}`,
+        ...(index === 0 && caption ? { caption, parse_mode: 'HTML' } : {}),
+      }))
+    )
+  );
+  blobs.forEach((blob, index) => {
+    form.append(`photo${index}`, blob, `poster${index}.jpg`);
+  });
+
+  const url = `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMediaGroup`;
+  const response = await fetch(url, { method: 'POST', body: form });
+  const data = (await response.json()) as TelegramApiResponse;
+
+  if (!response.ok || !data.ok) {
+    throw new Error(
+      `Telegram API error (sendMediaGroup upload): ${data.description ?? response.status}`
+    );
+  }
+
+  return data;
 }
 
 /**

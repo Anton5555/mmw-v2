@@ -89,6 +89,70 @@ describe('telegram helpers', () => {
     ]);
   });
 
+  it('sendTelegramAlbum uploads the posters when Telegram cannot fetch a URL', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const image = () => ({
+      ok: true,
+      status: 200,
+      headers: new Headers({ 'content-type': 'image/jpeg' }),
+      blob: async () => new Blob(['jpeg'], { type: 'image/jpeg' }),
+    });
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: async () => ({
+          ok: false,
+          description:
+            'Bad Request: failed to send message #2 with the error message "WEBPAGE_CURL_FAILED"',
+        }),
+      })
+      .mockResolvedValueOnce(image())
+      .mockRejectedValueOnce(new Error('connect ETIMEDOUT'))
+      .mockResolvedValueOnce(image())
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ ok: true, result: [] }),
+      });
+
+    await sendTelegramAlbum([
+      { url: 'https://img/1.jpg', caption: 'Lote' },
+      { url: 'https://img/2.jpg' },
+      { url: 'https://img/3.jpg' },
+    ]);
+
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    const [url, init] = fetchMock.mock.calls[4] as [string, RequestInit];
+    expect(url).toContain('/sendMediaGroup');
+    const form = init.body as FormData;
+    expect(form.get('chat_id')).toBe('chat-lta');
+    expect(JSON.parse(form.get('media') as string)).toEqual([
+      {
+        type: 'photo',
+        media: 'attach://photo0',
+        caption: 'Lote',
+        parse_mode: 'HTML',
+      },
+      { type: 'photo', media: 'attach://photo1' },
+    ]);
+    expect(form.get('photo0')).toBeInstanceOf(Blob);
+    expect(form.get('photo1')).toBeInstanceOf(Blob);
+    expect(form.get('photo2')).toBeNull();
+  });
+
+  it('sendTelegramAlbum does not retry other Telegram errors', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 403,
+      json: async () => ({ ok: false, description: 'Forbidden: bot was kicked' }),
+    });
+    await expect(
+      sendTelegramAlbum([{ url: 'https://img/1.jpg' }, { url: 'https://img/2.jpg' }])
+    ).rejects.toThrow('bot was kicked');
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it('sendTelegramMessage can reply to another message', async () => {
     await sendTelegramMessage('pista', {
       chatId: 'chat-lta',

@@ -38,7 +38,30 @@ function revalidateLta() {
  * If the current open batch was never announced (e.g. Telegram failed last time),
  * only retries the announce — does not open another batch.
  */
-export async function rotateBatchNowAction() {
+type RotateResult = Awaited<ReturnType<typeof rotateBatchNow>>;
+
+/**
+ * Returns the error instead of throwing: production replaces thrown server
+ * action messages with React #441, so the admin would not see why it failed.
+ */
+export async function rotateBatchNowAction(): Promise<
+  ({ ok: true } & RotateResult) | { ok: false; error: string }
+> {
+  try {
+    return { ok: true, ...(await rotateBatchNow()) };
+  } catch (error) {
+    console.error('[imdb-lta] rotateBatchNow failed:', error);
+    return {
+      ok: false,
+      error:
+        error instanceof Error && error.message
+          ? error.message
+          : 'No se pudo rotar el lote',
+    };
+  }
+}
+
+async function rotateBatchNow() {
   await requireAdmin();
 
   const open = await getOpenBatch();
