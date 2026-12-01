@@ -83,10 +83,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - uses: actions/cache@v4
+      # Next.js (Turbopack) build cache. Only master pushes save it, so every PR
+      # restores the newest master cache instead of each push adding ~330 MB to
+      # the 10 GB repo cache. The last restore key reuses a cache from an older
+      # lockfile: Turbopack rebuilds whatever changed and discards a cache from
+      # another Next.js version, so a dependency PR no longer builds cold.
+      - uses: actions/cache/restore@v4
         with:
           path: .next/cache
-          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**') }}
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: |
             nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            nextjs-${{ runner.os }}-
       - run: pnpm build
+      - uses: actions/cache/save@v4
+        if: github.event_name == 'push'
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
