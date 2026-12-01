@@ -27,8 +27,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+        id: setup
       - run: pnpm typecheck
+      # Runs even when typecheck failed, so one red run shows every type and
+      # lint error instead of hiding lint behind the first failure. The job
+      # still fails if either step does.
       - run: pnpm lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
 
   test:
     name: Unit tests
