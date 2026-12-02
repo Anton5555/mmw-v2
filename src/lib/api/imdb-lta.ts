@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { rereadOnUniqueRace } from '@/lib/prisma-unique';
 import { ImdbLtaPhase } from '@generated/prisma/client';
 import {
   findMovieByImdbId,
@@ -48,12 +49,16 @@ export type LookupMovieResult =
   | { status: 'not_found'; message: string };
 
 async function getOrCreateConfig() {
-  // Atomic upsert: two concurrent first requests must not both try to insert the row.
-  return prisma.imdbLtaConfig.upsert({
-    where: { id: CONFIG_ID },
-    create: { id: CONFIG_ID, phase: ImdbLtaPhase.NOMINATION_OPEN },
-    update: {},
-  });
+  // Two concurrent first requests can both try to insert the row; the loser re-reads it.
+  return rereadOnUniqueRace(
+    () =>
+      prisma.imdbLtaConfig.upsert({
+        where: { id: CONFIG_ID },
+        create: { id: CONFIG_ID, phase: ImdbLtaPhase.NOMINATION_OPEN },
+        update: {},
+      }),
+    () => prisma.imdbLtaConfig.findUniqueOrThrow({ where: { id: CONFIG_ID } })
+  );
 }
 
 export async function getImdbLtaPhase(): Promise<ImdbLtaPhase> {
@@ -126,11 +131,15 @@ export async function getMyNominationList(
 }
 
 async function ensureNominationList(userId: string) {
-  return prisma.imdbLtaNominationList.upsert({
-    where: { userId },
-    create: { userId },
-    update: {},
-  });
+  return rereadOnUniqueRace(
+    () =>
+      prisma.imdbLtaNominationList.upsert({
+        where: { userId },
+        create: { userId },
+        update: {},
+      }),
+    () => prisma.imdbLtaNominationList.findUniqueOrThrow({ where: { userId } })
+  );
 }
 
 /** Guardar is only valid while the list still has 25–50 films. */
@@ -932,11 +941,18 @@ export async function markNotSeen(userId: string, movieId: number) {
     throw new Error('Esta película no es candidata de IMDB LTA');
   }
 
-  await prisma.imdbLtaSkip.upsert({
-    where: { userId_movieId: { userId, movieId } },
-    create: { userId, movieId },
-    update: {},
-  });
+  await rereadOnUniqueRace(
+    () =>
+      prisma.imdbLtaSkip.upsert({
+        where: { userId_movieId: { userId, movieId } },
+        create: { userId, movieId },
+        update: {},
+      }),
+    () =>
+      prisma.imdbLtaSkip.findUniqueOrThrow({
+        where: { userId_movieId: { userId, movieId } },
+      })
+  );
 
   return { movieId, skipped: true as const };
 }
