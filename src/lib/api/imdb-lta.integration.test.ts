@@ -193,27 +193,39 @@ describe('ratings', () => {
     await expect(submitRating(rater.id, movie.id, 8)).rejects.toThrow(/puntajes están cerrados/);
   });
 
-  it('stores a rating and rejects a second one from the same user (real unique constraint)', async () => {
+  it('refuses a movie whose lote has not come out yet', async () => {
     const [nominator, rater] = await createUsers(2);
     const movie = await createMovie();
     await nominate(nominator.id, [movie.id]);
 
+    await expect(submitRating(rater.id, movie.id, 8)).rejects.toThrow('todavía no salió en un lote');
+    expect(await prisma.imdbLtaRating.count()).toBe(0);
+  });
+
+  it('stores a rating and updates it on a second submit (one row per user and movie)', async () => {
+    const [nominator, rater] = await createUsers(2);
+    const movie = await createMovie();
+    await nominate(nominator.id, [movie.id]);
+    await closeBatch([movie.id]);
+
     await expect(submitRating(rater.id, movie.id, 8)).resolves.toMatchObject({ movieId: movie.id, score: 8 });
-    await expect(submitRating(rater.id, movie.id, 3)).rejects.toThrow('Ya puntuaste esta película');
-    expect(await prisma.imdbLtaRating.count()).toBe(1);
+    await expect(submitRating(rater.id, movie.id, 3)).resolves.toMatchObject({ movieId: movie.id, score: 3 });
+    expect(await prisma.imdbLtaRating.findMany({ select: { score: true } })).toEqual([{ score: 3 }]);
   });
 
   it('turns a simultaneous double-submit into a single rating', async () => {
     const [nominator, rater] = await createUsers(2);
     const movie = await createMovie();
     await nominate(nominator.id, [movie.id]);
+    await closeBatch([movie.id]);
 
     const results = await Promise.allSettled([
       submitRating(rater.id, movie.id, 8),
       submitRating(rater.id, movie.id, 8),
     ]);
 
-    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    // Submitting again updates the rating, so a double-click must succeed twice, not error.
+    expect(results.filter((r) => r.status === 'rejected')).toEqual([]);
     expect(await prisma.imdbLtaRating.count()).toBe(1);
   });
 
@@ -270,6 +282,8 @@ describe('official ranking', () => {
     const raters = await createUsers(7);
     const [best, popular, plain, tooFew] = await createMovies(4);
     await nominate(nominator.id, [best.id, popular.id, plain.id, tooFew.id]);
+    // Only movies from released (closed) lotes are ranked.
+    await closeBatch([best.id, popular.id, plain.id, tooFew.id]);
 
     const rate = (movie: { id: number }, scores: number[]) =>
       prisma.imdbLtaRating.createMany({
