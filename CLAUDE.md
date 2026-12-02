@@ -7,6 +7,7 @@ Read [docs/INDEX.md](docs/INDEX.md) before changing a feature. Product rules liv
 ## How to work in this repo
 
 - Package manager is pnpm. Default branch is `master`.
+- Git hooks (`lefthook.yml`) lint staged files on commit and run `pnpm typecheck` + `pnpm lint` on push. Don't bypass them with `--no-verify`; in a new worktree run `pnpm install` first.
 - React Compiler is on (`reactCompiler: true`). Do not add `useMemo`, `useCallback`, or `React.memo` unless a profile shows a real bottleneck.
 - Authenticate inside every server action and route handler. `src/proxy.ts` only checks that a session cookie exists.
 - After a Prisma schema change: `pnpm db:generate`, then `pnpm db:migrate:create <name>` (does not apply SQL), review the SQL, then `pnpm db:migrate:deploy`. Do not `db:push` against a shared database.

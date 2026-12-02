@@ -51,6 +51,7 @@ pnpm lint            # oxlint, then eslint for the one rule oxlint lacks
 - Component tests opt into jsdom with a `// @vitest-environment jsdom` comment at the top of the file.
 - **Integration tests** (`*.integration.test.ts`) run the real Prisma client against a real PostgreSQL 17 that is started for the run (npm `embedded-postgres`, no Docker needed), with the actual migrations applied via `prisma migrate deploy`. Use them for what mocks can't verify: raw SQL, unique-constraint errors, transactions, concurrency and aggregates. Tests call `resetDatabase()` in `beforeEach` and build data with the helpers in `tests/integration/factories.ts`. To use your own local database instead, set `TEST_DATABASE_URL`; it must be on `localhost` and its name must contain `test` (tests truncate every table, and the runner refuses anything else).
 - GitHub Actions (`.github/workflows/ci.yml`) runs typecheck + lint, unit tests, integration tests, and `next build` on every PR and push to `master`.
+- **Git hooks** ([lefthook](https://lefthook.dev), `lefthook.yml`) install with `pnpm install`. `pre-commit` runs oxlint and ESLint with `--fix` on the staged files and re-stages the fixes; `pre-push` runs `pnpm typecheck` and `pnpm lint`, the same commands as CI's `Typecheck & lint` job. A new `git worktree` needs its own `pnpm install` before committing. If a hook is slow or wrong, fix the hook rather than skipping it with `--no-verify`.
 
 ## Database Setup and Migrations
 

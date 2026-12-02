@@ -1,0 +1,23 @@
+# Git hooks (lefthook, installed by `pnpm install`). Budget: under 9s each.
+# pre-commit lints and fixes only the staged files; pre-push runs the same
+# commands as CI's "Typecheck & lint" job, so a push that passes here passes
+# there. Every job runs even if another fails, so one run shows every error.
+
+pre-commit:
+  jobs:
+    - name: oxlint
+      glob: "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
+      run: pnpm exec oxlint --fix {staged_files}
+      stage_fixed: true
+    - name: eslint
+      glob: "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}"
+      run: pnpm exec eslint --fix --no-warn-ignored {staged_files}
+      stage_fixed: true
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: typecheck
+      run: pnpm typecheck
+    - name: lint
+      run: pnpm lint
