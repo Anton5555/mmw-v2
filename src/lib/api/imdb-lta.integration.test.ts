@@ -76,18 +76,22 @@ describe('nominations', () => {
   });
 
   it('lets exactly one of two simultaneous identical nominations win', async () => {
-    const user = await createUser();
-    const movie = await createMovie();
+    // The race only shows up some of the time, so run it from a fresh database 50 times.
+    for (let attempt = 0; attempt < 50; attempt++) {
+      await resetDatabase();
+      const user = await createUser();
+      const movie = await createMovie();
 
-    const results = await Promise.allSettled([
-      addNomination(user.id, movie.id),
-      addNomination(user.id, movie.id),
-    ]);
+      const results = await Promise.allSettled([
+        addNomination(user.id, movie.id),
+        addNomination(user.id, movie.id),
+      ]);
 
-    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-    const failure = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
-    expect(failure.reason.message).toBe('Esta película ya está en tu lista');
-    expect(await prisma.imdbLtaNomination.count()).toBe(1);
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const failure = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+      expect(failure.reason.message).toBe('Esta película ya está en tu lista');
+      expect(await prisma.imdbLtaNomination.count()).toBe(1);
+    }
   });
 
   it('enforces the 50-movie cap', async () => {

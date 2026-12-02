@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { rereadOnUniqueRace } from '@/lib/prisma-unique';
 import { env } from '@/env';
 import {
   ImdbLtaBatchStatus,
@@ -25,11 +26,15 @@ import {
 const CONFIG_ID = 1;
 
 async function getRatingPhase(): Promise<ImdbLtaPhase> {
-  const config = await prisma.imdbLtaConfig.upsert({
-    where: { id: CONFIG_ID },
-    create: { id: CONFIG_ID, phase: ImdbLtaPhase.NOMINATION_OPEN },
-    update: {},
-  });
+  const config = await rereadOnUniqueRace(
+    () =>
+      prisma.imdbLtaConfig.upsert({
+        where: { id: CONFIG_ID },
+        create: { id: CONFIG_ID, phase: ImdbLtaPhase.NOMINATION_OPEN },
+        update: {},
+      }),
+    () => prisma.imdbLtaConfig.findUniqueOrThrow({ where: { id: CONFIG_ID } })
+  );
   return config.phase;
 }
 
