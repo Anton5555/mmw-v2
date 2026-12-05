@@ -87,4 +87,3 @@ The board subscription is unused while the feature flag is off. The Oscar result
 
 - Supabase Auth and Supabase Storage policies for login. Storage uploads go through the AWS SDK.
 - Drizzle. It is only an optional Better Auth peer in the lockfile.
-- A production `migrate deploy` step in `vercel.json`. An earlier decision was to run migrations in the Vercel production build and skip them on preview. This tree does not encode that command. Confirm it in the Vercel project before relying on it ([HISTORY.md](HISTORY.md)).
