@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { formatOpenBatchCaption, pickNextBatchMovieIds } from './imdb-lta-batches';
+import {
+  formatBatchDiscussionMessage,
+  formatOpenBatchCaption,
+  pickNextBatchMovieIds,
+} from './imdb-lta-batches';
 
 type Row = Parameters<typeof pickNextBatchMovieIds>[0][number];
 
@@ -182,5 +186,18 @@ describe('formatOpenBatchCaption', () => {
 
     expect(caption).toContain('<code>http://localhost:3000/imdb-lta/lote</code>');
     expect(caption).not.toContain('<a href=');
+  });
+});
+
+describe('formatBatchDiscussionMessage', () => {
+  it('names the movie with its year and escapes the title', () => {
+    expect(
+      formatBatchDiscussionMessage({
+        title: 'A & B',
+        releaseDate: new Date('2010-01-01T00:00:00.000Z'),
+      })
+    ).toBe(
+      '💬 Charlemos de <b>A &amp; B</b> (2010), bardeenla, digan por qué les gusta, lo que les pinte, quiero ver sangre.'
+    );
   });
 });

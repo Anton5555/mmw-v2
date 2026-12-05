@@ -145,6 +145,11 @@ async function ImdbLtaAdminVotesPageContent() {
                   openedAt: openBatch.batch.openedAt.toISOString(),
                   movieCount: openBatch.movies.length,
                   announced: openBatch.batch.announcedAt !== null,
+                  movies: openBatch.movies.map((movie) => ({
+                    id: movie.id,
+                    title: movie.title,
+                    year: movie.releaseDate.getUTCFullYear(),
+                  })),
                 }
               : null
           }
