@@ -15,6 +15,7 @@ import { ImdbLtaPhaseNav } from '../_components/imdb-lta-phase-nav';
 import { RatingPageClient } from './_components/rating-page-client';
 import { RevisarProgressCard } from './_components/revisar-progress-card';
 import { RevisarMyNominations } from './_components/revisar-my-nominations';
+import { BonusNominationSection } from '../_components/bonus-nomination-section';
 import { getCurrentSession } from '@/lib/get-session';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 
@@ -126,6 +127,7 @@ async function ImdbLtaRatePageContent({ searchParams }: RatePageProps) {
             filter={filter}
             onlyShort={onlyShort}
           />
+          {isRatingOpen && <BonusNominationSection userId={session.user.id} />}
           <RevisarMyNominations
             nominations={list.myNominations.map((movie) => ({
               id: movie.id,

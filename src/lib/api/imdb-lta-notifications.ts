@@ -28,6 +28,38 @@ export function formatBatchAllRatedMessage(input: {
   return `🎉 Feliciten a <b>${escapeHtml(input.userName)}</b> que vio y puntuó todas las películas del lote #${input.batchNumber} (solo ${input.finishedCount} de ${input.activeRaterCount} ${verb})`;
 }
 
+/** Telegram claim keys for the bonus window posts; the timestamp makes a retry reuse the key. */
+export function bonusOpenNotificationKey(openedAt: Date): string {
+  return `bonus-open:${openedAt.toISOString()}`;
+}
+
+export function bonusCloseNotificationKey(closedAt: Date): string {
+  return `bonus-close:${closedAt.toISOString()}`;
+}
+
+const bonusDeadlineFormatter = new Intl.DateTimeFormat('es-AR', {
+  timeZone: 'America/Argentina/Buenos_Aires',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+export function formatBonusOpenMessage(input: { endsAt: Date }): string {
+  const until = bonusDeadlineFormatter.format(input.endsAt);
+  return [
+    '🎟️ <b>Nominación extra abierta</b>',
+    `Hasta el ${until} (hora Argentina) pueden sumar <b>una</b> película más al pool.`,
+    'Solo quienes nominaron en la primera fase. Una por persona y no se puede cambiar.',
+    'No vale una película que ya esté nominada.',
+  ].join('\n');
+}
+
+export function formatBonusCloseMessage(): string {
+  return '🔒 <b>Se cerró la nominación extra.</b> Ya no se pueden sumar películas al pool.';
+}
+
 function isUniqueViolation(error: unknown): boolean {
   return (
     typeof error === 'object' &&
@@ -192,4 +224,22 @@ export async function notifyBatchAllRatedIfDone(
   });
 
   await sendClaimed(key, message);
+}
+
+/** One announce per open; the key carries openedAt so a failed send can be retried. */
+export async function notifyBonusOpened(
+  openedAt: Date,
+  endsAt: Date
+): Promise<void> {
+  await sendClaimed(
+    bonusOpenNotificationKey(openedAt),
+    formatBonusOpenMessage({ endsAt })
+  );
+}
+
+export async function notifyBonusClosed(closedAt: Date): Promise<void> {
+  await sendClaimed(
+    bonusCloseNotificationKey(closedAt),
+    formatBonusCloseMessage()
+  );
 }

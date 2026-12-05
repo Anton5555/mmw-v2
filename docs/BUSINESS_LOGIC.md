@@ -73,7 +73,7 @@ Community ranking of movies nominated by members. UI labels: Nominaciones, Lote 
 - A movie qualifies for the official ranking with at least 5 distinct ratings (`IMDB_LTA_MIN_RATINGS_TO_QUALIFY`).
 - Order: average desc, then rating count desc, then title (`es`). Only **released** batch movies are included. Locked and open-batch movies stay off the list.
 - Nomination count is not a sort key.
-- There is no Bayesian average, reputation weight, or nomination bonus. The original plan forbade those, and this tree still does not have them.
+- There is no Bayesian average, reputation weight, or nomination bonus (extra ranking points for being nominated). The original plan forbade those, and this tree still does not have them. The nominación extra window below adds candidates; it adds no points.
 
 ### Who may rate
 
@@ -88,6 +88,22 @@ Phase changes are admin actions. Nothing auto-advances because "enough people vo
 Nomination writes require `NOMINATION_OPEN` **and** a calendar date on or before 6 Nov 2026 in `America/Argentina/Buenos_Aires` (`IMDB_LTA_NOMINATION_DEADLINE`). After that date, writes stop even if the phase is still open. The phase does not flip by itself. The open window is labeled **Para los rezagados**. List length is 25–50 titles (`IMDB_LTA_MIN_NOMINATIONS`, `IMDB_LTA_MAX_NOMINATIONS`).
 
 An October 31 deadline was an earlier cutoff. It is **historical**.
+
+### Nominación extra (bonus window)
+
+A one-shot side window inside `RATING_OPEN`. It is an overlay on `ImdbLtaConfig` (`bonusNominationOpenedAt`, `bonusNominationEndsAt`, `bonusNominationClosedAt`), not a fifth phase. Rating and lote rotation keep running. Code: `src/lib/api/imdb-lta-bonus.ts`.
+
+- An admin opens it from `/imdb-lta/admin` (only while `RATING_OPEN`). When to open it, e.g. about halfway through the lotes, is the admin's call; nothing checks progress.
+- It lasts `IMDB_LTA_BONUS_WINDOW_DAYS` (3) days from the moment it opens. Status is derived: inactive → open → expired (after `endsAt`) → closed.
+- The deadline is soft. After `endsAt`, adds are refused, but the window stays "expired" until an admin presses **Cerrar subfase**. Closing is allowed from open or expired.
+- One round per season. Once `bonusNominationOpenedAt` is set, Abrir is refused, even after close.
+- Eligible: users with at least one `PHASE1` nomination. Nobody else can join, and no list is created here.
+- Each eligible user adds exactly one movie, saved as a `BONUS` row (`ImdbLtaNomination.source`). It is final: there is no remove or swap. It may take a list past 50.
+- The movie must have no nomination from anyone, including movies that never reached a lote. The search marks those as "Ya está en el pool".
+- Bonus adds run under a Postgres advisory lock, so two people cannot grab the same movie and nobody gets two picks.
+- Phase-1 add, remove and Guardar stay closed (`assertNominationPhaseOpen`).
+- Members see the picker on Lote and Revisar while it is open. After picking, they see their locked movie. If the deadline passes before they pick, they see one line saying so.
+- A bonus movie is a normal never-batched candidate, so the next rotation can pick it. The candidate pool can grow mid-season, and a queue that had run empty can refill.
 
 ### What members see during the season
 
@@ -142,9 +158,10 @@ The site is the system of record. Telegram only notifies.
 - Pinning Quiero ver posts once per claim key. Other people who already pinned the same film are named.
 - Finishing every movie in the open batch (skips do not count as finished) posts once per `(user, batch)`.
 - "Charlemos de…" on `/imdb-lta/admin` (once the open lote is announced) picks a random movie of the open lote. The admin can roll another or choose one from the list before sending. Nothing is stored and there is no send-once guard: each click posts one text message to the LTA chat. The server only checks that the movie is in the open lote.
+- Opening and closing the nominación extra post once each (`bonus-open:<openedAt>`, `bonus-close:<closedAt>`). If the send fails, the window change stays, and pressing the same admin button again only retries the post.
 - Claim keys live in `ImdbLtaNotification`. A unique violation means "already sent".
 - Do not put `localhost` in an inline keyboard URL. Telegram rejects it.
-- Do not post on every single score. The club asked for the batch and the Quiero ver ping only.
+- Do not post on every single score. The club asked for the batch, the Quiero ver ping, and the nominación extra open/close only.
 
 Copy builders: `src/lib/api/imdb-lta-notifications.ts`.
 

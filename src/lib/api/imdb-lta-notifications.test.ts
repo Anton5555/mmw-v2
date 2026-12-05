@@ -40,8 +40,12 @@ vi.mock('@/lib/utils/telegram', () => telegram);
 
 import {
   formatBatchAllRatedMessage,
+  formatBonusCloseMessage,
+  formatBonusOpenMessage,
   formatWantToWatchMessage,
   notifyBatchAllRatedIfDone,
+  notifyBonusClosed,
+  notifyBonusOpened,
   notifyWantToWatch,
 } from './imdb-lta-notifications';
 
@@ -258,5 +262,49 @@ describe('notifyBatchAllRatedIfDone', () => {
     await notifyBatchAllRatedIfDone('u-juan', 1);
 
     expect(telegram.sendTelegramMessage).not.toHaveBeenCalled();
+  });
+});
+
+describe('bonus nomination posts', () => {
+  const openedAt = new Date('2026-12-01T15:00:00Z');
+  const endsAt = new Date('2026-12-04T15:00:00Z');
+
+  it('states the rules and the deadline in Argentina time', () => {
+    const message = formatBonusOpenMessage({ endsAt });
+    expect(message).toContain('Nominación extra abierta');
+    expect(message).toContain('12:00');
+    expect(message).toContain('primera fase');
+    expect(message).toContain('ya esté nominada');
+  });
+
+  it('announces the close', () => {
+    expect(formatBonusCloseMessage()).toContain('Se cerró la nominación extra');
+  });
+
+  it('claims one key per open and sends to the LTA chat', async () => {
+    db.imdbLtaNotification.create.mockResolvedValue({});
+    await notifyBonusOpened(openedAt, endsAt);
+    expect(db.imdbLtaNotification.create).toHaveBeenCalledWith({
+      data: { key: 'bonus-open:2026-12-01T15:00:00.000Z' },
+    });
+    expect(telegram.sendTelegramMessage).toHaveBeenCalledWith(
+      expect.stringContaining('Nominación extra abierta'),
+      { chatId: 'chat-lta' }
+    );
+  });
+
+  it('does not resend once the key is claimed', async () => {
+    db.imdbLtaNotification.create.mockRejectedValue({ code: 'P2002' });
+    await notifyBonusClosed(endsAt);
+    expect(telegram.sendTelegramMessage).not.toHaveBeenCalled();
+  });
+
+  it('releases the key when Telegram fails so the admin can retry', async () => {
+    db.imdbLtaNotification.create.mockResolvedValue({});
+    telegram.sendTelegramMessage.mockRejectedValue(new Error('telegram down'));
+    await expect(notifyBonusClosed(endsAt)).rejects.toThrow('telegram down');
+    expect(db.imdbLtaNotification.deleteMany).toHaveBeenCalledWith({
+      where: { key: 'bonus-close:2026-12-04T15:00:00.000Z' },
+    });
   });
 });

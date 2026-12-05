@@ -11,6 +11,7 @@ import { getCurrentSession } from '@/lib/get-session';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { ImdbLtaPhaseNav } from '../_components/imdb-lta-phase-nav';
 import { BatchDeckClient } from './_components/batch-deck-client';
+import { BonusNominationSection } from '../_components/bonus-nomination-section';
 
 export default function ImdbLtaLotePage() {
   return (
@@ -52,6 +53,10 @@ async function ImdbLtaLotePageContent() {
           currentPath="/imdb-lta/lote"
           isAdmin={session.user.role === 'admin'}
         />
+
+        {phase === ImdbLtaPhase.RATING_OPEN && (
+          <BonusNominationSection userId={session.user.id} />
+        )}
 
         {phase === ImdbLtaPhase.RATING_CLOSED ? (
           <div className="rounded-2xl border border-border bg-zinc-950/60 px-6 py-16 text-center">

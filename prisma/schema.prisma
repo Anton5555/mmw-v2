@@ -465,9 +465,19 @@ enum ImdbLtaPhase {
 }
 
 model ImdbLtaConfig {
-  id        Int          @id @default(1)
-  phase     ImdbLtaPhase @default(NOMINATION_OPEN)
-  updatedAt DateTime     @updatedAt
+  id                      Int          @id @default(1)
+  phase                   ImdbLtaPhase @default(NOMINATION_OPEN)
+  /// One-shot bonus nomination window during RATING_OPEN. Its status is derived, not stored.
+  bonusNominationOpenedAt DateTime?
+  /// openedAt + IMDB_LTA_BONUS_WINDOW_DAYS. Soft deadline: it blocks adds but does not close the window.
+  bonusNominationEndsAt   DateTime?
+  bonusNominationClosedAt DateTime?
+  updatedAt               DateTime     @updatedAt
+}
+
+enum ImdbLtaNominationSource {
+  PHASE1
+  BONUS
 }
 
 model ImdbLtaNominationList {
@@ -485,6 +495,8 @@ model ImdbLtaNomination {
   listId    Int
   userId    String
   movieId   Int
+  /// PHASE1 rows come from the nomination phase; one BONUS row per user from the bonus window.
+  source    ImdbLtaNominationSource @default(PHASE1)
   createdAt DateTime              @default(now())
   list      ImdbLtaNominationList @relation(fields: [listId], references: [id], onDelete: Cascade)
   user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)

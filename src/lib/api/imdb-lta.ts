@@ -61,6 +61,11 @@ async function getOrCreateConfig() {
   );
 }
 
+/** The singleton LTA config row, created on first read. */
+export async function getImdbLtaConfig() {
+  return getOrCreateConfig();
+}
+
 export async function getImdbLtaPhase(): Promise<ImdbLtaPhase> {
   const config = await getOrCreateConfig();
   return config.phase;

@@ -9,11 +9,17 @@ import {
   type AdminLote,
 } from '@/lib/api/imdb-lta';
 import { getOpenBatch } from '@/lib/api/imdb-lta-batches';
+import {
+  getBonusAnnounceState,
+  getBonusNominationStats,
+  getBonusNominationWindow,
+} from '@/lib/api/imdb-lta-bonus';
 import { getCurrentSession } from '@/lib/get-session';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { ImdbLtaPhaseNav } from '../_components/imdb-lta-phase-nav';
 import { ImdbLtaAdminPhaseSwitcher } from '../_components/imdb-lta-admin-phase-switcher';
 import { ImdbLtaAdminBatchPanel } from '../_components/imdb-lta-admin-batch-panel';
+import { ImdbLtaAdminBonusPanel } from '../_components/imdb-lta-admin-bonus-panel';
 import { ImdbLtaAdminNominationsOverview } from '../_components/imdb-lta-admin-nominations-overview';
 import {
   ImdbLtaAdminRatings,
@@ -83,14 +89,24 @@ async function ImdbLtaAdminVotesPageContent() {
     redirect('/imdb-lta');
   }
 
-  const [phase, snapshot, loteSnapshot, adminNominationSnapshot, openBatch] =
-    await Promise.all([
-      getImdbLtaPhase(),
-      listAdminRatingSnapshot(),
-      listAdminLotes(),
-      listAdminNominationSnapshot(),
-      getOpenBatch(),
-    ]);
+  const [
+    phase,
+    snapshot,
+    loteSnapshot,
+    adminNominationSnapshot,
+    openBatch,
+    bonusWindow,
+    bonusStats,
+  ] = await Promise.all([
+    getImdbLtaPhase(),
+    listAdminRatingSnapshot(),
+    listAdminLotes(),
+    listAdminNominationSnapshot(),
+    getOpenBatch(),
+    getBonusNominationWindow(),
+    getBonusNominationStats(),
+  ]);
+  const bonusAnnounce = await getBonusAnnounceState(bonusWindow);
 
   const view: AdminRatingsView = {
     movieCount: snapshot.movieCount,
@@ -154,6 +170,23 @@ async function ImdbLtaAdminVotesPageContent() {
               : null
           }
         />
+
+        {(phase === ImdbLtaPhase.RATING_OPEN ||
+          bonusWindow.status !== 'inactive') && (
+          <ImdbLtaAdminBonusPanel
+            ratingOpen={phase === ImdbLtaPhase.RATING_OPEN}
+            window={{
+              status: bonusWindow.status,
+              openedAt: bonusWindow.openedAt?.toISOString() ?? null,
+              endsAt: bonusWindow.endsAt?.toISOString() ?? null,
+              closedAt: bonusWindow.closedAt?.toISOString() ?? null,
+            }}
+            openAnnounced={bonusAnnounce.openAnnounced}
+            closeAnnounced={bonusAnnounce.closeAnnounced}
+            eligibleCount={bonusStats.eligibleCount}
+            usedCount={bonusStats.usedCount}
+          />
+        )}
 
         <ImdbLtaAdminNominationsOverview
           snapshot={{
