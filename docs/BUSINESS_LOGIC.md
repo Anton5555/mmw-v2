@@ -141,6 +141,7 @@ The site is the system of record. Telegram only notifies.
 - Rotating a batch announces the closed batch and the new one. `announcedAt` is the retry marker so a failed send can be repeated without a second logical announce.
 - Pinning Quiero ver posts once per claim key. Other people who already pinned the same film are named.
 - Finishing every movie in the open batch (skips do not count as finished) posts once per `(user, batch)`.
+- "Charlemos de…" on `/imdb-lta/admin` (once the open lote is announced) picks a random movie of the open lote. The admin can roll another or choose one from the list before sending. Nothing is stored and there is no send-once guard: each click posts one text message to the LTA chat. The server only checks that the movie is in the open lote.
 - Claim keys live in `ImdbLtaNotification`. A unique violation means "already sent".
 - Do not put `localhost` in an inline keyboard URL. Telegram rejects it.
 - Do not post on every single score. The club asked for the batch and the Quiero ver ping only.

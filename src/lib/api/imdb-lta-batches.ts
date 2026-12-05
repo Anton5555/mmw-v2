@@ -554,6 +554,37 @@ export async function remindOpenBatch(): Promise<{ batchNumber: number }> {
   return { batchNumber: open.batch.number };
 }
 
+export function formatBatchDiscussionMessage(movie: {
+  title: string;
+  releaseDate: Date;
+}): string {
+  return `💬 Charlemos de <b>${escapeHtml(movie.title)}</b>${movieYearLabel(movie.releaseDate)}, bardeenla, digan por qué les gusta, lo que les pinte, quiero ver sangre.`;
+}
+
+/**
+ * Posts the "Charlemos de…" prompt for one movie of the open lote. The admin
+ * picks the movie (at random or by hand) in the panel; the server only checks
+ * that it belongs to the open lote.
+ */
+export async function sendBatchDiscussion(
+  movieId: number
+): Promise<{ batchNumber: number; title: string }> {
+  const open = await getOpenBatch();
+  if (!open) {
+    throw new Error('No hay lote abierto');
+  }
+
+  const movie = open.movies.find((candidate) => candidate.id === movieId);
+  if (!movie) {
+    throw new Error('Esa película no está en el lote abierto');
+  }
+
+  await sendTelegramMessage(formatBatchDiscussionMessage(movie), {
+    chatId: getLtaTelegramChatId(),
+  });
+  return { batchNumber: open.batch.number, title: movie.title };
+}
+
 /**
  * Posts Telegram announcements for any batch that has not been announced yet
  * (closed → results, open → one album with the list, posters, and link).
