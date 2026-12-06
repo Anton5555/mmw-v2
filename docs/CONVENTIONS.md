@@ -6,7 +6,7 @@
 
 - pnpm `9.15.4` (`packageManager`). Node 22 (`.node-version`).
 - `pnpm dev`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm test:integration`.
-- `pnpm knip` reports unused files, exports and dependencies. Config is `knip.json`: vendored skills and shadcn `ui/` exports are ignored, and `public/sw.js` is an entry because it is registered by URL.
+- `pnpm knip` reports unused files, exports and dependencies; CI and the pre-push hook run it. Config is `knip.json`: vendored skills and shadcn `ui/` exports are ignored, and `public/sw.js` is an entry because it is registered by URL.
 - CI (`.github/workflows/ci.yml`) runs on pull requests and pushes to `master`: frozen lockfile, typecheck, lint, unit tests with coverage, integration tests, `next build`. CI does not migrate production.
 - Default branch is `master`, not `main`.
 

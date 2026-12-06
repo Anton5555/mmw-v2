@@ -29,10 +29,12 @@ jobs:
       - uses: ./.github/actions/setup
         id: setup
       - run: pnpm typecheck
-      # Runs even when typecheck failed, so one red run shows every type and
-      # lint error instead of hiding lint behind the first failure. The job
-      # still fails if either step does.
+      # Lint and knip run even when an earlier step failed, so one red run shows
+      # every type, lint and unused-code error instead of hiding them behind the
+      # first failure. The job still fails if any step does.
       - run: pnpm lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+      - run: pnpm knip
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
 
   test:
