@@ -15,7 +15,7 @@ export const updateBoardPostSchema = z.object({
 
 export type UpdateBoardPostFormValues = z.infer<typeof updateBoardPostSchema>;
 
-export const updateBoardPostReorderSchema = z.array(
+const updateBoardPostReorderSchema = z.array(
   z.object({
     id: z.string(),
     order: z.number().int().min(0),

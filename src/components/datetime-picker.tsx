@@ -645,5 +645,4 @@ function DateTimePicker({
   );
 }
 
-export { DateTimePicker, TimePickerInput, TimePicker };
-export type { TimePickerType, DateTimePickerProps, DateTimePickerRef };
+export { DateTimePicker };

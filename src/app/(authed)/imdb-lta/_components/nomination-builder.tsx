@@ -41,7 +41,7 @@ import {
 import type { MovieCardData } from '@/lib/api/movies';
 import { posterSrc } from '@/lib/poster-src';
 
-export type NominationMovieClient = {
+type NominationMovieClient = {
   id: number;
   title: string;
   originalTitle: string;

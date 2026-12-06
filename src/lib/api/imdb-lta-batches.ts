@@ -113,13 +113,6 @@ export async function loadMovieBatchStates(
   return states;
 }
 
-export async function getMovieBatchState(
-  movieId: number
-): Promise<MovieBatchState> {
-  const states = await loadMovieBatchStates([movieId]);
-  return states.get(movieId) ?? 'locked';
-}
-
 export async function getOpenBatch(): Promise<OpenBatchView | null> {
   const batch = await prisma.imdbLtaBatch.findFirst({
     where: { status: ImdbLtaBatchStatus.OPEN },

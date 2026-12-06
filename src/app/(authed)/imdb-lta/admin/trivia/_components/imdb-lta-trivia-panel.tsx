@@ -51,13 +51,13 @@ export type TriviaPanelGame = {
   host: { id: string; name: string } | null;
 };
 
-export type TriviaPanelScore = {
+type TriviaPanelScore = {
   userId: string;
   name: string;
   wins: number;
 };
 
-export type TriviaPanelWinner = {
+type TriviaPanelWinner = {
   userId: string;
   name: string;
 };

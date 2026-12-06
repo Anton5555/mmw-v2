@@ -94,7 +94,7 @@ function NotSeenRecall({ count }: { count: number }) {
  * The server list was built at page load. Once the deck is empty here, move
  * the viewer to the finished side without a refetch.
  */
-export function withViewerFinished(
+function withViewerFinished(
   participation: BatchParticipation,
   viewerId: string,
   totalInBatch: number

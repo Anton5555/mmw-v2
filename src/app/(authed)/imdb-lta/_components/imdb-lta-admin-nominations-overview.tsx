@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { posterSrc } from '@/lib/poster-src';
 
-export type AdminNominationSnapshotClient = {
+type AdminNominationSnapshotClient = {
   uniqueMovies: number;
   totalNominations: number;
   listCount: number;

@@ -7,8 +7,6 @@ import {
   type TMDBWatchProviderCountry,
 } from '@/lib/tmdb';
 
-export { DEFAULT_WATCH_COUNTRY };
-
 /** Movies refreshed per cron call. Small enough to answer within cron-job.org's 30 s timeout. */
 export const WATCH_PROVIDERS_BATCH_SIZE = 150;
 export const WATCH_PROVIDERS_MAX_BATCH_SIZE = 500;
@@ -17,7 +15,7 @@ export const WATCH_PROVIDERS_MAX_BATCH_SIZE = 500;
 const SYNC_CONCURRENCY = 10;
 
 /** Ways to watch that we keep. Buying is left out on purpose. */
-export const WATCH_PROVIDER_KINDS = ['flatrate', 'free', 'ads', 'rent'] as const;
+const WATCH_PROVIDER_KINDS = ['flatrate', 'free', 'ads', 'rent'] as const;
 
 export type WatchProviderKind = (typeof WATCH_PROVIDER_KINDS)[number];
 
@@ -34,7 +32,7 @@ const storedProvidersSchema = z.object({
   rent: z.array(watchProviderSchema).default([]),
 });
 
-export type WatchProvider = z.infer<typeof watchProviderSchema>;
+type WatchProvider = z.infer<typeof watchProviderSchema>;
 export type StoredWatchProviders = z.infer<typeof storedProvidersSchema>;
 
 export type MovieWatchProvidersView = {
@@ -65,7 +63,7 @@ export function toStoredProviders(
   };
 }
 
-export function hasAnyProvider(providers: StoredWatchProviders) {
+function hasAnyProvider(providers: StoredWatchProviders) {
   return WATCH_PROVIDER_KINDS.some((kind) => providers[kind].length > 0);
 }
 

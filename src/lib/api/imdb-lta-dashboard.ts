@@ -10,7 +10,7 @@ import type { CandidateMovieStats } from '@/lib/api/imdb-lta';
  */
 
 /** Below this many own scores in a bucket we hide "tu promedio" (too noisy). */
-export const DASHBOARD_MIN_SCORES_FOR_BUCKET_AVERAGE = 3;
+const DASHBOARD_MIN_SCORES_FOR_BUCKET_AVERAGE = 3;
 const TOP_BUCKETS = 8;
 const WEEKS_OF_ACTIVITY = 12;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
