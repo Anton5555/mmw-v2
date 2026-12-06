@@ -55,3 +55,6 @@ next-env.d.ts
 *.jks
 *.apk
 *.aab
+
+# Claude Code local worktrees
+.claude/worktrees/

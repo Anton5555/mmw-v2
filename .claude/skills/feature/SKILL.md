@@ -58,7 +58,7 @@ Tell the user the size and why in one line. They can override it.
 - **Decisions:** what the user answered, plus your stated assumptions.
 - **Rules touched:** the BUSINESS_LOGIC / DECISIONS / CLAUDE.md rules this must respect.
 - **Changes:** ordered steps, each with the files it touches. Schema changes first, with the migration name.
-- **Tests:** which unit or integration tests to add or change.
+- **Tests:** which unit or integration tests to add or change. When the change touches a product rule (who can see or do what, score visibility, phases, Estadísticas, scoring), list those tests as **tests first**: one test per rule, named after the rule, written before the code.
 - **Docs:** which of BUSINESS_LOGIC, DECISIONS, ARCHITECTURE or CONVENTIONS must change.
 - **Out of scope:** what this deliberately does not do.
 
@@ -71,7 +71,10 @@ Start `implementer` with:
 - the plan file path (Large) or the full brief (Small),
 - the user's answers that matter,
 - the files `Explore` found,
-- for Large: the instruction to follow the plan's steps in order and to stop and report if a step turns out wrong rather than improvise.
+- for Large: the instruction to follow the plan's steps in order and to stop and report if a step turns out wrong rather than improvise,
+- if the plan lists tests first: the instruction to write those tests, run them and see them fail before writing the code.
+
+The implementer cannot finish while `pnpm typecheck` fails: a hook in its agent file sends the errors back to it once.
 
 When it reports back, read its summary. If it stopped on a problem, decide with the user, then continue the same implementer with SendMessage instead of starting a new one.
 
@@ -87,13 +90,23 @@ Skip this for Small changes.
 
 Start `reviewer` with the plan file path and the base to diff against: `git merge-base HEAD master` for committed work, plus the uncommitted working tree.
 
-Read its findings yourself before acting:
+AI reviewers produce false positives, so verify before acting. For every must-fix and should-fix, open the cited `path:line` yourself and confirm the problem exists in the code, for the case the reviewer gave. Then:
 
-- **must-fix:** send them to the implementer, then run `checks` again. Review again only if the fix was more than a few lines.
-- **should-fix / nit:** list them for the user and let them choose.
-- A finding you think is wrong: say so and why, do not forward it.
+- **Confirmed must-fix:** send it to the implementer, then run `checks` again. Review again only if the fix was more than a few lines.
+- **Confirmed should-fix / nit:** list them for the user and let them choose.
+- **Not confirmed:** drop it, and tell the user in one line which finding you dropped and why.
 
-## 7. Hand back
+## 7. Learn
+
+Look at what went wrong on the way: confirmed review findings, check failures, plan steps the implementer had to stop on, things the user corrected. For each one that could happen again in another feature (not a one-off typo), propose one line for the user to approve:
+
+- a rule for CLAUDE.md "Easy to get wrong", if any agent or session could trip on it,
+- a check for `.claude/agents/reviewer.md`, if only review would catch it,
+- a rule for `.claude/agents/implementer.md`, if it is about how code gets written.
+
+Make the edit only after the user says yes. Propose nothing if nothing qualifies.
+
+## 8. Hand back
 
 Tell the user, briefly:
 

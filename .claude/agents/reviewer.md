@@ -40,6 +40,6 @@ Return findings ranked most severe first. For each:
 - what is wrong, and a concrete case where it goes wrong (input, user role, phase)
 - the fix, in a sentence or two
 
-Report only what you have checked in the code. If you are unsure, say what would confirm it. If you find nothing, say so plainly; do not invent findings.
+Treat each candidate finding as false until the code proves it. Before you report it, read the code path it depends on (the caller, the query, the component that receives the data) and confirm the failing case really reaches it. Drop anything you cannot confirm, or report it separately under **Unconfirmed** with what would settle it. If you find nothing, say so plainly; do not invent findings.
 
 End with one line: `Plan fit: complete | partial (<what is missing>)`.

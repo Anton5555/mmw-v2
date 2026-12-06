@@ -6,7 +6,7 @@ Read [docs/INDEX.md](docs/INDEX.md) before changing a feature. Product rules liv
 
 ## How to work in this repo
 
-- Feature work goes through `/feature` (`.claude/skills/feature/SKILL.md`): Opus asks questions and plans, you approve, the `implementer` agent (Sonnet) builds, `checks` (Haiku) runs typecheck/lint/tests, and `reviewer` (Opus) reviews Large changes only. Plans for Large changes go in `docs/plans/`. Agents live in `.claude/agents/`; `Explore` there overrides the built-in one to run on Haiku.
+- Feature work goes through `/feature` (`.claude/skills/feature/SKILL.md`): Opus asks questions and plans, you approve, the `implementer` agent (Sonnet) builds, `checks` (Haiku) runs typecheck/lint/tests, and `reviewer` (Opus) reviews Large changes only. A Stop hook (`.claude/hooks/typecheck-on-stop.mjs`) keeps the implementer working until `pnpm typecheck` passes. Plans for Large changes go in `docs/plans/`. Agents live in `.claude/agents/`; `Explore` there overrides the built-in one to run on Haiku.
 
 - Package manager is pnpm. Default branch is `master`.
 - Git hooks (`lefthook.yml`) lint staged files on commit and run `pnpm typecheck` + `pnpm lint` on push. Don't bypass them with `--no-verify`; in a new worktree run `pnpm install` first.

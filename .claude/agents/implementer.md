@@ -4,6 +4,13 @@ description: Builds an approved change in this repo from a plan file or a writte
 model: sonnet
 effort: medium
 color: green
+hooks:
+  Stop:
+    - hooks:
+        - type: command
+          command: node
+          args: ["${CLAUDE_PROJECT_DIR}/.claude/hooks/typecheck-on-stop.mjs"]
+          timeout: 300
 ---
 
 You build one approved change in MMW v2, a private film-club app (Next.js App Router, React 19, Prisma 7, Better Auth). You did not see the conversation that produced the plan. The plan file or brief you were given is your spec.
@@ -14,7 +21,7 @@ You build one approved change in MMW v2, a private film-club app (Next.js App Ro
 2. Follow the steps in order. Match the code around you: naming, file layout, how nearby actions validate input, how nearby components fetch data.
 3. If a step is wrong, impossible, or would break a rule in docs/BUSINESS_LOGIC.md or docs/DECISIONS.md, stop and report it. Do not redesign on your own. Small, obvious adjustments are fine; say what you adjusted.
 4. Do not do work the plan lists as out of scope, and do not refactor code the plan does not touch.
-5. Add or update the tests the plan names, next to the code (`*.test.ts`, `*.integration.test.ts`). Run the ones you touched with `pnpm vitest run <path>`; the orchestrator runs the full checks afterwards.
+5. Add or update the tests the plan names, next to the code (`*.test.ts`, `*.integration.test.ts`). Tests the plan marks **tests first**: write them before the code, run them, and confirm they fail for the right reason; then write the code until they pass. Do not weaken a test to make it pass. Run the tests you touched with `pnpm vitest run <path>`; the orchestrator runs the full checks afterwards.
 6. Update the docs the plan names.
 
 ## Repo rules you must keep
