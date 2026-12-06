@@ -12,7 +12,7 @@ export const submitBallotSchema = z.object({
 export type SubmitBallotFormValues = z.infer<typeof submitBallotSchema>;
 
 // Oscar category with nominees schema
-export const oscarCategorySchema = z.object({
+const oscarCategorySchema = z.object({
   id: z.number(),
   name: z.string(),
   slug: z.string(),
@@ -42,7 +42,7 @@ export const oscarCategorySchema = z.object({
 export type OscarCategory = z.infer<typeof oscarCategorySchema>;
 
 // Oscar edition schema
-export const oscarEditionSchema = z.object({
+const oscarEditionSchema = z.object({
   id: z.number(),
   year: z.number(),
   ceremonyDate: z.date().nullable(),
@@ -53,7 +53,7 @@ export const oscarEditionSchema = z.object({
 export type OscarEdition = z.infer<typeof oscarEditionSchema>;
 
 // User ballot schema
-export const userBallotSchema = z.object({
+const userBallotSchema = z.object({
   id: z.string(),
   submittedAt: z.date(),
   score: z.number().nullable(),
@@ -98,7 +98,7 @@ export const setSingleWinnerSchema = z.object({
 export type SetSingleWinnerFormValues = z.infer<typeof setSingleWinnerSchema>;
 
 // Category prediction stats (top picks per category)
-export const categoryPredictionStatsSchema = z.object({
+const categoryPredictionStatsSchema = z.object({
   id: z.number(),
   name: z.string(),
   slug: z.string(),
@@ -128,7 +128,7 @@ export type CategoryPredictionStats = z.infer<
 >;
 
 // Leaderboard entry
-export const leaderboardEntrySchema = z.object({
+const leaderboardEntrySchema = z.object({
   rank: z.number(),
   userId: z.string(),
   userName: z.string(),

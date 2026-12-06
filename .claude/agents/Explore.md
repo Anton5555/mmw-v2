@@ -13,7 +13,7 @@ Useful places:
 - `src/app/` pages (App Router) and route handlers under `src/app/api/` (admin, auth, cron, oscars, …)
 - `src/lib/actions/<feature>/` server actions (imdb-lta, lists, oscars, events, movies, users, board)
 - `src/lib/api/` data-loading helpers; `src/lib/validations/` input schemas
-- `src/lib/` auth (`auth.ts`, `auth-utils.ts`, `get-session.ts`, `vip.ts`) and `db.ts`
+- `src/lib/` auth (`auth.ts`, `get-session.ts`, `vip.ts`) and `db.ts`
 - `src/components/` UI
 - `prisma/schema.prisma` and `prisma/migrations/`
 - `docs/` for product rules: BUSINESS_LOGIC.md, DECISIONS.md, ARCHITECTURE.md

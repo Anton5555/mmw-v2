@@ -30,7 +30,7 @@ import {
 
 const CONFIG_ID = 1;
 
-export type NominationMovie = MovieCardData & {
+type NominationMovie = MovieCardData & {
   nominationId: number;
   nominatedAt: Date;
 };
@@ -362,14 +362,14 @@ export async function updateImdbLtaPhase(phase: ImdbLtaPhaseValue) {
 // Admin — live nomination snapshot (includes non-submitted lists)
 // ---------------------------------------------------------------------------
 
-export type AdminNominationParticipant = {
+type AdminNominationParticipant = {
   userId: string;
   name: string;
   nominationCount: number;
   submittedAt: Date | null;
 };
 
-export type AdminNominatedMovie = {
+type AdminNominatedMovie = {
   id: number;
   title: string;
   originalTitle: string;
@@ -502,7 +502,7 @@ export type CandidateMovieStats = MovieCardData & {
   userWantToWatch: boolean;
 };
 
-export type RateableFilterCounts = Record<ImdbLtaRatingFilter, number>;
+type RateableFilterCounts = Record<ImdbLtaRatingFilter, number>;
 
 /** Personal watch progress over movies that already left a closed batch. */
 export type RateProgressSummary = {
@@ -552,7 +552,7 @@ const movieCardSelect = {
   tmdbId: true,
 } as const;
 
-export async function assertRatingPhaseOpen(): Promise<void> {
+async function assertRatingPhaseOpen(): Promise<void> {
   const phase = await getImdbLtaPhase();
   if (phase !== ImdbLtaPhase.RATING_OPEN) {
     throw new Error(
@@ -741,7 +741,7 @@ function countByFilter(all: CandidateMovieStats[]): RateableFilterCounts {
  * Watched = scored among released movies. Skips stay in the total.
  * Open-batch scores are excluded (they have their own progress on Lote).
  */
-export function summarizeRateProgress(
+function summarizeRateProgress(
   all: CandidateMovieStats[]
 ): { progress: RateProgressSummary; myNominations: MyNominationSummary[] } {
   let releasedCount = 0;
@@ -1224,14 +1224,14 @@ const adminMovieSelect = {
   imdbId: true,
 } as const;
 
-export type AdminRatingVote = {
+type AdminRatingVote = {
   userId: string;
   name: string;
   score: number;
   createdAt: Date;
 };
 
-export type AdminRatingMovie = {
+type AdminRatingMovie = {
   id: number;
   title: string;
   originalTitle: string;
@@ -1242,7 +1242,7 @@ export type AdminRatingMovie = {
   votes: AdminRatingVote[];
 };
 
-export type AdminRatingPersonMovie = {
+type AdminRatingPersonMovie = {
   movieId: number;
   title: string;
   originalTitle: string;
@@ -1251,7 +1251,7 @@ export type AdminRatingPersonMovie = {
   createdAt: Date;
 };
 
-export type AdminRatingPerson = {
+type AdminRatingPerson = {
   userId: string;
   name: string;
   ratingCount: number;
@@ -1399,12 +1399,12 @@ export async function listAdminRatingSnapshot(): Promise<AdminRatingSnapshot> {
 // Admin — batches, with who nominated and who skipped each movie
 // ---------------------------------------------------------------------------
 
-export type AdminLotePerson = {
+type AdminLotePerson = {
   userId: string;
   name: string;
 };
 
-export type AdminLoteMovie = {
+type AdminLoteMovie = {
   id: number;
   title: string;
   originalTitle: string;
@@ -1425,7 +1425,7 @@ export type AdminLote = {
   movies: AdminLoteMovie[];
 };
 
-export type AdminPersonPick = {
+type AdminPersonPick = {
   userId: string;
   name: string;
   nominations: { movieId: number; title: string }[];

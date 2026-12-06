@@ -15,7 +15,7 @@ let supabaseInstance: SupabaseClient | null = null;
  * for real-time subscriptions (read-only). All data mutations are handled
  * through authenticated API routes using Better Auth.
  */
-export function getSupabaseClient(): SupabaseClient {
+function getSupabaseClient(): SupabaseClient {
   if (supabaseInstance) {
     return supabaseInstance;
   }

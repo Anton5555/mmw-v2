@@ -15,11 +15,11 @@ export async function getLists(): Promise<List[]> {
   });
 }
 
-export const listIdSchema = z.object({
+const listIdSchema = z.object({
   id: z.number().int().positive(),
 });
 
-export const listMoviesSchema = z.object({
+const listMoviesSchema = z.object({
   listId: z.number().int().positive(),
   take: z.number().int().positive().default(20),
   skip: z.number().int().nonnegative().default(0),

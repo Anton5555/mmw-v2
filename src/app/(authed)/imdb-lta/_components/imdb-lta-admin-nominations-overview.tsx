@@ -5,8 +5,9 @@ import { useState } from 'react';
 import { ChevronDown, Film, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { posterSrc } from '@/lib/poster-src';
 
-export type AdminNominationSnapshotClient = {
+type AdminNominationSnapshotClient = {
   uniqueMovies: number;
   totalNominations: number;
   listCount: number;
@@ -31,13 +32,6 @@ export type AdminNominationSnapshotClient = {
 type ImdbLtaAdminNominationsOverviewProps = {
   snapshot: AdminNominationSnapshotClient;
 };
-
-function posterSrc(posterUrl: string) {
-  if (!posterUrl) return '';
-  return posterUrl.startsWith('http')
-    ? posterUrl
-    : `https://image.tmdb.org/t/p/w185${posterUrl}`;
-}
 
 export function ImdbLtaAdminNominationsOverview({
   snapshot,
@@ -127,7 +121,7 @@ export function ImdbLtaAdminNominationsOverview({
             ) : (
               <ul className="max-h-[28rem] space-y-2 overflow-y-auto pr-1">
                 {snapshot.movies.map((movie) => {
-                  const src = posterSrc(movie.posterUrl);
+                  const src = posterSrc(movie.posterUrl, 'w185');
                   return (
                     <li
                       key={movie.id}

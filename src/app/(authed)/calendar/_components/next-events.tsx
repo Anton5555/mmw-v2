@@ -11,21 +11,11 @@ import type { Event } from '@generated/prisma/client';
 import { useSession } from '@/lib/auth-client';
 import { EditEventSheet } from './edit-event-dialog';
 import { DeleteEventDialog } from './delete-event-dialog';
+import { getColorClass } from './event-color-class';
 
 type NextEventsProps = {
   events: Event[];
   showTitle?: boolean;
-};
-
-const getColorClass = (color: string): string => {
-  const colorMap: Record<string, string> = {
-    'blue-500': 'bg-blue-500',
-    'green-500': 'bg-green-500',
-    'amber-500': 'bg-amber-500',
-    'red-500': 'bg-red-500',
-    'fuchsia-500': 'bg-fuchsia-500',
-  };
-  return colorMap[color] || 'bg-gray-500';
 };
 
 const getTextColorClass = (color: string): string => {

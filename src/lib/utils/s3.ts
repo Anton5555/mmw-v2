@@ -1,7 +1,7 @@
 import { S3Client } from '@aws-sdk/client-s3';
 import { env } from '@/env';
 
-export const getS3Client = () => {
+const getS3Client = () => {
   const { STORAGE_ENDPOINT, REGION, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY } =
     env;
 

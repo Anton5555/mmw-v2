@@ -25,13 +25,8 @@ export const yearTopMovieQuerySchema = z.object({
 
 export type YearTopMovieQuery = z.infer<typeof yearTopMovieQuerySchema>;
 
-// YearTop pick type enum validation
-export const yearTopPickTypeSchema = z.enum(['TOP_10', 'BEST_SEEN', 'WORST_3']);
-
-export type YearTopPickTypeInput = z.infer<typeof yearTopPickTypeSchema>;
-
 // YearTop movie with picks type for API responses
-export const yearTopMovieWithPicksSchema = z.object({
+const yearTopMovieWithPicksSchema = z.object({
   id: z.number(),
   title: z.string(),
   originalTitle: z.string(),
@@ -69,7 +64,7 @@ export const yearTopMovieWithPicksSchema = z.object({
 export type YearTopMovieWithPicks = z.infer<typeof yearTopMovieWithPicksSchema>;
 
 // YearTop summary type for displaying all year-top appearances of a movie
-export const yearTopSummaryItemSchema = z.object({
+const yearTopSummaryItemSchema = z.object({
   year: z.number(),
   pickType: z.enum(['TOP_10', 'BEST_SEEN', 'WORST_3']),
   totalPoints: z.number(),

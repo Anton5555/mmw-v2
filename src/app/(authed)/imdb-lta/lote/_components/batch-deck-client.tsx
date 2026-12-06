@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { submitRatingAction } from '@/lib/actions/imdb-lta/submit-rating';
 import { markNotSeenAction } from '@/lib/actions/imdb-lta/mark-not-seen';
 import type { BatchParticipant, BatchParticipation } from '@/lib/api/imdb-lta';
+import { posterSrc } from '@/lib/poster-src';
 
 export type BatchDeckMovie = {
   id: number;
@@ -93,7 +94,7 @@ function NotSeenRecall({ count }: { count: number }) {
  * The server list was built at page load. Once the deck is empty here, move
  * the viewer to the finished side without a refetch.
  */
-export function withViewerFinished(
+function withViewerFinished(
   participation: BatchParticipation,
   viewerId: string,
   totalInBatch: number
@@ -188,13 +189,6 @@ function BatchParticipationList({
       </section>
     </div>
   );
-}
-
-function posterSrc(posterUrl: string) {
-  if (!posterUrl) return '';
-  return posterUrl.startsWith('http')
-    ? posterUrl
-    : `https://image.tmdb.org/t/p/w500${posterUrl}`;
 }
 
 export function BatchDeckClient({

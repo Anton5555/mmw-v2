@@ -30,9 +30,9 @@ Stored pick types: `TOP_10`, `BEST_SEEN`, `WORST_3`.
 
 The route `best-and-worst` is not a stored type. It selects movies that appear in both `TOP_10` and `WORST_3` for that year.
 
-Points, applied at import (`scripts/import-year-top-data.ts`): rank 1 of a `TOP_10` or `WORST_3` entry is 2 points (`isTopPosition`); every other pick, including all `BEST_SEEN`, is 1. Community pages sort by `YearTopMovieStats.totalPoints`.
+Points, applied at import (by `scripts/import-year-top-data.ts`, since removed; see git history): rank 1 of a `TOP_10` or `WORST_3` entry is 2 points (`isTopPosition`); every other pick, including all `BEST_SEEN`, is 1. Community pages sort by `YearTopMovieStats.totalPoints`.
 
-If a `MamParticipant` slug matches, year-top import reuses that `userId`. **Unverified** beyond the import scripts' own comments and the Jan 2026 import chats: confirm the mapping table in the script before relying on a specific nickname.
+If a `MamParticipant` slug matches, year-top import reuses that `userId`. **Unverified** beyond the import scripts' own comments and the Jan 2026 import chats: confirm the mapping table in that script (git history) before relying on a specific nickname.
 
 ## User lists
 

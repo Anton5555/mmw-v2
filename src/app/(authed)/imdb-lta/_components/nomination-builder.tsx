@@ -39,8 +39,9 @@ import {
   getImdbLtaNominationDeadlineTone,
 } from '@/lib/validations/imdb-lta';
 import type { MovieCardData } from '@/lib/api/movies';
+import { posterSrc } from '@/lib/poster-src';
 
-export type NominationMovieClient = {
+type NominationMovieClient = {
   id: number;
   title: string;
   originalTitle: string;
@@ -59,13 +60,6 @@ type NominationBuilderProps = {
   isNominationOpen: boolean;
   phase: string;
 };
-
-function posterSrc(posterUrl: string) {
-  if (!posterUrl) return '';
-  return posterUrl.startsWith('http')
-    ? posterUrl
-    : `https://image.tmdb.org/t/p/w500${posterUrl}`;
-}
 
 function releaseYear(isoDate: string | Date) {
   try {

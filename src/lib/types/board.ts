@@ -14,21 +14,6 @@ export type BoardPost = {
   } | null;
 };
 
-export type BoardPostCreateInput = {
-  title: string;
-  description: string; // Serialized Lexical editor state
-};
-
-export type BoardPostUpdateInput = {
-  title?: string;
-  description?: string; // Serialized Lexical editor state
-};
-
-export type BoardPostReorderUpdate = {
-  id: string;
-  order: number;
-}[];
-
 export type BoardEvent =
   | {
       type: 'post-it:created';

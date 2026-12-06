@@ -5,7 +5,7 @@ export interface TMDBMovieResponse {
   movie_results: MovieResult[];
 }
 
-export interface MovieResult {
+interface MovieResult {
   id: number;
   title: string;
   release_date: string;
@@ -66,7 +66,7 @@ export async function getMovieById(imdbId: string) {
   }
 }
 
-export interface TMDBMovieDetailsResponse {
+interface TMDBMovieDetailsResponse {
   id: number;
   genres: Array<{ id: number; name: string }>;
   credits?: {
@@ -79,7 +79,7 @@ export interface MovieDetails {
   genre?: string;
 }
 
-export interface TMDBMovieDetailsFullResponse {
+interface TMDBMovieDetailsFullResponse {
   id: number;
   genres: Array<{ id: number; name: string }>;
   production_countries?: Array<{ iso_3166_1: string; name: string }>;
@@ -104,7 +104,7 @@ export interface TMDBMovieSearchResult {
   poster_path: string | null;
 }
 
-export interface TMDBMovieSearchResponse {
+interface TMDBMovieSearchResponse {
   results: TMDBMovieSearchResult[];
   total_results: number;
   total_pages: number;

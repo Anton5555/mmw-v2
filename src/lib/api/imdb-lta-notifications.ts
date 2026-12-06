@@ -4,6 +4,7 @@ import {
   getLtaTelegramChatId,
   sendTelegramMessage,
 } from '@/lib/utils/telegram';
+import { isUniqueViolation } from '@/lib/prisma-unique';
 
 export function formatWantToWatchMessage(input: {
   userName: string;
@@ -58,15 +59,6 @@ export function formatBonusOpenMessage(input: { endsAt: Date }): string {
 
 export function formatBonusCloseMessage(): string {
   return '🔒 <b>Se cerró la nominación extra.</b> Ya no se pueden sumar películas al pool.';
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code: unknown }).code === 'P2002'
-  );
 }
 
 async function claimNotification(key: string): Promise<boolean> {

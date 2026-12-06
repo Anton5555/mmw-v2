@@ -50,34 +50,8 @@ export const mamMovieQuerySchema = z.object({
 
 export type MamMovieQuery = z.infer<typeof mamMovieQuerySchema>;
 
-// MAM participant validation schema
-export const mamParticipantSchema = z.object({
-  displayName: z.string().min(1, { error: 'Display name is required' }),
-  slug: z
-    .string()
-    .min(1, { error: 'Slug is required' })
-    .regex(
-      /^[a-z0-9-]+$/,
-      { error: 'Slug must contain only lowercase letters, numbers, and hyphens' }
-    ),
-  userId: z.string().optional(),
-});
-
-export type MamParticipantInput = z.infer<typeof mamParticipantSchema>;
-
-// MAM pick validation schema
-export const mamPickSchema = z.object({
-  participantId: z.number().int().positive(),
-  movieId: z.number().int().positive(),
-  score: z.number().int().min(0).max(5),
-  review: z.string().optional(),
-  isSpecialMention: z.boolean().optional().default(false),
-});
-
-export type MamPickInput = z.infer<typeof mamPickSchema>;
-
 // MAM movie with picks type for API responses
-export const mamMovieWithPicksSchema = z.object({
+const mamMovieWithPicksSchema = z.object({
   id: z.number(),
   title: z.string(),
   originalTitle: z.string(),
