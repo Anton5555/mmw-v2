@@ -63,7 +63,7 @@ To work with the database, follow these steps in order:
 pnpm db:generate
 ```
 
-2. Create a new migration **without applying it** (safe for a single shared DB, e.g. production):
+2. Create a new migration **without applying it**:
 
 ```bash
 pnpm db:migrate:create your_migration_name
@@ -71,15 +71,17 @@ pnpm db:migrate:create your_migration_name
 
 This will create a new folder under `prisma/migrations/<timestamp>_your_migration_name/` with the SQL changes, but it will **not** touch your database. Review the generated SQL if needed.
 
-3. Apply pending migrations to your database:
+3. Apply pending migrations to your local database:
 
 ```bash
 pnpm db:migrate:deploy
 ```
 
-This runs all unapplied migrations (including the one created in step 2) against the database pointed to by your `DIRECT_URL`. Use this in your single-prod-DB setup instead of `db push`.
+This runs all unapplied migrations (including the one created in step 2) against the database pointed to by your `DIRECT_URL`.
 
-4. (Optional) To view and edit your data through Prisma Studio:
+4. Commit the migration folder. **Production migrates automatically:** the Vercel production build (`vercel.json`) runs `pnpm db:migrate:deploy` before `pnpm build`, so merging to `master` applies it. A failed migration fails the deploy; preview deployments don't migrate. Don't run migrations against production by hand.
+
+5. (Optional) To view and edit your data through Prisma Studio:
 
 ```bash
 pnpm db:studio

@@ -31,13 +31,14 @@
 2. `pnpm db:generate`.
 3. `pnpm db:migrate:create <snake_name>` — writes SQL, does not apply it.
 4. Read the SQL.
-5. `pnpm db:migrate:deploy` against the database in `DIRECT_URL`.
+5. `pnpm db:migrate:deploy` against your local database (the one in `.env` `DIRECT_URL`).
+6. Commit the migration folder with the schema change. Production applies it on its own: the Vercel production build runs `pnpm db:migrate:deploy` before `pnpm build` (`vercel.json`), and a failed migration fails the deploy. Previews do not migrate. Do not also run it against production by hand ([DECISIONS.md](DECISIONS.md) "Production migrations belong on the Vercel production build").
 
 `postinstall` runs `prisma generate`, so install needs `DIRECT_URL` (CI sets a dummy localhost URL).
 
 If `generated/prisma` is half-written and generate fails, delete that directory and run `pnpm db:generate` again.
 
-Local app database is Postgres database `mmw_dev`, often on port **5433** because 5432 may already be another instance. `.env` should point at that local database. `.env.prod` is for deliberate dumps and production migrates; Next and Prisma do not load it automatically.
+Local app database is Postgres database `mmw_dev`, often on port **5433** because 5432 may already be another instance. `.env` should point at that local database. `.env.prod` is for deliberate dumps; Next and Prisma do not load it automatically.
 
 `scripts/db/refresh-dev-db.ps1` dumps `public` from the prod `DIRECT_URL` and restores into the local `DIRECT_URL`. It refuses a non-localhost target. `scripts/db/scrub-dev-db.sql` then deletes sessions and OAuth tokens and rewrites accounts into local-only emails (`userN@mmw.test`). Dumps under `.db-dumps/` are gitignored and still contain production data until scrubbed. Do not commit them, quote them, or put the scrubbed password into docs.
 
