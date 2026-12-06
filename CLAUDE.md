@@ -6,11 +6,13 @@ Read [docs/INDEX.md](docs/INDEX.md) before changing a feature. Product rules liv
 
 ## How to work in this repo
 
+- Feature work goes through `/feature` (`.claude/skills/feature/SKILL.md`): Opus asks questions and plans, you approve, the `implementer` agent (Sonnet) builds, `checks` (Haiku) runs typecheck/lint/tests, and `reviewer` (Opus) reviews Large changes only. A Stop hook (`.claude/hooks/typecheck-on-stop.mjs`) keeps the implementer working until `pnpm typecheck` passes. Plans for Large changes go in `docs/plans/`. Every change ends as a PR against `master`; the user always merges, so never merge, enable auto-merge or push to `master`. Agents live in `.claude/agents/`; `Explore` there overrides the built-in one to run on Haiku.
+
 - Package manager is pnpm. Default branch is `master`.
 - Git hooks (`lefthook.yml`) lint staged files on commit and run `pnpm typecheck` + `pnpm lint` on push. Don't bypass them with `--no-verify`; in a new worktree run `pnpm install` first.
 - React Compiler is on (`reactCompiler: true`). Do not add `useMemo`, `useCallback`, or `React.memo` unless a profile shows a real bottleneck.
 - Authenticate inside every server action and route handler. `src/proxy.ts` only checks that a session cookie exists.
-- After a Prisma schema change: `pnpm db:generate`, then `pnpm db:migrate:create <name>` (does not apply SQL), review the SQL, then `pnpm db:migrate:deploy`. Do not `db:push` against a shared database.
+- After a Prisma schema change: `pnpm db:generate`, then `pnpm db:migrate:create <name>` (does not apply SQL), review the SQL, then `pnpm db:migrate:deploy` against your local database. Production migrates itself: the Vercel production build runs `db:migrate:deploy` before `next build` (`vercel.json`), so merging the PR is enough. Never run it against production by hand, and do not `db:push` against a shared database.
 - Runtime queries use `DATABASE_URL` through `@/lib/db`. The Prisma CLI uses `DIRECT_URL` (`prisma.config.ts`).
 - New env vars go in `src/env.ts`, `tests/env.ts`, and CI together. Never commit or document secret values.
 - Tests sit next to the code (`*.test.ts`). Integration tests (`*.integration.test.ts`) hit real Postgres. See [docs/CONVENTIONS.md](docs/CONVENTIONS.md).

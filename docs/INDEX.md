@@ -29,6 +29,10 @@ Keep these. Do not treat them as the only source of truth.
 | [SUPABASE_REALTIME.md](SUPABASE_REALTIME.md) | How to enable Realtime for `BoardPost`, `OscarCategory`, and `OscarBallot` after a database reset. |
 | [superpowers/specs/2026-11-09-imdb-lta-admin-votes-design.md](superpowers/specs/2026-11-09-imdb-lta-admin-votes-design.md) | Design for the read-only admin votes page. The page exists; filters and lote tabs were added afterwards. |
 
+## Plans
+
+`docs/plans/YYYY-MM-DD-<slug>.md` are the approved plans the `/feature` workflow writes for Large changes, committed with the change. Like the specs above, each is true for the day it was approved; what was built afterwards is in the current reference docs.
+
 ## History
 
 | Doc | What it is for |
