@@ -45,7 +45,10 @@ export function getImdbLtaNominationDeadlineTone(
   return 'default';
 }
 
-export const IMDB_ID_REGEX = /^tt\d{7,8}$/;
+/** Length of the one-shot bonus nomination window, counted from the moment an admin opens it. */
+export const IMDB_LTA_BONUS_WINDOW_DAYS = 3;
+
+export const IMDB_ID_REGEX =/^tt\d{7,8}$/;
 
 export const lookupMovieQuerySchema = z.object({
   query: z
