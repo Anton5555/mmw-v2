@@ -63,8 +63,6 @@ export const mamParticipantSchema = z.object({
   userId: z.string().optional(),
 });
 
-export type MamParticipantInput = z.infer<typeof mamParticipantSchema>;
-
 // MAM pick validation schema
 export const mamPickSchema = z.object({
   participantId: z.number().int().positive(),
@@ -73,8 +71,6 @@ export const mamPickSchema = z.object({
   review: z.string().optional(),
   isSpecialMention: z.boolean().optional().default(false),
 });
-
-export type MamPickInput = z.infer<typeof mamPickSchema>;
 
 // MAM movie with picks type for API responses
 export const mamMovieWithPicksSchema = z.object({

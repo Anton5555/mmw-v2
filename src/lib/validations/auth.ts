@@ -9,8 +9,6 @@ export const signInSchema = z.object({
   rememberMe: z.boolean().default(false),
 });
 
-export type SignInFormValues = z.infer<typeof signInSchema>;
-
 export const signUpSchema = z
   .object({
     firstName: z.string().min(1, { error: 'El nombre es requerido' }),

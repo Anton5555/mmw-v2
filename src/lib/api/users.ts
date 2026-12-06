@@ -4,7 +4,6 @@ import { prisma } from '@/lib/db';
 import { auth } from '../auth';
 import { deleteFile, uploadFile } from '../utils/s3';
 import { env } from '@/env';
-import { v4 as uuidv4 } from 'uuid';
 
 export const updateUser = async (data: ProfileFormValues) => {
   const session = await auth.api.getSession({
@@ -30,7 +29,7 @@ export const updateUser = async (data: ProfileFormValues) => {
 
   if (data.image instanceof File) {
     const fileExtension = data.image.name.split('.').pop();
-    const newImageKey = `${uuidv4()}.${fileExtension}`;
+    const newImageKey = `${crypto.randomUUID()}.${fileExtension}`;
     const newImageUrl = `${env.STORAGE_PUBLIC_URL}/users/${newImageKey}`;
 
     await uploadFile({

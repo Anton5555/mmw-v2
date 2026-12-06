@@ -28,7 +28,7 @@ You build one approved change in MMW v2, a private film-club app (Next.js App Ro
 
 - UI copy is Spanish.
 - Authenticate inside every server action and route handler. `src/proxy.ts` only checks that a cookie exists.
-- Admin checks: pages and IMDB LTA / Oscars / list actions compare `role` with the string `admin`. `src/lib/auth-utils.ts` and the profile form use `ADMIN`. Follow the convention of the file you are in.
+- Admin checks: pages and IMDB LTA / Oscars / list actions compare `role` with the string `admin`. The profile form uses `ADMIN`. Follow the convention of the file you are in.
 - IMDB LTA scores stay hidden from members until `RATING_CLOSED`. Estadísticas (`/imdb-lta/stats`) shows only the member's own stats: no group scores, counts or rankings.
 - React Compiler is on: no `useMemo`, `useCallback` or `React.memo`.
 - Schema change: edit `prisma/schema.prisma`, `pnpm db:generate`, `pnpm db:migrate:create <snake_name>`, read the SQL, `pnpm db:migrate:deploy` against the local database only. Never against production, never `db:push`. Production migrates on its own when the PR merges.

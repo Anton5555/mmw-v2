@@ -25,9 +25,3 @@ export const updateBoardPostReorderSchema = z.array(
 export type UpdateBoardPostReorderFormValues = z.infer<
   typeof updateBoardPostReorderSchema
 >;
-
-export const deleteBoardPostSchema = z.object({
-  id: z.string(),
-});
-
-export type DeleteBoardPostFormValues = z.infer<typeof deleteBoardPostSchema>;

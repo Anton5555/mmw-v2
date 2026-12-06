@@ -12,7 +12,7 @@ vi.mock('../auth', () => ({ auth: { api: { getSession: mocks.getSession } } }));
 vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }));
 vi.mock('@/lib/db', () => ({ prisma: { user: mocks.user } }));
 vi.mock('../utils/s3', () => ({ uploadFile: mocks.uploadFile, deleteFile: mocks.deleteFile }));
-vi.mock('uuid', () => ({ v4: () => 'fixed-uuid' }));
+vi.spyOn(crypto, 'randomUUID').mockReturnValue('fixed-uuid' as ReturnType<typeof crypto.randomUUID>);
 
 import { updateUser } from './users';
 

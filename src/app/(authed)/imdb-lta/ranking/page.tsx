@@ -9,13 +9,7 @@ import { redirect } from 'next/navigation';
 import { ImdbLtaPhaseNav } from '../_components/imdb-lta-phase-nav';
 import { getCurrentSession } from '@/lib/get-session';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
-
-function posterSrc(posterUrl: string) {
-  if (!posterUrl) return '';
-  return posterUrl.startsWith('http')
-    ? posterUrl
-    : `https://image.tmdb.org/t/p/w500${posterUrl}`;
-}
+import { posterSrc } from '@/lib/poster-src';
 
 export default function ImdbLtaRankingPage() {
   return (

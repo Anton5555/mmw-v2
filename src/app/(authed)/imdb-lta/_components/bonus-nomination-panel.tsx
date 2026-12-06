@@ -23,6 +23,7 @@ import {
   searchBonusCandidatesAction,
 } from '@/lib/actions/imdb-lta/bonus-nomination';
 import type { BonusCandidate } from '@/lib/api/imdb-lta-bonus';
+import { posterSrc } from '@/lib/poster-src';
 
 export type BonusMovieClient = {
   id: number;
@@ -37,13 +38,6 @@ type BonusNominationPanelProps =
   | { mode: 'pick'; endsAt: string }
   | { mode: 'locked'; movie: BonusMovieClient }
   | { mode: 'expired' };
-
-function posterSrc(posterUrl: string) {
-  if (!posterUrl) return '';
-  return posterUrl.startsWith('http')
-    ? posterUrl
-    : `https://image.tmdb.org/t/p/w500${posterUrl}`;
-}
 
 function releaseYear(date: string | Date) {
   const year = new Date(date).getFullYear();

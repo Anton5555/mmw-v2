@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Check, ChevronDown, Copy, Film } from 'lucide-react';
 import { IMDB_LTA_MIN_RATINGS_TO_QUALIFY } from '@/lib/validations/imdb-lta';
 import { cn } from '@/lib/utils';
+import { posterSrc } from '@/lib/poster-src';
 
 export type AdminRatingsView = {
   movieCount: number;
@@ -88,13 +89,6 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'personas', label: 'Personas' },
   { id: 'lotes', label: 'Lotes' },
 ];
-
-function posterSrc(posterUrl: string) {
-  if (!posterUrl) return '';
-  return posterUrl.startsWith('http')
-    ? posterUrl
-    : `https://image.tmdb.org/t/p/w185${posterUrl}`;
-}
 
 function formatAverage(score: number | null) {
   if (score === null) return 'Sin puntaje';
@@ -268,7 +262,7 @@ function defaultLoteId(lotes: AdminLoteView[]) {
 }
 
 function Poster({ posterUrl }: { posterUrl: string }) {
-  const src = posterSrc(posterUrl);
+  const src = posterSrc(posterUrl, 'w185');
   return (
     <span className="relative block h-14 w-10 shrink-0 overflow-hidden rounded-md border border-border bg-zinc-900">
       {src ? (

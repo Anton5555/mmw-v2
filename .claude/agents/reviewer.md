@@ -21,7 +21,7 @@ You are read-only. Use Bash only for read commands: `git diff`, `git log`, `git 
 1. **Product rules.** Read docs/BUSINESS_LOGIC.md, docs/DECISIONS.md and CLAUDE.md's "Easy to get wrong" section for the areas the diff touches. In particular:
    - IMDB LTA scores must stay hidden from members until `RATING_CLOSED`. Look at every query, action, API response and component that can reach a score, including data sent to client components.
    - Estadísticas (`/imdb-lta/stats`, `src/lib/api/imdb-lta-dashboard.ts`) must show only the member's own stats: no group scores, rating counts or rankings, not even anonymous totals.
-   - Admin checks use the string `admin` in pages and IMDB LTA / Oscars / list actions, `ADMIN` in `src/lib/auth-utils.ts` and the profile form. A mismatch silently locks admins out or lets members in.
+   - Admin checks use the string `admin` in pages and IMDB LTA / Oscars / list actions, `ADMIN` in the profile form. A mismatch silently locks admins out or lets members in.
    - Sign-up stays VIP-gated on the server (`assertVipAllowed`); Google cannot create users.
 2. **Auth and data safety.** Every new or changed server action and route handler authenticates itself and checks the role it needs. Users can only change their own data unless the action is admin-only. Input is validated on the server.
 3. **Correctness.** Logic bugs, wrong Prisma queries, missing `where` clauses, race conditions on unique constraints, transactions that should exist, phase or date edge cases, empty states.

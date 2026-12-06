@@ -58,8 +58,6 @@ export const lookupMovieQuerySchema = z.object({
     .max(200, { error: 'La búsqueda es demasiado larga' }),
 });
 
-export type LookupMovieQuery = z.infer<typeof lookupMovieQuerySchema>;
-
 /** Live typeahead suggestions (min 2 chars to avoid noisy queries). */
 export const searchNominationsQuerySchema = z.object({
   query: z
@@ -69,15 +67,9 @@ export const searchNominationsQuerySchema = z.object({
     .max(200, { error: 'La búsqueda es demasiado larga' }),
 });
 
-export type SearchNominationsQuery = z.infer<
-  typeof searchNominationsQuerySchema
->;
-
 export const movieIdSchema = z.object({
   movieId: z.number().int().positive(),
 });
-
-export type MovieIdInput = z.infer<typeof movieIdSchema>;
 
 export const imdbLtaPhaseSchema = z.enum([
   'NOMINATION_OPEN',
@@ -91,8 +83,6 @@ export type ImdbLtaPhaseValue = z.infer<typeof imdbLtaPhaseSchema>;
 export const updateImdbLtaPhaseSchema = z.object({
   phase: imdbLtaPhaseSchema,
 });
-
-export type UpdateImdbLtaPhaseInput = z.infer<typeof updateImdbLtaPhaseSchema>;
 
 /** Minimum distinct-user ratings for a movie to qualify for the official ranking. */
 export const IMDB_LTA_MIN_RATINGS_TO_QUALIFY = 5;
@@ -114,14 +104,10 @@ export const IMDB_LTA_SKIP_REQUEUE_THRESHOLD = 0.7;
 
 export const markNotSeenSchema = movieIdSchema;
 
-export type MarkNotSeenInput = z.infer<typeof markNotSeenSchema>;
-
 export const setWantToWatchSchema = z.object({
   movieId: z.number().int().positive(),
   pinned: z.boolean(),
 });
-
-export type SetWantToWatchInput = z.infer<typeof setWantToWatchSchema>;
 
 export const imdbLtaRatingFilterSchema = z.enum([
   'pending',
@@ -138,10 +124,6 @@ export const imdbLtaLegacyRatingFilterSchema = z.enum([
   'enough_votes',
 ]);
 
-export type ImdbLtaLegacyRatingFilter = z.infer<
-  typeof imdbLtaLegacyRatingFilterSchema
->;
-
 export const submitRatingSchema = z.object({
   movieId: z.number().int().positive(),
   score: z
@@ -151,15 +133,9 @@ export const submitRatingSchema = z.object({
     .max(10, { error: 'El puntaje máximo es 10' }),
 });
 
-export type SubmitRatingInput = z.infer<typeof submitRatingSchema>;
-
 export const listRateableCandidatesSchema = z.object({
   filter: imdbLtaRatingFilterSchema.default('pending'),
   onlyShort: z.boolean().default(false),
   page: z.number().int().positive().default(1),
   limit: z.number().int().positive().max(100).default(30),
 });
-
-export type ListRateableCandidatesInput = z.infer<
-  typeof listRateableCandidatesSchema
->;

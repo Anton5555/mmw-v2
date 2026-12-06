@@ -20,7 +20,7 @@
 ## Auth
 
 - Role string for feature gates in this app is `admin`, compared on `session.user.role`.
-- `isAdmin()` in `src/lib/auth-utils.ts` checks `ADMIN`. The profile form does too. Those two do not match the pages. If you add a gate, copy the page check (`=== 'admin'`), or fix both call sites in the same change. Do not introduce a third spelling.
+- The profile form checks `ADMIN`, which does not match the pages. If you add a gate, copy the page check (`=== 'admin'`). Do not introduce a third spelling.
 - `User.role` is `String?`. The `UserRole` enum in `schema.prisma` is unused by that column.
 - VIP: never add a sign-up path that creates a user without `assertVipAllowed`.
 - Session cookie cache is 5 minutes (`session.cookieCache` in `src/lib/auth.ts`). A role change can lag until the cache expires.

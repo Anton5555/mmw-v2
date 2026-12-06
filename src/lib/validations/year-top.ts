@@ -28,8 +28,6 @@ export type YearTopMovieQuery = z.infer<typeof yearTopMovieQuerySchema>;
 // YearTop pick type enum validation
 export const yearTopPickTypeSchema = z.enum(['TOP_10', 'BEST_SEEN', 'WORST_3']);
 
-export type YearTopPickTypeInput = z.infer<typeof yearTopPickTypeSchema>;
-
 // YearTop movie with picks type for API responses
 export const yearTopMovieWithPicksSchema = z.object({
   id: z.number(),

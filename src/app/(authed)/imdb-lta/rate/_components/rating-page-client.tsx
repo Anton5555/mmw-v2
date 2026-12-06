@@ -25,6 +25,7 @@ import {
   type ImdbLtaRatingFilter,
 } from '@/lib/validations/imdb-lta';
 import { useRouter } from 'next/navigation';
+import { posterSrc } from '@/lib/poster-src';
 
 export type RateMovieClient = {
   id: number;
@@ -94,13 +95,6 @@ function emptyMessage(filter: ImdbLtaRatingFilter, onlyShort: boolean) {
     default:
       return 'No hay películas en este filtro.';
   }
-}
-
-function posterSrc(posterUrl: string) {
-  if (!posterUrl) return '';
-  return posterUrl.startsWith('http')
-    ? posterUrl
-    : `https://image.tmdb.org/t/p/w500${posterUrl}`;
 }
 
 function formatAvg(avg: number | null) {

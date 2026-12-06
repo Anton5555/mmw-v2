@@ -1,19 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { MyNominationSummary } from '@/lib/api/imdb-lta';
+import { posterSrc } from '@/lib/poster-src';
 
 type RevisarMyNominationsProps = {
   nominations: Array<
     Omit<MyNominationSummary, 'releaseDate'> & { releaseDate: string }
   >;
 };
-
-function posterSrc(posterUrl: string) {
-  if (!posterUrl) return '';
-  return posterUrl.startsWith('http')
-    ? posterUrl
-    : `https://image.tmdb.org/t/p/w500${posterUrl}`;
-}
 
 function yearOf(iso: string) {
   const year = new Date(iso).getFullYear();

@@ -17,6 +17,7 @@ import {
   sendTelegramPhotoUpload,
 } from '@/lib/utils/telegram';
 import { TRIVIA_IMAGE_STEP_COUNT } from '@/lib/utils/trivia-image-constants';
+import { isUniqueViolation } from '@/lib/prisma-unique';
 
 async function loadTriviaImage() {
   return import('@/lib/utils/trivia-image');
@@ -79,15 +80,6 @@ const gameInclude = {
   host: { select: { id: true, name: true } },
   createdBy: { select: { id: true, name: true } },
 } as const;
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code: unknown }).code === 'P2002'
-  );
-}
 
 export function formatTriviaStartCaption(number: number): string {
   return `🎬 <b>Trivia #${number}</b>\n¿Qué película es?`;
