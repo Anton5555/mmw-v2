@@ -21,6 +21,7 @@ If `$ARGUMENTS` is empty, ask the user what they want before doing anything else
 | `implementer` | Sonnet | Builds from an approved brief or plan file. |
 | `checks` | Haiku | Runs typecheck, lint and tests, and returns only the failures. |
 | `reviewer` | Opus | Independent review of risky changes, in a fresh context. |
+| `auth-guard` | Haiku | Checks that changed server actions and route handlers authenticate, check the role and validate input. |
 
 When you start one of these, **do not pass a `model` argument**. A model you pass overrides the one in the agent's file, and the point of the agents is their own model.
 
@@ -88,6 +89,8 @@ When it reports back, read its summary. If it stopped on a problem, decide with 
 Start `checks`. Tell it whether integration tests are needed (yes when Prisma queries, the schema, migrations or transactions changed).
 
 If it reports failures, send them to the same implementer with SendMessage, then run `checks` again. After two failed rounds, stop and show the user what is still failing.
+
+**Auth guard, any size.** If the diff adds or changes a file with `'use server'` or a `src/app/api/**/route.ts`, start `auth-guard` alongside `checks`, with the same diff base as the review step below. Verify each FAIL at its `path:line` before acting, as with review findings; send confirmed ones to the implementer. Large changes still get the full review in step 6.
 
 ## 6. Review (Large only)
 
