@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Run a feature request or non-trivial change through this repo's workflow. Opus takes it in, asks questions and plans; after you approve, the Sonnet implementer builds it; Haiku runs typecheck/lint/tests; an Opus reviewer checks risky changes. Use when the user asks to build, add, change or fix something in the app that is more than a one-line edit. Not for questions, explanations or docs-only edits.
+description: Run a feature request or non-trivial change through this repo's workflow. Opus takes it in, asks questions and plans; after you approve, the Sonnet implementer builds it; Haiku runs typecheck/lint/tests; an Opus reviewer checks risky changes; it ends with a PR for the user to merge. Use when the user asks to build, add, change or fix something in the app that is more than a one-line edit. Not for questions, explanations or docs-only edits.
 argument-hint: <what you want built or changed>
 model: opus
 ---
@@ -66,7 +66,12 @@ Show the user the plan's key points and ask for approval. Do not start building 
 
 ## 4. Build
 
-Start `implementer` with:
+First, get a branch for the change:
+
+1. If the working tree has uncommitted changes that are not part of this request, stop and ask the user what to do with them.
+2. `git fetch origin`. If the current branch is `master`, or its PR is already merged (`gh pr list --head <branch> --state merged`), create a new branch from `origin/master`: `feat/<slug>`, `fix/<slug>` or `chore/<slug>`. If the current branch is an open feature branch the user is still working on, ask whether this change belongs on it.
+
+Then start `implementer` with:
 
 - the plan file path (Large) or the full brief (Small),
 - the user's answers that matter,
@@ -106,13 +111,21 @@ Look at what went wrong on the way: confirmed review findings, check failures, p
 
 Make the edit only after the user says yes. Propose nothing if nothing qualifies.
 
-## 8. Hand back
+## 8. Open the PR
+
+Every finished change ends in a pull request. **The user always merges.** Never merge, never enable auto-merge, never push to `master`.
+
+1. Commit on the branch from step 4 with a conventional message (`feat:`, `fix:`, `chore:`, `docs:`) in English, like the repo history. For a Large change, commit the plan file with it. Do not commit `.env*`, `.db-dumps/` or anything with secrets. Let the lefthook hooks run; if one fails, fix the cause, never `--no-verify`.
+2. `git push -u origin <branch>`. The pre-push hook runs typecheck and lint.
+3. `gh pr create --base master`, title = the commit subject. Body in English, in the style of earlier PRs: **Summary** (what and why, in the user's terms), **Changes**, **Tests** (what `checks` ran and the result), **Review** (outcome, or "Small: not reviewed"), a link to the plan file for Large changes, and anything only visible in the running app that the user should look at before merging.
+4. If checks still fail or a confirmed must-fix is unresolved, open it with `--draft` and say why at the top of the body.
+
+## 9. Hand back
 
 Tell the user, briefly:
 
+- the PR link, and that it is theirs to merge,
 - what was built and where (files, routes),
 - what checks ran and their result,
 - review outcome (or "not reviewed: Small"),
 - docs changed, and anything left undone or unverified, such as something only visible in the running app.
-
-Do not commit, push or open a PR unless the user asks. For a Large change, the plan file is committed with the feature.
