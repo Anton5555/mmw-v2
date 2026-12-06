@@ -4,9 +4,14 @@ import { afterEach, vi } from 'vitest';
 import { testEnv } from './tests/env';
 
 // Must run before any module importing `@/env` or `@/lib/db` is loaded.
+// Overwrite, don't default: a developer's shell may export real values
+// (CRON_SECRET, TMDB_API_KEY, ...) and tests assert on the ones in testEnv.
+// Integration tests set DATABASE_URL/DIRECT_URL afterwards in their own setup.
 for (const [key, value] of Object.entries(testEnv)) {
-  process.env[key] ??= value;
+  process.env[key] = value;
 }
+// Optional in src/env.ts, so not in testEnv: drop a real one from the shell.
+delete process.env.TELEGRAM_LTA_CHAT_ID;
 
 vi.mock('server-only', () => ({}));
 
