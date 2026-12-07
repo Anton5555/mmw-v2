@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["public/sw.js"],
+  "ignore": [".agents/**", ".claude/**"],
+  "ignoreDependencies": ["lefthook", "postcss-load-config"],
+  "ignoreIssues": {
+    "src/components/ui/**": ["exports", "types"],
+    "src/lib/validations/events.ts": ["duplicates"],
+    "src/lib/validations/imdb-lta.ts": ["duplicates"]
+  },
+  "tags": ["-lintignore"]
+}
