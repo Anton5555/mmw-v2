@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { User } from 'lucide-react';
 import { useFilmSlate } from '@/lib/contexts/film-slate-context';
+import { cn } from '@/lib/utils';
 import { List } from '@generated/prisma/client';
 
 interface ListCardProps {
@@ -34,6 +35,19 @@ export function ListCard({ list }: ListCardProps) {
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1536px) 33vw, 25vw"
           />
         ) : null}
+
+        {list.status !== 'PUBLISHED' && (
+          <span
+            className={cn(
+              'absolute left-3 top-3 z-10 rounded-full px-2.5 py-1 text-xs font-semibold shadow-sm',
+              list.status === 'OPEN'
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-secondary text-secondary-foreground'
+            )}
+          >
+            {list.status === 'OPEN' ? 'Abierta' : 'En revisión'}
+          </span>
+        )}
 
         {/* Ink scrim: solid at the bottom so text reads over any still */}
         <div className="absolute inset-0 bg-linear-to-t from-background via-background/70 to-transparent to-75%" />

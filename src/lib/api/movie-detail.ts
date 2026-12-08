@@ -1,4 +1,8 @@
-import { getListMovieById, getListsContainingMovie } from '@/lib/api/lists';
+import {
+  getListForMovie,
+  getListMovieById,
+  getListsContainingMovie,
+} from '@/lib/api/lists';
 import { getMamMovieById } from '@/lib/api/mam';
 import { getYearTopStatsForMovie } from '@/lib/api/year-top';
 import { getMovieById, getMovieDetails } from '@/lib/tmdb';
@@ -39,19 +43,18 @@ export async function getListMovieDetailData(
   const data = await withExtras(movie, movieId);
   const { lists } = data;
 
-  const selectedListId = listIdParam
-    ? parseInt(listIdParam)
-    : lists.length > 0
-      ? lists[0].id
-      : null;
+  // With ?listId the breadcrumb list is loaded directly (it may be open or
+  // closed, which `lists` leaves out); without it, the first published list.
+  const requestedId = listIdParam ? parseInt(listIdParam) : null;
+  const selectedList = listIdParam
+    ? Number.isInteger(requestedId) &&
+      requestedId! > 0 &&
+      requestedId! <= 2_147_483_647 // INT4 max: a larger id makes Prisma throw
+      ? await getListForMovie({ listId: requestedId!, movieId })
+      : null
+    : (lists[0] ?? null);
 
-  const selectedList = selectedListId
-    ? lists.find((l) => l.id === selectedListId) || lists[0]
-    : null;
-
-  const otherLists = selectedListId
-    ? lists.filter((l) => l.id !== selectedListId)
-    : lists;
+  const otherLists = lists.filter((l) => l.id !== selectedList?.id);
 
   return { ...data, selectedList, otherLists };
 }

@@ -14,7 +14,7 @@ export default async function Home({
   searchParams: Promise<{ [key: string]: string | undefined }>;
 }) {
   const verified = (await searchParams).verified === 'true';
-  const lists = await getLists();
+  const lists = await getLists({ publishedOnly: true });
   const nextEvents = await getNextEvents();
   const dailyRecommendation = await getDailyRecommendation();
 

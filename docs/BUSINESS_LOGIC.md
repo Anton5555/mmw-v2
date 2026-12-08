@@ -36,7 +36,30 @@ If a `MamParticipant` slug matches, year-top import reuses that `userId`. **Unve
 
 ## User lists
 
-A `List` is a named set of movies (`MovieList`), with optional Letterboxd URL, image, and tags. Creation (`create-list.ts`, `/lists/new`) is limited to `session.user.role === 'admin'`. The flow pastes IMDb ids and resolves them (TMDB), which is separate from IMDB LTA nominations.
+A `List` is a named set of movies (`MovieList`), with optional Letterboxd URL, image, and tags. Creation (`create-list.ts`, `/lists/new`) is limited to `session.user.role === 'admin'`. Lists come in two modes, **Lista abierta** and **Lista completa**, described below. The complete mode pastes IMDb ids and resolves them (TMDB); movie lookups are separate from IMDB LTA nominations.
+
+### Collaborative lists
+
+Every list has a `status`: `OPEN`, `CLOSED` or `PUBLISHED`, and new lists have an `ownerId` (a member, usually whoever had the idea; `createdBy` is filled with the owner's name so "Pedido por" keeps working). Lists created before this feature are `PUBLISHED` with no owner and are read-only.
+
+An admin creates a list in one of two modes (`/lists/new`), and both require picking the owner:
+
+- **Lista abierta**: starts `OPEN`, no movies required (at most one example movie), Letterboxd URL optional (stored as `''`).
+- **Lista completa**: today's IMDb-id paste, created `PUBLISHED`.
+
+Who can do what (`src/lib/lists/permissions.ts`, checked in every action):
+
+| Action | OPEN | CLOSED | PUBLISHED |
+| --- | --- | --- | --- |
+| Add movie | any member | owner, admin | nobody |
+| Remove movie | the member who added it, admin | owner, admin | nobody |
+| Close | admin | - | - |
+| Reopen | - | admin | - |
+| Approve | - | owner, admin | - |
+
+There is no per-person limit. Status changes are conditional on the current status (`OPEN->CLOSED`, `CLOSED->OPEN`, `CLOSED->PUBLISHED`), so a stale click changes nothing. A published list cannot be reopened. Adding a movie already in the list is a clean error. Movies on open and closed lists show "Agregada por {name}" (`MovieList.addedById`).
+
+Listas shows all lists; open ones carry the badge **Abierta** and closed ones **En revisión**. Only `PUBLISHED` lists appear in the home carousel, the daily spotlight, and the "en listas" section of movie detail. Adding to a list only creates `Movie` rows; it never touches MAM, nominations or scores.
 
 ## Dónde verla
 

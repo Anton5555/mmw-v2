@@ -1,27 +1,95 @@
 'use client';
 
-import { Loader2 } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { useInView } from 'react-intersection-observer';
 import { FocusCards } from './ui/focus-cards';
 import { loadMoreMoviesAction } from '@/lib/actions/lists/load-more-movies';
-import { Movie } from '@generated/prisma/client';
+import { removeListMovieAction } from '@/lib/actions/lists/remove-list-movie';
+import { canRemoveMovie } from '@/lib/lists/permissions';
+import type { ListStatus, Movie } from '@generated/prisma/client';
 
 const ITEMS_PER_PAGE = 20;
 
+type ListMovie = Movie & {
+  MovieList?: { addedById: string | null; addedBy: { name: string } | null }[];
+};
+
 interface MovieGridProps {
-  initialMovies: Movie[];
+  initialMovies: ListMovie[];
   listId: number;
   hasMore: boolean;
   totalMovies: number;
+  /** Open and closed lists show who added each movie and who may remove it. */
+  collab?: {
+    list: { status: ListStatus; ownerId: string | null };
+    viewer: { userId: string; role?: string | null };
+  };
 }
 
 export function MovieGrid({
   initialMovies,
   listId,
   hasMore: initialHasMore,
+  collab,
 }: MovieGridProps) {
+  const router = useRouter();
   const [movies, setMovies] = useState(initialMovies);
+  const [removingId, setRemovingId] = useState<number | null>(null);
+
+  const handleRemove = async (movieId: number) => {
+    setRemovingId(movieId);
+    try {
+      const result = await removeListMovieAction({ listId, movieId });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      setMovies((prev) => prev.filter((m) => m.id !== movieId));
+      toast.success('Película quitada de la lista');
+      router.refresh();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Error al quitar la película'
+      );
+    } finally {
+      setRemovingId(null);
+    }
+  };
+
+  const renderFooter = (movie: ListMovie) => {
+    if (!collab || collab.list.status === 'PUBLISHED') return undefined;
+    const entry = movie.MovieList?.[0];
+    const addedByName = entry?.addedBy?.name;
+    const removable = canRemoveMovie(
+      collab.list,
+      collab.viewer,
+      entry?.addedById ?? null
+    );
+    if (!addedByName && !removable) return undefined;
+
+    return (
+      <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span className="min-w-0 truncate">
+          {addedByName ? `Agregada por ${addedByName}` : ''}
+        </span>
+        {removable && (
+          <button
+            type="button"
+            onClick={() => void handleRemove(movie.id)}
+            disabled={removingId === movie.id}
+            aria-label={`Quitar ${movie.title} de la lista`}
+            className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-destructive hover:bg-destructive/10 disabled:opacity-50"
+          >
+            <X className="h-3 w-3" aria-hidden />
+            Quitar
+          </button>
+        )}
+      </div>
+    );
+  };
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -66,6 +134,7 @@ export function MovieGrid({
             movie.originalLanguage === 'es' ? movie.originalTitle : movie.title,
           src: `https://image.tmdb.org/t/p/w500${movie.posterUrl}`,
           href: `/lists/movie/${movie.id}?listId=${listId}`,
+          footer: renderFooter(movie),
         }))}
       />
 

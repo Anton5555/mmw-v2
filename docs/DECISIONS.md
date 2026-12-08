@@ -85,6 +85,10 @@ Sources: [Telegram movie trivia bot](8f695428-bcb6-4536-9802-d6a03a42f5d5), [IMD
 
 **Verified.** Unique `(user, edition)` and no update path. Closing 3 hours before the ceremony (Los Angeles clock in the message) is so late votes cannot trail public information.
 
+### Collaborative lists
+
+**Verified.** An admin starts a list and names a member as owner; members fill it while it is open; the admin closes it; the owner reviews and approves. Why open: the ideas for lists come from members, and pasting IMDb ids made the admin the bottleneck. Why removal is own-only while open: anyone can add without a limit, so a member must not be able to wipe another's picks; admins can still remove anything. After close the owner decides, with the admin as fallback. Why old lists stay ownerless and `PUBLISHED`: the owner was never recorded, guessing it from the free-text `createdBy` would be wrong, and the migration stays purely additive. Published is final: reopening is only possible from `CLOSED`. Open and closed lists are visible in Listas with a badge, but kept off the home carousel, the daily spotlight and movie pages until approved. The old batch path stays as "Lista completa".
+
 ### Board stays in the tree but off
 
 **Verified.** `BOARD_ENABLED = false` rather than deleting the feature. Sidebar, proxy, actions, and `/api/board` all honor the flag.

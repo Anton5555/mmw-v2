@@ -114,6 +114,17 @@ describe('calculateAndSaveDailyRecommendation', () => {
       });
     });
 
+    it('only picks published lists, never open or closed ones', async () => {
+      db.list.findMany.mockResolvedValue(lists);
+      db.user.findUnique.mockResolvedValue({ name: 'Bruno', image: 'b.png' });
+
+      await calculateAndSaveDailyRecommendation(date);
+
+      expect(db.list.findMany.mock.calls[0][0].where).toEqual({
+        status: 'PUBLISHED',
+      });
+    });
+
     it("credits the selected list's creator", async () => {
       db.list.findMany.mockResolvedValue(lists);
       db.user.findUnique.mockResolvedValue({ name: 'Bruno', image: 'b.png' });

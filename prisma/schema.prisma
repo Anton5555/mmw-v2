@@ -18,6 +18,12 @@ datasource db {
   provider = "postgresql"
 }
 
+enum ListStatus {
+  OPEN
+  CLOSED
+  PUBLISHED
+}
+
 model List {
   id                   Int                   @id @default(autoincrement())
   name                 String
@@ -27,8 +33,15 @@ model List {
   createdBy            String
   tags                 String
   createdAt            DateTime              @default(now())
+  /// OPEN: members add movies. CLOSED: owner reviews. PUBLISHED: read-only (all lists before this feature).
+  status               ListStatus            @default(PUBLISHED)
+  /// Member who reviews and approves the list. Null for lists created before collaborative lists.
+  ownerId              String?
+  owner                User?                 @relation("ListOwner", fields: [ownerId], references: [id], onDelete: SetNull)
   movies               MovieList[]
   dailyRecommendations DailyRecommendation[]
+
+  @@index([status])
 }
 
 model Movie {
@@ -93,6 +106,10 @@ model MovieList {
   listId  Int
   list    List  @relation(fields: [listId], references: [id])
   movie   Movie @relation(fields: [movieId], references: [id])
+  /// Who added the movie. Null for rows created before collaborative lists.
+  addedById String?
+  addedBy   User?    @relation("MovieListAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
+  addedAt   DateTime @default(now())
 
   @@unique([movieId, listId])
 }
@@ -131,6 +148,8 @@ model User {
   imdbLtaTriviaHosted     ImdbLtaTriviaGame[] @relation("ImdbLtaTriviaHost")
   /// ISO 3166-1 alpha-2 for "Dónde verla". Set by an admin; null falls back to AR.
   watchCountry            String?
+  listsOwned              List[]      @relation("ListOwner")
+  movieListsAdded         MovieList[] @relation("MovieListAddedBy")
 
   @@map("user")
 }

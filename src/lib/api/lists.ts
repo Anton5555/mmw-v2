@@ -1,14 +1,23 @@
 import { prisma } from '@/lib/db';
-import type { List } from '@generated/prisma/client';
+import type { List, ListStatus } from '@generated/prisma/client';
 import { z } from 'zod';
 import { Prisma } from '@generated/prisma/client';
 import { getMovieById, getMovieDetailsFull } from '@/lib/tmdb';
-import { CreateListFormValues } from '@/lib/validations/lists';
+import type {
+  CreateCompleteListValues,
+  CreateOpenListValues,
+} from '@/lib/validations/lists';
+import { ListActionError } from '@/lib/lists/action-result';
+import { canRemoveMovie, type ListActor } from '@/lib/lists/permissions';
+import { findOrCreateMovieByImdbId } from '@/lib/api/movies';
 import type { MamMovieWithPicks } from '@/lib/validations/mam';
 import { processInBatches } from '@/lib/utils/rate-limit';
 
-export async function getLists(): Promise<List[]> {
+export async function getLists({
+  publishedOnly = false,
+}: { publishedOnly?: boolean } = {}): Promise<List[]> {
   return await prisma.list.findMany({
+    ...(publishedOnly && { where: { status: 'PUBLISHED' } }),
     orderBy: {
       createdAt: 'desc',
     },
@@ -19,7 +28,7 @@ const listIdSchema = z.object({
   id: z.number().int().positive(),
 });
 
-const listMoviesSchema = z.object({
+export const listMoviesSchema = z.object({
   listId: z.number().int().positive(),
   take: z.number().int().positive().default(20),
   skip: z.number().int().nonnegative().default(0),
@@ -62,7 +71,19 @@ export type ListMoviesInput = z.infer<typeof listMoviesSchema>;
 export async function getListById({ id }: ListIdInput) {
   return await prisma.list.findUnique({
     where: { id },
+    include: { owner: { select: { id: true, name: true } } },
   });
+}
+
+async function getOwnerName(ownerId: string) {
+  const owner = await prisma.user.findUnique({
+    where: { id: ownerId },
+    select: { name: true, banned: true },
+  });
+  if (!owner || owner.banned) {
+    throw new ListActionError('El dueño elegido no existe');
+  }
+  return owner.name;
 }
 
 export async function getListMovies({
@@ -160,6 +181,16 @@ export async function getListMovies({
       orderBy: {
         title: 'asc',
       },
+      include: {
+        // Who added the movie to this list (shown on open and closed lists)
+        MovieList: {
+          where: { listId },
+          select: {
+            addedById: true,
+            addedBy: { select: { name: true } },
+          },
+        },
+      },
     }),
     prisma.movie.count({
       where: movieWhereClause,
@@ -173,7 +204,18 @@ export async function getListMovies({
   };
 }
 
-export async function createList({ data }: { data: CreateListFormValues }) {
+/**
+ * Batch path ("Lista completa"): IMDb ids pasted by an admin, published right away.
+ * `createdById` is the admin; the owner is `data.ownerId`.
+ */
+export async function createList({
+  data,
+  createdById,
+}: {
+  data: CreateCompleteListValues;
+  createdById: string;
+}) {
+  const ownerName = await getOwnerName(data.ownerId);
   const movieIds = data.movies.split(',').map((id) => id.trim());
 
   if (movieIds.length === 0) {
@@ -260,7 +302,9 @@ export async function createList({ data }: { data: CreateListFormValues }) {
           letterboxdUrl: data.letterboxdUrl,
           imgUrl: data.imgUrl,
           tags: data.tags,
-          createdBy: data.createdBy,
+          createdBy: ownerName,
+          ownerId: data.ownerId,
+          status: 'PUBLISHED',
         },
       });
 
@@ -550,6 +594,7 @@ export async function createList({ data }: { data: CreateListFormValues }) {
         const movieListRelations = allMovies.map((movie) => ({
           movieId: movie.id,
           listId: list.id,
+          addedById: createdById,
         }));
         
         for (let i = 0; i < movieListRelations.length; i += RELATION_BATCH_SIZE) {
@@ -571,11 +616,173 @@ export async function createList({ data }: { data: CreateListFormValues }) {
 }
 
 /**
- * Get lists that contain a specific movie
+ * New open list: no TMDB batch. Optionally seeded with one example movie.
+ */
+export async function createOpenList({
+  data,
+  createdById,
+}: {
+  data: CreateOpenListValues;
+  createdById: string;
+}) {
+  const ownerName = await getOwnerName(data.ownerId);
+  const exampleMovie = data.exampleMovieId
+    ? await findOrCreateMovieByImdbId(data.exampleMovieId)
+    : null;
+
+  return await prisma.list.create({
+    data: {
+      name: data.name,
+      description: data.description,
+      letterboxdUrl: data.letterboxdUrl,
+      imgUrl: data.imgUrl,
+      tags: data.tags,
+      createdBy: ownerName,
+      ownerId: data.ownerId,
+      status: 'OPEN',
+      ...(exampleMovie && {
+        movies: {
+          create: { movieId: exampleMovie.id, addedById: createdById },
+        },
+      }),
+    },
+  });
+}
+
+const STALE_LIST_MESSAGE = 'La lista cambió de estado. Recargá la página.';
+
+/**
+ * Locks the list row and checks it still has the status the caller checked
+ * permissions against. A close/approve that lands in between waits on the lock
+ * and the write is refused.
+ */
+async function lockList(tx: Prisma.TransactionClient, listId: number) {
+  const rows = await tx.$queryRaw<
+    { status: ListStatus; ownerId: string | null }[]
+  >`SELECT "status", "ownerId" FROM "List" WHERE "id" = ${listId} FOR UPDATE`;
+  const list = rows[0];
+  if (!list) throw new ListActionError('Lista no encontrada');
+  return list;
+}
+
+async function lockListWithStatus(
+  tx: Prisma.TransactionClient,
+  listId: number,
+  expectedStatus: ListStatus
+) {
+  const list = await lockList(tx, listId);
+  if (list.status !== expectedStatus) {
+    throw new ListActionError(STALE_LIST_MESSAGE);
+  }
+}
+
+export async function addMovieToList({
+  listId,
+  movieId,
+  addedById,
+  expectedStatus,
+}: {
+  listId: number;
+  movieId: number;
+  addedById: string;
+  expectedStatus: ListStatus;
+}) {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      await lockListWithStatus(tx, listId, expectedStatus);
+      return await tx.movieList.create({
+        data: { listId, movieId, addedById },
+      });
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === 'P2002') {
+        throw new ListActionError('La película ya está en la lista');
+      }
+      if (error.code === 'P2003') {
+        throw new ListActionError('Película no encontrada');
+      }
+    }
+    throw error;
+  }
+}
+
+/**
+ * Locks the list, then reads the entry and checks the permission against the
+ * locked state, so a re-add or a status change in between cannot slip through.
+ */
+export async function removeMovieFromList({
+  listId,
+  movieId,
+  actor,
+}: {
+  listId: number;
+  movieId: number;
+  actor: ListActor;
+}) {
+  await prisma.$transaction(async (tx) => {
+    const list = await lockList(tx, listId);
+    const entry = await tx.movieList.findUnique({
+      where: { movieId_listId: { movieId, listId } },
+      select: { addedById: true },
+    });
+    if (!entry) {
+      throw new ListActionError('La película no está en la lista');
+    }
+    if (!canRemoveMovie(list, actor, entry.addedById)) {
+      throw new ListActionError('No autorizado');
+    }
+    await tx.movieList.deleteMany({ where: { listId, movieId } });
+  });
+}
+
+/** A list by id, only if the movie is in it (any status). For movie breadcrumbs. */
+export async function getListForMovie({
+  listId,
+  movieId,
+}: {
+  listId: number;
+  movieId: number;
+}) {
+  return await prisma.list.findFirst({
+    where: { id: listId, movies: { some: { movieId } } },
+  });
+}
+
+const ALLOWED_STATUS_TRANSITIONS: Record<string, string[]> = {
+  OPEN: ['CLOSED'],
+  CLOSED: ['OPEN', 'PUBLISHED'],
+};
+
+/**
+ * Moves a list between statuses. The update is conditional on the current
+ * status, so a stale or illegal transition changes nothing and returns false.
+ */
+export async function setListStatus({
+  listId,
+  from,
+  to,
+}: {
+  listId: number;
+  from: ListStatus;
+  to: ListStatus;
+}): Promise<boolean> {
+  if (!ALLOWED_STATUS_TRANSITIONS[from]?.includes(to)) return false;
+
+  const { count } = await prisma.list.updateMany({
+    where: { id: listId, status: from },
+    data: { status: to },
+  });
+  return count === 1;
+}
+
+/**
+ * Get published lists that contain a specific movie
+ * (open and closed lists stay off movie pages until approved)
  */
 export async function getListsContainingMovie(movieId: number) {
   const movieLists = await prisma.movieList.findMany({
-    where: { movieId },
+    where: { movieId, list: { status: 'PUBLISHED' } },
     include: {
       list: true,
     },
@@ -642,4 +849,13 @@ export async function getListMovieById(
     totalPoints: movie.mamTotalPoints,
     rank: movie.mamRank ?? undefined,
   } as MamMovieWithPicks;
+}
+
+/** Ids of the movies already in a list (used to mark duplicates in the search). */
+export async function getListMovieIds(listId: number): Promise<number[]> {
+  const rows = await prisma.movieList.findMany({
+    where: { listId },
+    select: { movieId: true },
+  });
+  return rows.map((row) => row.movieId);
 }

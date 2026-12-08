@@ -85,6 +85,8 @@ type Card = {
   title: string;
   src: string;
   href?: string;
+  /** Rendered under the poster, outside the link (labels, buttons). */
+  footer?: React.ReactNode;
 };
 
 export function FocusCards({
@@ -104,13 +106,15 @@ export function FocusCards({
       )}
     >
       {cards.map((card, index) => (
-        <Card
-          key={card.id}
-          card={card}
-          index={index}
-          hovered={hovered}
-          setHovered={setHovered}
-        />
+        <div key={card.id} className="min-w-0">
+          <Card
+            card={card}
+            index={index}
+            hovered={hovered}
+            setHovered={setHovered}
+          />
+          {card.footer}
+        </div>
       ))}
     </div>
   );

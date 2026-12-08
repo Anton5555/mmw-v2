@@ -1,5 +1,7 @@
 import { Suspense } from 'react';
-import { getListById } from '@/lib/api/lists';
+import { getListById, getListMovieIds } from '@/lib/api/lists';
+import { getCurrentSession } from '@/lib/get-session';
+import { ListCollabPanel } from '@/components/list-collab-panel';
 import { getAllGenres, getAllDirectors, getAllCountries } from '@/lib/api/movies';
 import { ListMovieGrid } from '@/components/list-movie-grid';
 import { ListMovieGridWrapper } from '@/components/list-movie-grid-wrapper';
@@ -23,6 +25,20 @@ export default async function ListPage({ params, searchParams }: PageProps) {
   if (!list) {
     notFound();
   }
+
+  const session = await getCurrentSession();
+  const viewer = session?.user
+    ? { userId: session.user.id, role: session.user.role }
+    : null;
+  const isCollaborative = list.status !== 'PUBLISHED';
+  const collab =
+    isCollaborative && viewer
+      ? {
+          list: { status: list.status, ownerId: list.ownerId },
+          viewer,
+        }
+      : undefined;
+  const movieIds = collab ? await getListMovieIds(listId) : [];
 
   // Parse search params
   const resolvedSearchParams = await searchParams;
@@ -94,21 +110,23 @@ export default async function ListPage({ params, searchParams }: PageProps) {
                 </p>
               </div>
 
-              {/* Letterboxd Button Styled as Glassmorphism */}
-              <GlassButton
-                href={list.letterboxdUrl}
-                target="_blank"
-                className="group"
-              >
-                Ver en Letterboxd
-                <Image
-                  src="https://a.ltrbxd.com/logos/letterboxd-mac-icon.png"
-                  alt="Letterboxd"
-                  width={32}
-                  height={32}
-                  className="h-6 w-6 brightness-110 grayscale transition-[filter] group-hover:grayscale-0"
-                />
-              </GlassButton>
+              {/* Letterboxd Button Styled as Glassmorphism (open lists may not have a URL yet) */}
+              {list.letterboxdUrl ? (
+                <GlassButton
+                  href={list.letterboxdUrl}
+                  target="_blank"
+                  className="group"
+                >
+                  Ver en Letterboxd
+                  <Image
+                    src="https://a.ltrbxd.com/logos/letterboxd-mac-icon.png"
+                    alt="Letterboxd"
+                    width={32}
+                    height={32}
+                    className="h-6 w-6 brightness-110 grayscale transition-[filter] group-hover:grayscale-0"
+                  />
+                </GlassButton>
+              ) : null}
             </div>
           </div>
         </div>
@@ -116,6 +134,19 @@ export default async function ListPage({ params, searchParams }: PageProps) {
 
       {/* Movie Grid Section */}
       <section className="container relative z-10 mx-auto -mt-8 px-4 pb-20">
+        {collab && viewer && (
+          <ListCollabPanel
+            list={{
+              id: list.id,
+              status: list.status,
+              ownerId: list.ownerId,
+              ownerName: list.owner?.name ?? null,
+            }}
+            viewer={viewer}
+            movieIds={movieIds}
+          />
+        )}
+
         {/* Filters */}
         <ListMovieFilters
           genres={genresList}
@@ -147,6 +178,7 @@ export default async function ListPage({ params, searchParams }: PageProps) {
           >
             <ListMovieGrid
               listId={listId}
+              collab={collab}
               title={title || undefined}
               genre={genre.length > 0 ? genre.join(',') : undefined}
               director={director.length > 0 ? director.join(',') : undefined}

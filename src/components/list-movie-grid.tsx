@@ -1,6 +1,7 @@
 import { getListMovies } from '@/lib/api/lists';
 import { MovieGrid } from './movie-grid';
 import { Film } from 'lucide-react';
+import type { ListStatus } from '@generated/prisma/client';
 
 interface ListMovieGridProps {
   listId: number;
@@ -8,6 +9,10 @@ interface ListMovieGridProps {
   genre?: string;
   director?: string;
   country?: string;
+  collab?: {
+    list: { status: ListStatus; ownerId: string | null };
+    viewer: { userId: string; role?: string | null };
+  };
 }
 
 const ITEMS_PER_PAGE = 20;
@@ -18,6 +23,7 @@ export async function ListMovieGrid({
   genre,
   director,
   country,
+  collab,
 }: ListMovieGridProps) {
   const { movies, totalMovies, hasMore } = await getListMovies({
     listId,
@@ -28,6 +34,22 @@ export async function ListMovieGrid({
     director,
     country,
   });
+
+  const hasFilters = Boolean(title || genre || director || country);
+
+  if (movies.length === 0 && !hasFilters && collab?.list.status === 'OPEN') {
+    return (
+      <div className="text-center py-12">
+        <Film className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+        <h3 className="text-lg font-semibold mb-2">
+          Todavía no hay películas
+        </h3>
+        <p className="text-muted-foreground">
+          Sé el primero en sumar una.
+        </p>
+      </div>
+    );
+  }
 
   if (movies.length === 0) {
     return (
@@ -45,6 +67,8 @@ export async function ListMovieGrid({
 
   return (
     <MovieGrid
+      key={movies.map((m) => m.id).join(',')}
+      collab={collab}
       initialMovies={movies}
       listId={listId}
       hasMore={hasMore}

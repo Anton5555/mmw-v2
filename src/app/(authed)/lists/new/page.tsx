@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { CreateListForm } from './_components/create-list-form';
 import { getCurrentSession } from '@/lib/get-session';
+import { getUsersForPicker } from '@/lib/api/users';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 
 // Increase timeout for list creation with many movies
@@ -23,10 +24,12 @@ async function NewListPageContent() {
     redirect('/lists');
   }
 
+  const users = await getUsersForPicker();
+
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="mx-auto max-w-2xl">
-        <CreateListForm />
+        <CreateListForm users={users} />
       </div>
     </div>
   );
