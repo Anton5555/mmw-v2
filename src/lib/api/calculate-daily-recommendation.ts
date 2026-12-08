@@ -77,6 +77,7 @@ export async function calculateAndSaveDailyRecommendation(
       case 'list': {
         // Get all lists
         const lists = await prisma.list.findMany({
+          where: { status: 'PUBLISHED' },
           orderBy: { createdAt: 'desc' },
         });
 
@@ -88,7 +89,7 @@ export async function calculateAndSaveDailyRecommendation(
 
         // Get the creator's info
         const creator = await prisma.user.findUnique({
-          where: { id: selectedList.createdBy },
+          where: { id: selectedList.ownerId ?? selectedList.createdBy },
           select: { name: true, image: true },
         });
 

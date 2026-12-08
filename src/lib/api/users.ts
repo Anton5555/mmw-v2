@@ -64,3 +64,12 @@ export const updateUser = async (data: ProfileFormValues) => {
 
   return result;
 };
+
+/** Members an admin can pick as the owner of a list (not banned), by name. */
+export const getUsersForPicker = async () => {
+  return await prisma.user.findMany({
+    where: { OR: [{ banned: false }, { banned: null }] },
+    select: { id: true, name: true },
+    orderBy: { name: 'asc' },
+  });
+};
