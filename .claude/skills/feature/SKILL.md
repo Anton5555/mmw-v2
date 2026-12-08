@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Run a feature request or non-trivial change through this repo's workflow. Opus takes it in, asks questions and plans; after you approve, the Sonnet implementer builds it; Haiku runs typecheck/lint/tests; an Opus reviewer checks risky changes; it ends with a PR for the user to merge. Use when the user asks to build, add, change or fix something in the app that is more than a one-line edit. Not for questions, explanations or docs-only edits.
+description: Run a feature request or non-trivial change through this repo's workflow. Opus takes it in, asks questions and plans; after you approve, the Sonnet implementer builds it; Haiku runs typecheck/lint/tests; a reviewer checks every change (Opus for Large, a light Sonnet pass for Small); it ends with a PR for the user to merge. Use when the user asks to build, add, change or fix something in the app that is more than a one-line edit. Not for questions, explanations or docs-only edits.
 argument-hint: <what you want built or changed>
 model: opus
 ---
@@ -20,10 +20,10 @@ If `$ARGUMENTS` is empty, ask the user what they want before doing anything else
 | `Explore` | Haiku | Find code. Use it for any search that would take more than two or three greps. |
 | `implementer` | Sonnet | Builds from an approved brief or plan file. |
 | `checks` | Haiku | Runs typecheck, lint and tests, and returns only the failures. |
-| `reviewer` | Opus | Independent review of risky changes, in a fresh context. |
+| `reviewer` | Opus (Sonnet in the light lane) | Independent review in a fresh context: full for Large, light for Small. |
 | `auth-guard` | Haiku | Checks that changed server actions and route handlers authenticate, check the role and validate input. |
 
-When you start one of these, **do not pass a `model` argument**. A model you pass overrides the one in the agent's file, and the point of the agents is their own model.
+When you start one of these, **do not pass a `model` argument**. A model you pass overrides the one in the agent's file, and the point of the agents is their own model. The one exception is the light review in step 6, which starts `reviewer` with `model: "sonnet"`.
 
 Subagents do not see this conversation. Everything they need goes in the prompt or in the plan file.
 
@@ -84,6 +84,8 @@ The implementer cannot finish while `pnpm typecheck` fails: a hook in its agent 
 
 When it reports back, read its summary. If it stopped on a problem, decide with the user, then continue the same implementer with SendMessage instead of starting a new one.
 
+**Assumptions.** Where the plan left something open, the implementer picks the safe option and lists it under **Assumptions** instead of stopping (see its agent file). Read the list. Anything there that the user would likely want a say in (Spanish copy they did not give, a visible behaviour, an edge case with a product consequence) goes to the user now with AskUserQuestion; send their answer to the same implementer. Keep the rest for the review and the PR body.
+
 ## 5. Check
 
 Start `checks`. Tell it whether integration tests are needed (yes when Prisma queries, the schema, migrations or transactions changed).
@@ -92,17 +94,22 @@ If it reports failures, send them to the same implementer with SendMessage, then
 
 **Auth guard, any size.** If the diff adds or changes a file with `'use server'` or a `src/app/api/**/route.ts`, start `auth-guard` alongside `checks`, with the same diff base as the review step below. Verify each FAIL at its `path:line` before acting, as with review findings; send confirmed ones to the implementer. Large changes still get the full review in step 6.
 
-## 6. Review (Large only)
+## 6. Review
 
-Skip this for Small changes.
+Every change gets a review in a fresh context. The lane follows the size from step 2.
 
-Start `reviewer` with the plan file path and the base to diff against: `git merge-base HEAD master` for committed work, plus the uncommitted working tree.
+**Full lane (Large):** start `reviewer` without a `model` argument (Opus). Give it the plan file path, the base to diff against (`git merge-base HEAD master` for committed work, plus the uncommitted working tree) and the implementer's **Assumptions**. Up to two fix rounds.
 
-AI reviewers produce false positives, so verify before acting. For every must-fix and should-fix, open the cited `path:line` yourself and confirm the problem exists in the code, for the case the reviewer gave. Then:
+**Light lane (Small):** first count the changed files (`git diff --name-only $(git merge-base HEAD master)` plus untracked files). If the change touches more than 3 files, or any path on the Large list in step 2, it grew: tell the user in one line (from what to what) and use the full lane, including a short plan file. Otherwise start `reviewer` with `model: "sonnet"`, the Small brief instead of a plan file, the base and the **Assumptions**, and tell it this is the light lane. One fix round.
 
-- **Confirmed must-fix:** send it to the implementer, then run `checks` again. Review again only if the fix was more than a few lines.
+The reviewer ends with a JSON block (see its agent file). AI reviewers produce false positives, so verify before acting. For every `must-fix` and `should-fix`, open the cited `path:line` yourself and confirm the problem exists in the code, for the case the reviewer gave. Then:
+
+- **Confirmed must-fix:** send it to the implementer, then run `checks` again. Review again, in the same lane, only if the fix was more than a few lines. In the light lane, recount the files first. When the lane's fix rounds are used up and a confirmed must-fix remains, stop and show the user what is left.
 - **Confirmed should-fix / nit:** list them for the user and let them choose.
 - **Not confirmed:** drop it, and tell the user in one line which finding you dropped and why.
+- **`decisions_needed`:** questions only the user can answer (an option that loses data, widens access or changes score visibility). Ask them with AskUserQuestion before going on, and send the answer to the implementer.
+- **`doc_changes_suggested`:** rules the change sets or relies on that BUSINESS_LOGIC, DECISIONS or CLAUDE.md does not state yet. Check each against the doc. If the plan already lists that doc, send it to the implementer; otherwise propose the one-line change to the user and make it only after they say yes.
+- **`assumptions`:** the reviewer's verdict on each listed assumption. One it calls unsafe or wrong is a finding like any other; verify it the same way.
 
 ## 7. Learn
 
@@ -120,7 +127,7 @@ Every finished change ends in a pull request. **The user always merges.** Never 
 
 1. Commit on the branch from step 4 with a conventional message (`feat:`, `fix:`, `chore:`, `docs:`) in English, like the repo history. For a Large change, commit the plan file with it. Do not commit `.env*`, `.db-dumps/` or anything with secrets. Let the lefthook hooks run; if one fails, fix the cause, never `--no-verify`.
 2. `git push -u origin <branch>`. The pre-push hook runs typecheck and lint.
-3. `gh pr create --base master`, title = the commit subject. Body in English, in the style of earlier PRs: **Summary** (what and why, in the user's terms), **Changes**, **Tests** (what `checks` ran and the result), **Review** (outcome, or "Small: not reviewed"), a link to the plan file for Large changes, and anything only visible in the running app that the user should look at before merging.
+3. `gh pr create --base master`, title = the commit subject. Body in English, in the style of earlier PRs: **Summary** (what and why, in the user's terms), **Changes**, **Tests** (what `checks` ran and the result), **Assumptions** (the implementer's list, or leave the section out when there are none), **Review** (lane and outcome, e.g. "Small · light review (Sonnet)" or "Large · full review (Opus)"; in the light lane add that the user's own review is the main one), a link to the plan file for Large changes, and anything only visible in the running app that the user should look at before merging.
 4. If checks still fail or a confirmed must-fix is unresolved, open it with `--draft` and say why at the top of the body.
 
 ## 9. Hand back
@@ -130,5 +137,6 @@ Tell the user, briefly:
 - the PR link, and that it is theirs to merge,
 - what was built and where (files, routes),
 - what checks ran and their result,
-- review outcome (or "not reviewed: Small"),
+- review lane and outcome,
+- the assumptions the implementer made that the user has not already answered,
 - docs changed, and anything left undone or unverified, such as something only visible in the running app.
