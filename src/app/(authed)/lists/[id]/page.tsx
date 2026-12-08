@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { getListById, getListMovieIds } from '@/lib/api/lists';
+import { isListOpenAnnounced } from '@/lib/api/list-notifications';
 import { getCurrentSession } from '@/lib/get-session';
 import { ListCollabPanel } from '@/components/list-collab-panel';
 import { getAllGenres, getAllDirectors, getAllCountries } from '@/lib/api/movies';
@@ -39,6 +40,11 @@ export default async function ListPage({ params, searchParams }: PageProps) {
         }
       : undefined;
   const movieIds = collab ? await getListMovieIds(listId) : [];
+  // Only admins see "Reenviar anuncio", and only while the list is open.
+  const announced =
+    list.status === 'OPEN' && viewer?.role === 'admin'
+      ? await isListOpenAnnounced(listId)
+      : true;
 
   // Parse search params
   const resolvedSearchParams = await searchParams;
@@ -144,6 +150,7 @@ export default async function ListPage({ params, searchParams }: PageProps) {
             }}
             viewer={viewer}
             movieIds={movieIds}
+            announced={announced}
           />
         )}
 

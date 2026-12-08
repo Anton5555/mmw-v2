@@ -2,6 +2,8 @@
 
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
+import { after } from 'next/server';
+import { notifyListMovieAdded } from '@/lib/api/list-notifications';
 import { revalidatePath } from 'next/cache';
 import { addMovieToList, getListById } from '@/lib/api/lists';
 import { canAddMovie } from '@/lib/lists/permissions';
@@ -46,6 +48,17 @@ export async function addListMovieAction(
       addedById: session.user.id,
       expectedStatus: list.status,
     });
+
+    // Only adds while the list is open are posted; the owner's edits during
+    // review are not. Return the promise so waitUntil keeps the invocation alive.
+    if (list.status === 'OPEN') {
+      const userId = session.user.id;
+      after(() =>
+        notifyListMovieAdded(listId, movieId, userId).catch((error) => {
+          console.error('Failed to post the added movie on Telegram:', error);
+        })
+      );
+    }
 
     revalidatePath('/lists');
     revalidatePath(`/lists/${listId}`);

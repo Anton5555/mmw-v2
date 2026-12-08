@@ -47,6 +47,8 @@ An admin creates a list in one of two modes (`/lists/new`), and both require pic
 - **Lista abierta**: starts `OPEN`, no movies required (at most one example movie), Letterboxd URL optional (stored as `''`).
 - **Lista completa**: today's IMDb-id paste, created `PUBLISHED`.
 
+Telegram posts for open lists (announcement, each add, close, approve) are described under [Telegram](#telegram).
+
 Who can do what (`src/lib/lists/permissions.ts`, checked in every action):
 
 | Action | OPEN | CLOSED | PUBLISHED |
@@ -183,10 +185,11 @@ The site is the system of record. Telegram only notifies.
 - "Charlemos de…" on `/imdb-lta/admin` (once the open lote is announced) picks a random movie of the open lote. The admin can roll another or choose one from the list before sending. Nothing is stored and there is no send-once guard: each click posts one text message to the LTA chat. The server only checks that the movie is in the open lote.
 - Opening and closing the nominación extra post once each (`bonus-open:<openedAt>`, `bonus-close:<closedAt>`). If the send fails, the window change stays, and pressing the same admin button again only retries the post.
 - Claim keys live in `ImdbLtaNotification`. A unique violation means "already sent".
+- Collaborative lists post to the club group (`TELEGRAM_CHAT_ID`) only while a list is **OPEN**: an announcement with the rules, link, owner and premise when an admin creates it (`list-open:<id>`); one message per movie added while OPEN (no claim key, a movie can only be in a list once); a message on close (`list-close:<id>:<closedAt>`, the time is in the key because a list can be reopened and closed again) and on approve (`list-approve:<id>`). The owner's adds and removes during review are not posted. "Lista completa" (created `PUBLISHED`) is never announced. The announcement is awaited: if it fails the list still exists, the form warns, and an admin can press **Reenviar anuncio** on the open list's page (shown while OPEN and `list-open:<id>` is not claimed). The other posts are fire-and-forget; a failure is logged, the claim is released and the action still succeeds.
 - Do not put `localhost` in an inline keyboard URL. Telegram rejects it.
 - Do not post on every single score. The club asked for the batch, the Quiero ver ping, and the nominación extra open/close only.
 
-Copy builders: `src/lib/api/imdb-lta-notifications.ts`.
+Copy builders: `src/lib/api/imdb-lta-notifications.ts` (LTA) and `src/lib/api/list-notifications.ts` (lists). Claim and release helpers are shared in `src/lib/api/telegram-claims.ts`.
 
 ### Trivia
 

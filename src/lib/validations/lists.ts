@@ -14,7 +14,10 @@ const baseListFields = ListSchema.pick({
   tags: true,
 }).extend({
   name: z.string().min(1, { error: 'El nombre es requerido' }),
-  description: z.string().min(1, { error: 'La descripción es requerida' }),
+  description: z
+    .string()
+    .min(1, { error: 'La descripción es requerida' })
+    .max(2500, { error: 'La descripción puede tener hasta 2500 caracteres' }),
   imgUrl: z.url({ error: 'Ingresa una URL válida para la imagen' }),
   tags: z.string().min(1, { error: 'Los tags son requeridos' }),
   ownerId: z.string().min(1, { error: 'Elegí quién es el dueño de la lista' }),

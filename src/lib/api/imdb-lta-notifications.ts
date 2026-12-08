@@ -1,10 +1,6 @@
 import { prisma } from '@/lib/db';
-import {
-  escapeHtml,
-  getLtaTelegramChatId,
-  sendTelegramMessage,
-} from '@/lib/utils/telegram';
-import { isUniqueViolation } from '@/lib/prisma-unique';
+import { escapeHtml, getLtaTelegramChatId } from '@/lib/utils/telegram';
+import { sendClaimed as sendClaimedTo } from '@/lib/api/telegram-claims';
 
 export function formatWantToWatchMessage(input: {
   userName: string;
@@ -61,33 +57,8 @@ export function formatBonusCloseMessage(): string {
   return '🔒 <b>Se cerró la nominación extra.</b> Ya no se pueden sumar películas al pool.';
 }
 
-async function claimNotification(key: string): Promise<boolean> {
-  try {
-    await prisma.imdbLtaNotification.create({ data: { key } });
-    return true;
-  } catch (error) {
-    if (isUniqueViolation(error)) return false;
-    throw error;
-  }
-}
-
-async function releaseNotification(key: string): Promise<void> {
-  await prisma.imdbLtaNotification.deleteMany({ where: { key } });
-}
-
-async function sendClaimed(
-  key: string,
-  message: string
-): Promise<void> {
-  const claimed = await claimNotification(key);
-  if (!claimed) return;
-
-  try {
-    await sendTelegramMessage(message, { chatId: getLtaTelegramChatId() });
-  } catch (error) {
-    await releaseNotification(key);
-    throw error;
-  }
+async function sendClaimed(key: string, message: string): Promise<void> {
+  await sendClaimedTo(getLtaTelegramChatId(), key, message);
 }
 
 function movieYear(releaseDate: Date | null | undefined): number | null {

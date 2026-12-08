@@ -587,7 +587,7 @@ model ImdbLtaSkip {
   @@index([userId])
 }
 
-/// Idempotency keys for LTA Telegram social notifications (want-to-watch, batch all-rated).
+/// Idempotency keys for Telegram notifications: LTA (want-to-watch, batch all-rated, bonus window) and lists (list-open:<id>, list-close:<id>:<closedAt>, list-approve:<id>).
 model ImdbLtaNotification {
   id        Int      @id @default(autoincrement())
   key       String   @unique
