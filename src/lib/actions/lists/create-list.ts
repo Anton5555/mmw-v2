@@ -8,6 +8,7 @@ import {
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { createList, createOpenList } from '@/lib/api/lists';
+import { notifyListOpened } from '@/lib/api/list-notifications';
 import {
   NOT_AUTHORIZED,
   toFailure,
@@ -28,13 +29,23 @@ export async function createListAction(
 
     const data = createListFormSchema.parse(input);
 
-    if (data.mode === 'open') {
-      await createOpenList({ data, createdById: session.user.id });
-    } else {
+    if (data.mode !== 'open') {
       await createList({ data, createdById: session.user.id });
+      revalidatePath('/lists');
+      return { ok: true };
     }
 
+    const list = await createOpenList({ data, createdById: session.user.id });
     revalidatePath('/lists');
+
+    // Awaited so the admin knows if the announcement failed. The list exists
+    // either way; "Reenviar anuncio" on the list page retries it.
+    try {
+      await notifyListOpened(list.id);
+    } catch (error) {
+      console.error('Failed to announce the open list on Telegram:', error);
+      return { ok: true, telegramFailed: true };
+    }
     return { ok: true };
   } catch (error) {
     // Admin-only: TMDB and database messages are useful to the admin.

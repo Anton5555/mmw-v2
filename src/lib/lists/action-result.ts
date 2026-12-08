@@ -10,7 +10,10 @@ export class ListActionError extends Error {
 
 // Production replaces thrown server action messages with React #441, so list
 // actions return the error for the UI to show instead of throwing it.
-export type ListActionResult = { ok: true } | { ok: false; error: string };
+// `telegramFailed`: the action worked but its awaited Telegram post did not.
+export type ListActionResult =
+  | { ok: true; telegramFailed?: true }
+  | { ok: false; error: string };
 
 export const NOT_AUTHORIZED = 'No autorizado';
 

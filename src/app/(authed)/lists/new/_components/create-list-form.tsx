@@ -84,6 +84,7 @@ export function CreateListForm({ users }: { users: OwnerOption[] }) {
   const { isSubmitting } = form.formState;
   const mode = useWatch({ control: form.control, name: 'mode' });
   const ownerId = useWatch({ control: form.control, name: 'ownerId' });
+  const descriptionLength = useWatch({ control: form.control, name: 'description' }).length;
   const ownerName = users.find((u) => u.id === ownerId)?.name;
 
   const handlePreview = async () => {
@@ -125,11 +126,15 @@ export function CreateListForm({ users }: { users: OwnerOption[] }) {
         toast.error(result.error);
         return;
       }
-      toast.success(
-        data.mode === 'open'
-          ? 'Lista abierta creada'
-          : 'Lista cinematográfica creada'
-      );
+      if (result.telegramFailed) {
+        toast.warning('Lista creada, pero el anuncio de Telegram falló');
+      } else {
+        toast.success(
+          data.mode === 'open'
+            ? 'Lista abierta creada'
+            : 'Lista cinematográfica creada'
+        );
+      }
       router.push('/lists');
     } catch (error) {
       const errorMessage =
@@ -394,6 +399,14 @@ export function CreateListForm({ users }: { users: OwnerOption[] }) {
                       {...field}
                     />
                   </FormControl>
+                  <FormDescription
+                    className={cn(
+                      'text-xs',
+                      descriptionLength > 2500 && 'text-destructive'
+                    )}
+                  >
+                    {descriptionLength}/2500
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}

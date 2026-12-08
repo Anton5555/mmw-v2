@@ -2,6 +2,8 @@
 
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
+import { after } from 'next/server';
+import { notifyListClosed } from '@/lib/api/list-notifications';
 import { revalidatePath } from 'next/cache';
 import { getListById, setListStatus } from '@/lib/api/lists';
 import { canCloseList } from '@/lib/lists/permissions';
@@ -44,6 +46,14 @@ export async function closeListAction(input: ListIdInput): Promise<ListActionRes
         error: 'La lista cambió de estado. Recargá la página.',
       };
     }
+
+    // The time keys the Telegram post: a reopened list that closes again posts again.
+    const closedAt = new Date();
+    after(() =>
+      notifyListClosed(listId, closedAt).catch((error) => {
+        console.error('Failed to post the list close on Telegram:', error);
+      })
+    );
 
     revalidatePath('/lists');
     revalidatePath('/home');

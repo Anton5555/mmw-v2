@@ -11,6 +11,11 @@ const mocks = vi.hoisted(() => ({
   setListStatus: vi.fn(),
   getListMovies: vi.fn(),
   getMovieById: vi.fn(),
+  notifyListOpened: vi.fn(),
+  notifyListMovieAdded: vi.fn(),
+  notifyListClosed: vi.fn(),
+  notifyListApproved: vi.fn(),
+  isListOpenAnnounced: vi.fn(),
 }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: mocks.getSession } } }));
@@ -27,6 +32,19 @@ vi.mock('@/lib/api/lists', async (importOriginal) => ({
   getListMovies: mocks.getListMovies,
 }));
 vi.mock('@/lib/tmdb', () => ({ getMovieById: mocks.getMovieById }));
+vi.mock('@/lib/api/list-notifications', () => ({
+  notifyListOpened: mocks.notifyListOpened,
+  notifyListMovieAdded: mocks.notifyListMovieAdded,
+  notifyListClosed: mocks.notifyListClosed,
+  notifyListApproved: mocks.notifyListApproved,
+  isListOpenAnnounced: mocks.isListOpenAnnounced,
+}));
+// `after` only works inside a request; run the callback right away.
+vi.mock('next/server', () => ({
+  after: (task: () => Promise<unknown>) => {
+    void task();
+  },
+}));
 
 import { ListActionError } from '@/lib/lists/action-result';
 import { createListAction } from './create-list';
@@ -35,6 +53,7 @@ import { removeListMovieAction } from './remove-list-movie';
 import { closeListAction } from './close-list';
 import { reopenListAction } from './reopen-list';
 import { approveListAction } from './approve-list';
+import { resendListAnnouncementAction } from './resend-list-announcement';
 import { loadMoreMoviesAction } from './load-more-movies';
 import { previewMoviesAction } from './preview-list';
 
@@ -98,6 +117,7 @@ describe('createListAction (admin only)', () => {
 
   it('creates an open list for admins', async () => {
     mocks.getSession.mockResolvedValue({ user: { id: 'a', role: 'admin' } });
+    mocks.createOpenList.mockResolvedValue({ id: 1 });
     await expect(createListAction(openInput as never)).resolves.toEqual({ ok: true });
     expect(mocks.createOpenList).toHaveBeenCalledWith({
       data: openInput,
@@ -105,6 +125,40 @@ describe('createListAction (admin only)', () => {
     });
     expect(mocks.createList).not.toHaveBeenCalled();
   });
+
+  it('announces an open list on Telegram', async () => {
+    mocks.getSession.mockResolvedValue({ user: { id: 'a', role: 'admin' } });
+    mocks.createOpenList.mockResolvedValue({ id: 9 });
+    await createListAction(openInput as never);
+    expect(mocks.notifyListOpened).toHaveBeenCalledWith(9);
+  });
+
+  it('a complete list is not announced', async () => {
+    mocks.getSession.mockResolvedValue({ user: { id: 'a', role: 'admin' } });
+    await createListAction(completeInput as never);
+    expect(mocks.notifyListOpened).not.toHaveBeenCalled();
+  });
+
+  it('create returns telegramFailed when the announcement fails, and the list still exists', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.getSession.mockResolvedValue({ user: { id: 'a', role: 'admin' } });
+    mocks.createOpenList.mockResolvedValue({ id: 9 });
+    mocks.notifyListOpened.mockRejectedValue(new Error('telegram down'));
+    await expect(createListAction(openInput as never)).resolves.toEqual({
+      ok: true,
+      telegramFailed: true,
+    });
+    expect(mocks.createOpenList).toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith('/lists');
+  });
+});
+
+beforeEach(() => {
+  mocks.notifyListOpened.mockResolvedValue(undefined);
+  mocks.notifyListMovieAdded.mockResolvedValue(undefined);
+  mocks.notifyListClosed.mockResolvedValue(undefined);
+  mocks.notifyListApproved.mockResolvedValue(undefined);
+  mocks.isListOpenAnnounced.mockResolvedValue(false);
 });
 
 const openList = { id: 1, status: 'OPEN', ownerId: 'owner' };
@@ -160,6 +214,35 @@ describe('addListMovieAction', () => {
     });
     expect(revalidatePath).toHaveBeenCalledWith('/lists');
     expect(revalidatePath).toHaveBeenCalledWith('/lists/1');
+  });
+
+  it('adding to an open list posts the movie', async () => {
+    asUser('m');
+    await addListMovieAction(input);
+    expect(mocks.notifyListMovieAdded).toHaveBeenCalledWith(1, 5, 'm');
+  });
+
+  it('adding during review does not post', async () => {
+    asUser('owner');
+    mocks.getListById.mockResolvedValue(closedList);
+    await expect(addListMovieAction(input)).resolves.toEqual({ ok: true });
+    expect(mocks.addMovieToList).toHaveBeenCalled();
+    expect(mocks.notifyListMovieAdded).not.toHaveBeenCalled();
+  });
+
+  it('does not post when the add fails', async () => {
+    asUser('m');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.addMovieToList.mockRejectedValueOnce(new Error('boom'));
+    await addListMovieAction(input);
+    expect(mocks.notifyListMovieAdded).not.toHaveBeenCalled();
+  });
+
+  it('still succeeds when the Telegram post fails', async () => {
+    asUser('m');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.notifyListMovieAdded.mockRejectedValue(new Error('telegram down'));
+    await expect(addListMovieAction(input)).resolves.toEqual({ ok: true });
   });
 });
 
@@ -241,6 +324,14 @@ describe('closeListAction', () => {
       from: 'OPEN',
       to: 'CLOSED',
     });
+    expect(mocks.notifyListClosed).toHaveBeenCalledWith(1, expect.any(Date));
+  });
+
+  it('does not post when the transition did not apply', async () => {
+    asUser('a', 'admin');
+    mocks.setListStatus.mockResolvedValue(false);
+    await closeListAction({ listId: 1 });
+    expect(mocks.notifyListClosed).not.toHaveBeenCalled();
   });
 
   it('reports a stale state when the transition did not apply', async () => {
@@ -322,11 +413,67 @@ describe('approveListAction', () => {
       to: 'PUBLISHED',
     });
     expect(revalidatePath).toHaveBeenCalledWith('/lists');
+    expect(mocks.notifyListApproved).toHaveBeenCalledWith(1);
   });
 
   it('lets an admin approve as fallback', async () => {
     asUser('a', 'admin');
     await expect(approveListAction({ listId: 1 })).resolves.toEqual({ ok: true });
+  });
+});
+
+describe('resendListAnnouncementAction', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getListById.mockResolvedValue(openList);
+    mocks.notifyListOpened.mockResolvedValue(undefined);
+    mocks.isListOpenAnnounced.mockResolvedValue(false);
+  });
+
+  it('requires a session', async () => {
+    mocks.getSession.mockResolvedValue(null);
+    await expect(resendListAnnouncementAction({ listId: 1 })).resolves.toEqual({
+      ok: false,
+      error: 'No autorizado',
+    });
+  });
+
+  it('only admins can resend the announcement, only while open', async () => {
+    asUser('owner');
+    await expect(resendListAnnouncementAction({ listId: 1 })).resolves.toEqual({
+      ok: false,
+      error: 'No autorizado',
+    });
+    expect(mocks.notifyListOpened).not.toHaveBeenCalled();
+
+    asUser('a', 'admin');
+    mocks.getListById.mockResolvedValue(closedList);
+    await expect(resendListAnnouncementAction({ listId: 1 })).resolves.toMatchObject({
+      ok: false,
+    });
+    expect(mocks.notifyListOpened).not.toHaveBeenCalled();
+
+    mocks.getListById.mockResolvedValue(openList);
+    await expect(resendListAnnouncementAction({ listId: 1 })).resolves.toEqual({ ok: true });
+    expect(mocks.notifyListOpened).toHaveBeenCalledWith(1);
+  });
+
+  it('refuses when the announcement was already sent', async () => {
+    asUser('a', 'admin');
+    mocks.isListOpenAnnounced.mockResolvedValue(true);
+    await expect(resendListAnnouncementAction({ listId: 1 })).resolves.toMatchObject({
+      ok: false,
+    });
+    expect(mocks.notifyListOpened).not.toHaveBeenCalled();
+  });
+
+  it('returns an error instead of throwing when Telegram fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    asUser('a', 'admin');
+    mocks.notifyListOpened.mockRejectedValue(new Error('telegram down'));
+    await expect(resendListAnnouncementAction({ listId: 1 })).resolves.toMatchObject({
+      ok: false,
+    });
   });
 });
 

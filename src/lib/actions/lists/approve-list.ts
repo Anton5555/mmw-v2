@@ -2,6 +2,8 @@
 
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
+import { after } from 'next/server';
+import { notifyListApproved } from '@/lib/api/list-notifications';
 import { revalidatePath } from 'next/cache';
 import { getListById, setListStatus } from '@/lib/api/lists';
 import { canApproveList } from '@/lib/lists/permissions';
@@ -44,6 +46,12 @@ export async function approveListAction(input: ListIdInput): Promise<ListActionR
         error: 'La lista cambió de estado. Recargá la página.',
       };
     }
+
+    after(() =>
+      notifyListApproved(listId).catch((error) => {
+        console.error('Failed to post the list approval on Telegram:', error);
+      })
+    );
 
     revalidatePath('/lists');
     revalidatePath('/home');
