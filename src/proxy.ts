@@ -22,6 +22,7 @@ const staticRoutes = [
   '/logo.png',
   '/manifest.webmanifest',
   '/icons/',
+  '/brand/',
   '/apple-icon',
   '/sw.js',
   '/offline.html',

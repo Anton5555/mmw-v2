@@ -20,6 +20,7 @@ describe('proxy', () => {
     '/manifest.webmanifest',
     '/icons/icon-512.png',
     '/icons/maskable-512.png',
+    '/brand/mark.png',
     '/apple-icon.png',
     '/sw.js',
     '/offline.html',

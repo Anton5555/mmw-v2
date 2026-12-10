@@ -20,9 +20,9 @@ export default function AuthLayout({
         <div className="w-full mb-8 flex justify-center">
           <Image
             src="/logo.png"
-            alt="Míralos Morir"
-            width={890}
-            height={167}
+            alt="El VIP de MM"
+            width={1166}
+            height={350}
             className="w-full h-auto"
             priority
           />

@@ -20,8 +20,8 @@ export default function LegalLayout({
           <Image
             src="/logo.png"
             alt="El VIP de MM"
-            width={890}
-            height={167}
+            width={1166}
+            height={350}
             className="h-auto w-full"
             priority
           />

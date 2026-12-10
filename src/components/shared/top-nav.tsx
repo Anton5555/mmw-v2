@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu } from 'lucide-react';
@@ -60,10 +61,24 @@ export function TopNav({ user }: { user: User }) {
       <nav aria-label="Principal" className="flex h-14 items-stretch">
         <Link
           href="/home"
-          aria-label="MMW, ir al inicio"
-          className="flex items-center bg-[#d8392b] px-5 font-display text-[28px] font-extrabold leading-none tracking-wide text-[#f1e9d8] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          aria-label="El VIP de MM, ir al inicio"
+          className="flex items-center px-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         >
-          MMW
+          <Image
+            src="/logo.png"
+            alt="El VIP de MM"
+            width={133}
+            height={40}
+            priority
+            className="hidden h-10 w-auto min-[360px]:block"
+          />
+          <Image
+            src="/brand/mark.png"
+            alt="El VIP de MM"
+            width={40}
+            height={40}
+            className="size-10 min-[360px]:hidden"
+          />
         </Link>
 
         <div className="hidden h-full items-stretch lg:flex">
@@ -85,8 +100,14 @@ export function TopNav({ user }: { user: User }) {
               <Menu className="size-6" />
             </SheetTrigger>
             <SheetContent side="left" className="w-72 border-border bg-background p-0">
-              <SheetTitle className="flex h-14 items-center bg-[#d8392b] px-5 font-display text-[28px] font-extrabold tracking-wide text-[#f1e9d8]">
-                MMW
+              <SheetTitle className="flex h-14 items-center bg-[#0a181b] px-5">
+                <Image
+                  src="/logo.png"
+                  alt="El VIP de MM"
+                  width={133}
+                  height={40}
+                  className="h-10 w-auto"
+                />
               </SheetTitle>
               <SheetDescription className="sr-only">
                 Navegación principal
