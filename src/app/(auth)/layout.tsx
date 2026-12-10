@@ -19,11 +19,12 @@ export default function AuthLayout({
       <div className="relative z-10 flex flex-col items-center w-full max-w-[450px]">
         <div className="w-full mb-8 flex justify-center">
           <Image
-            src="/logo.png"
-            alt="Míralos Morir"
-            width={890}
-            height={167}
-            className="w-full h-auto"
+            src="/brand/logo.png"
+            alt="El VIP de MM"
+            width={1166}
+            height={350}
+            sizes="300px"
+            className="logo-sticker h-auto w-[300px] max-w-[75%]"
             priority
           />
         </div>

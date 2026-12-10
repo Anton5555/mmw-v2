@@ -356,3 +356,10 @@
     animation: none;
   }
 }
+
+/* The wide film-strip logo on the dark teal pages (sign-in, legal): a gold
+   glow lifts the near-black strip off the background, a dark shadow adds depth. */
+@utility logo-sticker {
+  filter: drop-shadow(0 0 22px rgb(226 178 65 / 0.22))
+    drop-shadow(0 12px 16px rgb(0 0 0 / 0.6));
+}

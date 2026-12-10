@@ -16,13 +16,14 @@ export default function LegalLayout({
         }}
       />
       <div className="relative z-10 mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-10 sm:py-14">
-        <Link href="/sign-in" className="mx-auto block w-full max-w-sm">
+        <Link href="/sign-in" className="mx-auto block w-full max-w-[272px]">
           <Image
-            src="/logo.png"
+            src="/brand/logo.png"
             alt="El VIP de MM"
-            width={890}
-            height={167}
-            className="h-auto w-full"
+            width={1166}
+            height={350}
+            sizes="272px"
+            className="logo-sticker h-auto w-full"
             priority
           />
         </Link>

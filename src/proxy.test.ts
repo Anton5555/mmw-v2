@@ -20,11 +20,11 @@ describe('proxy', () => {
     '/manifest.webmanifest',
     '/icons/icon-512.png',
     '/icons/maskable-512.png',
+    '/brand/mark.png',
     '/apple-icon.png',
     '/sw.js',
     '/offline.html',
     '/.well-known/assetlinks.json',
-    '/logo.png',
   ])('lets %s through without a session', async (path) => {
     const res = await proxy(request(path));
     expect(redirectTarget(res)).toBeNull();

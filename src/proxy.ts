@@ -19,9 +19,9 @@ const alwaysPublicRoutes = ['/privacy', '/terms'];
 // The installed app (PWA / Android TWA) needs the manifest, icons, service
 // worker, offline page and Digital Asset Links without a session cookie.
 const staticRoutes = [
-  '/logo.png',
   '/manifest.webmanifest',
   '/icons/',
+  '/brand/',
   '/apple-icon',
   '/sw.js',
   '/offline.html',
