@@ -65,7 +65,7 @@ export function TopNav({ user }: { user: User }) {
           className="flex items-center px-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         >
           <Image
-            src="/logo.png"
+            src="/brand/logo.png"
             alt="El VIP de MM"
             width={133}
             height={40}
@@ -102,7 +102,7 @@ export function TopNav({ user }: { user: User }) {
             <SheetContent side="left" className="w-72 border-border bg-background p-0">
               <SheetTitle className="flex h-14 items-center bg-[#0a181b] px-5">
                 <Image
-                  src="/logo.png"
+                  src="/brand/logo.png"
                   alt="El VIP de MM"
                   width={133}
                   height={40}

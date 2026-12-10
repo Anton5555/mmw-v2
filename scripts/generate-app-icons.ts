@@ -113,5 +113,5 @@ await write(
   ),
 );
 // header logos
-await write('public/logo.png', await sharp(wideSource).trim().png().toBuffer());
+await write('public/brand/logo.png', await sharp(wideSource).trim().png().toBuffer());
 await write('public/brand/mark.png', await squareMark(128, black));

@@ -76,7 +76,7 @@ The board subscription is unused while the feature flag is off. The Oscar result
 
 **Verified** for the repo side. The APK build itself happens on a developer machine (see [android/README.md](../android/README.md)).
 
-- `src/app/manifest.ts` serves `/manifest.webmanifest` (name "El VIP de MM", `start_url` `/home`, standalone, teal `#0a181b`). Icons are generated from the brand sources in `assets/brand/`: `pnpm icons:generate` (`scripts/generate-app-icons.ts`) writes `public/icons/*`, `src/app/apple-icon.png`, `src/app/favicon.ico`, `public/logo.png` and `public/brand/mark.png`.
+- `src/app/manifest.ts` serves `/manifest.webmanifest` (name "El VIP de MM", `start_url` `/home`, standalone, teal `#0a181b`). Icons are generated from the brand sources in `assets/brand/`: `pnpm icons:generate` (`scripts/generate-app-icons.ts`) writes `public/icons/*`, `src/app/apple-icon.png`, `src/app/favicon.ico`, `public/brand/logo.png` and `public/brand/mark.png`.
 - iOS: `appleWebApp` in `src/app/layout.tsx`. Members use Share → Add to Home Screen. The installed app keeps its own cookies, separate from Safari, so they sign in once inside it.
 - `public/sw.js` is registered in production by `src/components/shared/sw-register.tsx`. It only serves `public/offline.html` when a navigation fails. It caches no pages, RSC payloads or API responses.
 - Android APK: a Trusted Web Activity built with Bubblewrap from the live manifest. `public/.well-known/assetlinks.json` ties the APK's signing key to the domain; until its fingerprint is filled in, the app shows a URL bar.

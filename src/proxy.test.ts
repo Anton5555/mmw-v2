@@ -25,7 +25,6 @@ describe('proxy', () => {
     '/sw.js',
     '/offline.html',
     '/.well-known/assetlinks.json',
-    '/logo.png',
   ])('lets %s through without a session', async (path) => {
     const res = await proxy(request(path));
     expect(redirectTarget(res)).toBeNull();
