@@ -6,6 +6,8 @@ Built with Google's [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap)
 
 Current app: package `app.elvipdemm.twa`, host `www.elvipdemm.com`, signing key alias `android`.
 
+**Signing key history.** The first key (SHA-256 `06:7C:…:95:B2`, used by version 1) was replaced on 2026-12-10 because its passwords were lost; the file is kept locally as `android.keystore.lost-2026-11-20`. Version 2 onward is signed with the new key (`07:C6:…:6E:22`). `public/.well-known/assetlinks.json` lists both, so version 1 installs keep working. Version 1 can't update in place to version 2: uninstall it first, then install the new APK.
+
 ## One-time setup (done; kept for rebuilding on a new machine)
 
 1. Install the CLI: `npm i -g @bubblewrap/cli`
