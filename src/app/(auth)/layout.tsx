@@ -23,8 +23,8 @@ export default function AuthLayout({
             alt="El VIP de MM"
             width={1166}
             height={350}
-            sizes="(max-width: 482px) 100vw, 450px"
-            className="w-full h-auto"
+            sizes="300px"
+            className="logo-sticker h-auto w-[300px] max-w-[75%]"
             priority
           />
         </div>
