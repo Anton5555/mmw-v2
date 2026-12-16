@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
     deleteMany: vi.fn(),
     upsert: vi.fn(),
     findUnique: vi.fn(),
+    findMany: vi.fn(),
   },
   watchProvider: { upsert: vi.fn() },
   movieWatchOffer: { deleteMany: vi.fn(), createMany: vi.fn() },
@@ -30,6 +31,7 @@ vi.mock('@/lib/tmdb', () => ({ getMovieWatchProviders: mocks.getMovieWatchProvid
 
 import {
   getTrackedWatchCountries,
+  getWatchBadgesForCurrentUser,
   getWatchProvidersForCurrentUser,
   syncWatchProvidersBatch,
   toStoredProviders,
@@ -281,5 +283,60 @@ describe('getWatchProvidersForCurrentUser', () => {
     mocks.user.findUnique.mockResolvedValue({ watchCountry: 'AR' });
     mocks.movieWatchProviders.findUnique.mockResolvedValue({ link: null, providers: '{not json' });
     expect(await getWatchProvidersForCurrentUser(1)).toBeNull();
+  });
+});
+
+describe('getWatchBadgesForCurrentUser', () => {
+  const p = (id: number, name: string) => ({ id, name, logoPath: `/${id}.jpg` });
+
+  beforeEach(() => {
+    mocks.getCurrentSession.mockResolvedValue({ user: { id: 'u1' } });
+    mocks.movieWatchProviders.findMany.mockReset();
+  });
+
+  it('returns nothing without a session or ids, and does not query', async () => {
+    expect(await getWatchBadgesForCurrentUser([])).toEqual({});
+    mocks.getCurrentSession.mockResolvedValue(null);
+    expect(await getWatchBadgesForCurrentUser([1])).toEqual({});
+    expect(mocks.movieWatchProviders.findMany).not.toHaveBeenCalled();
+  });
+
+  it('loads all movies in one query, falling back to AR', async () => {
+    mocks.user.findUnique.mockResolvedValue({ watchCountry: null });
+    mocks.movieWatchProviders.findMany.mockResolvedValue([]);
+
+    await getWatchBadgesForCurrentUser([1, 2, 3]);
+
+    expect(mocks.movieWatchProviders.findMany).toHaveBeenCalledTimes(1);
+    expect(mocks.movieWatchProviders.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { country: 'AR', movieId: { in: [1, 2, 3] } } })
+    );
+  });
+
+  it('keeps subscription, free and ads (deduped), flags rent-only, skips missing rows', async () => {
+    mocks.user.findUnique.mockResolvedValue({ watchCountry: 'es' });
+    mocks.movieWatchProviders.findMany.mockResolvedValue([
+      {
+        movieId: 1,
+        providers: JSON.stringify({
+          flatrate: [p(8, 'Netflix')],
+          free: [p(9, 'Pluto')],
+          ads: [p(8, 'Netflix')],
+          rent: [p(2, 'Apple TV')],
+        }),
+      },
+      { movieId: 2, providers: JSON.stringify({ rent: [p(2, 'Apple TV')] }) },
+      { movieId: 4, providers: 'not json' },
+    ]);
+
+    const badges = await getWatchBadgesForCurrentUser([1, 2, 3, 4]);
+
+    expect(mocks.movieWatchProviders.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { country: 'ES', movieId: { in: [1, 2, 3, 4] } } })
+    );
+    expect(badges).toEqual({
+      1: { providers: [p(8, 'Netflix'), p(9, 'Pluto')], rentOnly: false },
+      2: { providers: [], rentOnly: true },
+    });
   });
 });

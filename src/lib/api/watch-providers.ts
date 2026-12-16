@@ -247,10 +247,19 @@ export async function syncWatchProvidersBatch(
   return { countries, processed: movies.length, updated, failed };
 }
 
-/** "Dónde verla" for the signed-in member's country. */
-export async function getWatchProvidersForCurrentUser(
-  movieId: number
-): Promise<MovieWatchProvidersView | null> {
+function parseStoredProviders(raw: string): StoredWatchProviders | null {
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const parsed = storedProvidersSchema.safeParse(json);
+  if (!parsed.success || !hasAnyProvider(parsed.data)) return null;
+  return parsed.data;
+}
+
+async function getCurrentUserWatchCountry(): Promise<string | null> {
   const session = await getCurrentSession();
   if (!session?.user) return null;
 
@@ -258,8 +267,15 @@ export async function getWatchProvidersForCurrentUser(
     where: { id: session.user.id },
     select: { watchCountry: true },
   });
-  const country =
-    user?.watchCountry?.trim().toUpperCase() || DEFAULT_WATCH_COUNTRY;
+  return user?.watchCountry?.trim().toUpperCase() || DEFAULT_WATCH_COUNTRY;
+}
+
+/** "Dónde verla" for the signed-in member's country. */
+export async function getWatchProvidersForCurrentUser(
+  movieId: number
+): Promise<MovieWatchProvidersView | null> {
+  const country = await getCurrentUserWatchCountry();
+  if (!country) return null;
 
   const row = await prisma.movieWatchProviders.findUnique({
     where: { movieId_country: { movieId, country } },
@@ -267,14 +283,54 @@ export async function getWatchProvidersForCurrentUser(
   });
   if (!row) return null;
 
-  let json: unknown;
-  try {
-    json = JSON.parse(row.providers);
-  } catch {
-    return null;
-  }
-  const parsed = storedProvidersSchema.safeParse(json);
-  if (!parsed.success || !hasAnyProvider(parsed.data)) return null;
+  const providers = parseStoredProviders(row.providers);
+  if (!providers) return null;
 
-  return { country, link: row.link, providers: parsed.data };
+  return { country, link: row.link, providers };
+}
+
+/** Compact "Dónde verla" for a card: watch-now providers, or a rent-only flag. */
+export type WatchBadge = {
+  providers: WatchProvider[];
+  rentOnly: boolean;
+};
+
+/**
+ * Watch badges for many movies in one query, in the signed-in member's country.
+ * Only subscription, free and free-with-ads providers are listed. A movie with
+ * stored options but none of those kinds gets `rentOnly`. Movies with no stored
+ * row for the country are left out of the map.
+ */
+export async function getWatchBadgesForCurrentUser(
+  movieIds: number[]
+): Promise<Record<number, WatchBadge>> {
+  if (movieIds.length === 0) return {};
+
+  const country = await getCurrentUserWatchCountry();
+  if (!country) return {};
+
+  const rows = await prisma.movieWatchProviders.findMany({
+    where: { country, movieId: { in: movieIds } },
+    select: { movieId: true, providers: true },
+  });
+
+  const badges: Record<number, WatchBadge> = {};
+  for (const row of rows) {
+    const stored = parseStoredProviders(row.providers);
+    if (!stored) continue;
+
+    const seen = new Set<number>();
+    const providers = [...stored.flatrate, ...stored.free, ...stored.ads].filter(
+      (provider) => {
+        if (seen.has(provider.id)) return false;
+        seen.add(provider.id);
+        return true;
+      }
+    );
+    badges[row.movieId] = {
+      providers,
+      rentOnly: providers.length === 0 && stored.rent.length > 0,
+    };
+  }
+  return badges;
 }

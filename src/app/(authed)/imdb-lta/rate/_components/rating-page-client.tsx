@@ -26,6 +26,7 @@ import {
 } from '@/lib/validations/imdb-lta';
 import { useRouter } from 'next/navigation';
 import { posterSrc } from '@/lib/poster-src';
+import type { WatchBadge } from '@/lib/api/watch-providers';
 
 export type RateMovieClient = {
   id: number;
@@ -58,6 +59,8 @@ type RatingPageClientProps = {
   isRatingOpen: boolean;
   filter: ImdbLtaRatingFilter;
   onlyShort: boolean;
+  /** Where to watch, by movie id. Only sent for Quiero ver and No vistas. */
+  watchBadges?: Record<number, WatchBadge>;
 };
 
 const FILTERS: { key: ImdbLtaRatingFilter; label: string }[] = [
@@ -292,14 +295,73 @@ function MarkNotSeenButton({
   );
 }
 
+const MAX_WATCH_LOGOS = 5;
+
+function WatchBadgeRow({
+  movieId,
+  badge,
+}: {
+  movieId: number;
+  badge: WatchBadge;
+}) {
+  const shown = badge.providers.slice(0, MAX_WATCH_LOGOS);
+  const extra = badge.providers.length - shown.length;
+
+  if (shown.length === 0) {
+    if (!badge.rentOnly) return null;
+    return (
+      <Link
+        href={`/imdb-lta/movie/${movieId}`}
+        className="inline-block text-xs text-zinc-400 underline-offset-2 hover:text-yellow-400 hover:underline"
+      >
+        Ver dónde alquilarla
+      </Link>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="text-xs text-zinc-500">Dónde verla</span>
+      <ul className="flex items-center gap-1">
+        {shown.map((provider) => (
+          <li key={provider.id}>
+            {provider.logoPath ? (
+              <Image
+                src={`https://image.tmdb.org/t/p/w92${provider.logoPath}`}
+                alt={provider.name}
+                title={provider.name}
+                width={24}
+                height={24}
+                className="size-6 rounded-md"
+              />
+            ) : (
+              <span
+                title={provider.name}
+                className="flex h-6 items-center rounded-md border border-border px-1.5 text-[10px] text-zinc-300"
+              >
+                {provider.name}
+              </span>
+            )}
+          </li>
+        ))}
+        {extra > 0 && (
+          <li className="text-xs font-bold text-zinc-400">+{extra}</li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
 function MovieRateCard({
   movie,
+  watchBadge,
   isRatingOpen,
   showPicker,
   allowNotSeen,
   onScored,
 }: {
   movie: RateMovieClient;
+  watchBadge?: WatchBadge;
   isRatingOpen: boolean;
   showPicker: boolean;
   allowNotSeen: boolean;
@@ -449,6 +511,10 @@ function MovieRateCard({
                   )
                 ))}
             </div>
+
+            {watchBadge && (
+              <WatchBadgeRow movieId={movie.id} badge={watchBadge} />
+            )}
           </div>
         </div>
 
@@ -483,6 +549,7 @@ export function RatingPageClient({
   isRatingOpen,
   filter,
   onlyShort,
+  watchBadges,
 }: RatingPageClientProps) {
   const { setParams } = useImdbLtaRateParams();
   const router = useRouter();
@@ -639,6 +706,11 @@ export function RatingPageClient({
               <MovieRateCard
                 key={movie.id}
                 movie={movie}
+                watchBadge={
+                  filter === 'want_to_watch' || filter === 'not_seen'
+                    ? watchBadges?.[movie.id]
+                    : undefined
+                }
                 isRatingOpen={isRatingOpen}
                 showPicker={showPicker}
                 allowNotSeen={filter === 'pending' && isRatingOpen}

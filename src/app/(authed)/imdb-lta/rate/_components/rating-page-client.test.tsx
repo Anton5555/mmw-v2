@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ImdbLtaRatingFilter } from '@/lib/validations/imdb-lta';
+import type { WatchBadge } from '@/lib/api/watch-providers';
 import type { RateMovieClient } from './rating-page-client';
 
 const mocks = vi.hoisted(() => ({
@@ -16,7 +17,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('next/image', () => ({
-  default: () => null,
+  // eslint-disable-next-line @next/next/no-img-element
+  default: ({ alt, src }: { alt: string; src: string }) => (
+    <img alt={alt} src={src} />
+  ),
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
@@ -74,6 +78,7 @@ function renderPage(
   overrides: {
     counts?: Partial<Record<ImdbLtaRatingFilter, number>>;
     onlyShort?: boolean;
+    watchBadges?: Record<number, WatchBadge>;
   } = {}
 ) {
   const counts = {
@@ -89,6 +94,7 @@ function renderPage(
       isRatingOpen
       filter={filter}
       onlyShort={overrides.onlyShort ?? false}
+      watchBadges={overrides.watchBadges}
     />
   );
 }
@@ -244,5 +250,57 @@ describe('RatingPageClient Quiero ver', () => {
   it('explains an empty Quiero ver list', () => {
     renderPage([], 'want_to_watch');
     expect(screen.getByText('Todavía no marcaste ninguna como quiero ver.')).toBeInTheDocument();
+  });
+});
+
+describe('RatingPageClient where to watch', () => {
+  const badge = (n: number): WatchBadge => ({
+    providers: Array.from({ length: n }, (_, i) => ({
+      id: i + 1,
+      name: `Servicio ${i + 1}`,
+      logoPath: `/l${i + 1}.jpg`,
+    })),
+    rentOnly: false,
+  });
+
+  it.each(['want_to_watch', 'not_seen'] as const)(
+    'shows provider logos on %s cards',
+    (filter) => {
+      renderPage([movie()], filter, { watchBadges: { 7: badge(2) } });
+      expect(screen.getByText('Dónde verla')).toBeInTheDocument();
+      expect(screen.getByAltText('Servicio 1')).toBeInTheDocument();
+      expect(screen.getByAltText('Servicio 2')).toBeInTheDocument();
+    }
+  );
+
+  it('shows at most five logos and a +N for the rest', () => {
+    renderPage([movie()], 'want_to_watch', { watchBadges: { 7: badge(7) } });
+    expect(screen.getAllByRole('img', { name: /Servicio/ })).toHaveLength(5);
+    expect(screen.getByText('+2')).toBeInTheDocument();
+  });
+
+  it('does not show logos on Por votar or Ya puntuadas', () => {
+    renderPage([movie({ userSkipped: false })], 'pending', {
+      watchBadges: { 7: badge(2) },
+    });
+    expect(screen.queryByText('Dónde verla')).not.toBeInTheDocument();
+    expect(screen.queryByAltText('Servicio 1')).not.toBeInTheDocument();
+  });
+
+  it('links rent-only movies to the detail', () => {
+    renderPage([movie()], 'not_seen', {
+      watchBadges: { 7: { providers: [], rentOnly: true } },
+    });
+    expect(screen.getByRole('link', { name: 'Ver dónde alquilarla' })).toHaveAttribute(
+      'href',
+      '/imdb-lta/movie/7'
+    );
+    expect(screen.queryByText('Dónde verla')).not.toBeInTheDocument();
+  });
+
+  it('shows nothing without a badge', () => {
+    renderPage([movie()], 'not_seen');
+    expect(screen.queryByText('Dónde verla')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ver dónde alquilarla')).not.toBeInTheDocument();
   });
 });
