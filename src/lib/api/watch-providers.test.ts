@@ -261,7 +261,7 @@ describe('getWatchProvidersForCurrentUser', () => {
   });
 
   it('falls back to AR when the member has no country', async () => {
-    mocks.user.findUnique.mockResolvedValue({ watchCountry: null });
+    mocks.user.findUnique.mockResolvedValue({ watchCountry: null, streamingProviderIds: [] });
     mocks.movieWatchProviders.findUnique.mockResolvedValue(null);
 
     expect(await getWatchProvidersForCurrentUser(1)).toBeNull();
@@ -302,7 +302,7 @@ describe('getWatchBadgesForCurrentUser', () => {
   });
 
   it('loads all movies in one query, falling back to AR', async () => {
-    mocks.user.findUnique.mockResolvedValue({ watchCountry: null });
+    mocks.user.findUnique.mockResolvedValue({ watchCountry: null, streamingProviderIds: [] });
     mocks.movieWatchProviders.findMany.mockResolvedValue([]);
 
     await getWatchBadgesForCurrentUser([1, 2, 3]);
@@ -314,7 +314,7 @@ describe('getWatchBadgesForCurrentUser', () => {
   });
 
   it('keeps subscription, free and ads (deduped), flags rent-only, skips missing rows', async () => {
-    mocks.user.findUnique.mockResolvedValue({ watchCountry: 'es' });
+    mocks.user.findUnique.mockResolvedValue({ watchCountry: 'es', streamingProviderIds: [9, 77] });
     mocks.movieWatchProviders.findMany.mockResolvedValue([
       {
         movieId: 1,
@@ -335,8 +335,42 @@ describe('getWatchBadgesForCurrentUser', () => {
       expect.objectContaining({ where: { country: 'ES', movieId: { in: [1, 2, 3, 4] } } })
     );
     expect(badges).toEqual({
-      1: { providers: [p(8, 'Netflix'), p(9, 'Pluto')], rentOnly: false },
+      1: {
+        providers: [
+          { ...p(8, 'Netflix'), isMine: false },
+          { ...p(9, 'Pluto'), isMine: true },
+        ],
+        rentOnly: false,
+      },
       2: { providers: [], rentOnly: true },
     });
+  });
+});
+
+describe('getWatchBadgesForCurrentUser isMine', () => {
+  const p = (id: number) => ({ id, name: `S${id}`, logoPath: null });
+
+  it('reads the user once and marks only picked services, with none picked marking nothing', async () => {
+    mocks.getCurrentSession.mockResolvedValue({ user: { id: 'u1' } });
+    mocks.user.findUnique.mockReset();
+    mocks.user.findUnique.mockResolvedValue({ watchCountry: 'AR', streamingProviderIds: [8] });
+    mocks.movieWatchProviders.findMany.mockResolvedValue([
+      { movieId: 1, providers: JSON.stringify({ flatrate: [p(8), p(11)], free: [p(9)] }) },
+      { movieId: 2, providers: JSON.stringify({ flatrate: [p(11)] }) },
+    ]);
+
+    const badges = await getWatchBadgesForCurrentUser([1, 2]);
+
+    expect(mocks.user.findUnique).toHaveBeenCalledTimes(1);
+    expect(badges[1].providers.map((x) => [x.id, x.isMine])).toEqual([
+      [8, true],
+      [11, false],
+      [9, false],
+    ]);
+    expect(badges[2].providers.every((x) => !x.isMine)).toBe(true);
+
+    mocks.user.findUnique.mockResolvedValue({ watchCountry: 'AR', streamingProviderIds: [] });
+    const none = await getWatchBadgesForCurrentUser([1]);
+    expect(none[1].providers.every((x) => !x.isMine)).toBe(true);
   });
 });

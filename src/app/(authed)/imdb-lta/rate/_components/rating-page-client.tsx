@@ -297,6 +297,35 @@ function MarkNotSeenButton({
 
 const MAX_WATCH_LOGOS = 5;
 
+function WatchLogo({
+  provider,
+}: {
+  provider: WatchBadge['providers'][number];
+}) {
+  const mineRing = provider.isMine ? 'ring-2 ring-yellow-500' : '';
+  const title = provider.isMine
+    ? `En tus servicios: ${provider.name}`
+    : provider.name;
+
+  return provider.logoPath ? (
+    <Image
+      src={`https://image.tmdb.org/t/p/w92${provider.logoPath}`}
+      alt={provider.name}
+      title={title}
+      width={24}
+      height={24}
+      className={`size-6 rounded-md ${mineRing}`}
+    />
+  ) : (
+    <span
+      title={title}
+      className={`flex h-6 items-center rounded-md border border-border px-1.5 text-[10px] text-zinc-300 ${mineRing}`}
+    >
+      {provider.name}
+    </span>
+  );
+}
+
 function WatchBadgeRow({
   movieId,
   badge,
@@ -304,10 +333,16 @@ function WatchBadgeRow({
   movieId: number;
   badge: WatchBadge;
 }) {
-  const shown = badge.providers.slice(0, MAX_WATCH_LOGOS);
-  const extra = badge.providers.length - shown.length;
+  // The member's services are never cut by the cap; others fill up to the cap.
+  const mine = badge.providers.filter((provider) => provider.isMine);
+  const others = badge.providers.filter((provider) => !provider.isMine);
+  const shownOthers = others.slice(
+    0,
+    Math.max(MAX_WATCH_LOGOS - mine.length, 0)
+  );
+  const extra = others.length - shownOthers.length;
 
-  if (shown.length === 0) {
+  if (mine.length + shownOthers.length === 0) {
     if (!badge.rentOnly) return null;
     return (
       <Link
@@ -319,33 +354,36 @@ function WatchBadgeRow({
     );
   }
 
+  // Dim the rest only when there is a group of the member's own to tell apart.
+  const dimOthers = mine.length > 0;
+
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="text-xs text-zinc-500">Dónde verla</span>
       <ul className="flex items-center gap-1">
-        {shown.map((provider) => (
+        {mine.map((provider) => (
           <li key={provider.id}>
-            {provider.logoPath ? (
-              <Image
-                src={`https://image.tmdb.org/t/p/w92${provider.logoPath}`}
-                alt={provider.name}
-                title={provider.name}
-                width={24}
-                height={24}
-                className="size-6 rounded-md"
-              />
-            ) : (
-              <span
-                title={provider.name}
-                className="flex h-6 items-center rounded-md border border-border px-1.5 text-[10px] text-zinc-300"
-              >
-                {provider.name}
-              </span>
-            )}
+            <WatchLogo provider={provider} />
+          </li>
+        ))}
+        {mine.length > 0 && others.length > 0 && (
+          <li
+            aria-hidden="true"
+            data-testid="watch-divider"
+            className="mx-1 h-5 w-px bg-border"
+          />
+        )}
+        {shownOthers.map((provider) => (
+          <li key={provider.id} className={dimOthers ? 'opacity-60' : undefined}>
+            <WatchLogo provider={provider} />
           </li>
         ))}
         {extra > 0 && (
-          <li className="text-xs font-bold text-zinc-400">+{extra}</li>
+          <li
+            className={`text-xs font-bold text-zinc-400 ${dimOthers ? 'opacity-60' : ''}`}
+          >
+            +{extra}
+          </li>
         )}
       </ul>
     </div>

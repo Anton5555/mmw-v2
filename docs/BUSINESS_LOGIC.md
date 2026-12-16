@@ -98,6 +98,10 @@ The movie detail (page and sheet) shows where the movie can be watched in the vi
 
 Only tracked countries are stored: every distinct `watchCountry` plus `AR`. `/api/cron/watch-providers` refreshes a batch (default 150) of the movies synced longest ago, never-synced first. A new member country appears on a movie the next time the cron reaches it.
 
+### En las tarjetas de Revisar
+
+On `/imdb-lta/rate`, the Quiero ver and No vistas cards show compact "Dónde verla" logos in the member's country: subscription, free and free with ads, deduped, in that order. The row shows at most 5 logos plus "+N". The member's own services (`User.streamingProviderIds`) are always shown, first and marked with a yellow ring ("En tus servicios: {nombre}"); the rest follow after a thin divider, dimmed. With no picked services, or none of them among the movie's providers, the row has no divider and no dimming. A movie with only rent shows "Ver dónde alquilarla", linking to its detail. A movie with no stored row for the member's country shows nothing. Por votar and Ya puntuadas have no row. Only providers actually in `streamingProviderIds` are highlighted, even though free and ads offers count as available in ¿Qué veo hoy?.
+
 ### Mis servicios and ¿Qué veo hoy?
 
 Each member can pick the streaming services they have (`User.streamingProviderIds`, TMDB provider ids, saved from the profile dialog). The pickable list is TMDB's list for the member's country, with providers that carry club movies first. Ids the saved country does not offer are dropped on save (kept if TMDB was down at save time and the member already had them). A member with no country is treated as `AR`, and the picker says so.

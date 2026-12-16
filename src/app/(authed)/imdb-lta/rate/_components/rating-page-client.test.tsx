@@ -18,9 +18,17 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('next/image', () => ({
   // eslint-disable-next-line @next/next/no-img-element
-  default: ({ alt, src }: { alt: string; src: string }) => (
-    <img alt={alt} src={src} />
-  ),
+  default: ({
+    alt,
+    src,
+    title,
+    className,
+  }: {
+    alt: string;
+    src: string;
+    title?: string;
+    className?: string;
+  }) => <img alt={alt} src={src} title={title} className={className} />,
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
@@ -259,6 +267,7 @@ describe('RatingPageClient where to watch', () => {
       id: i + 1,
       name: `Servicio ${i + 1}`,
       logoPath: `/l${i + 1}.jpg`,
+      isMine: false,
     })),
     rentOnly: false,
   });
@@ -302,5 +311,74 @@ describe('RatingPageClient where to watch', () => {
     renderPage([movie()], 'not_seen');
     expect(screen.queryByText('Dónde verla')).not.toBeInTheDocument();
     expect(screen.queryByText('Ver dónde alquilarla')).not.toBeInTheDocument();
+  });
+});
+
+describe('RatingPageClient where to watch, member services', () => {
+  const prov = (id: number, isMine: boolean) => ({
+    id,
+    name: `Servicio ${id}`,
+    logoPath: `/l${id}.jpg`,
+    isMine,
+  });
+  const badgeOf = (providers: ReturnType<typeof prov>[]): WatchBadge => ({
+    providers,
+    rentOnly: false,
+  });
+
+  it('puts the member services first, with a ring, a title and a divider, and dims the rest', () => {
+    renderPage([movie()], 'want_to_watch', {
+      watchBadges: { 7: badgeOf([prov(1, false), prov(2, true), prov(3, false)]) },
+    });
+    const logos = screen.getAllByRole('img', { name: /Servicio/ });
+    expect(logos.map((l) => l.getAttribute('alt'))).toEqual([
+      'Servicio 2',
+      'Servicio 1',
+      'Servicio 3',
+    ]);
+    expect(logos[0]).toHaveClass('ring-yellow-500');
+    expect(logos[0]).toHaveAttribute('title', 'En tus servicios: Servicio 2');
+    expect(logos[1]).not.toHaveClass('ring-yellow-500');
+    expect(logos[1].closest('li')).toHaveClass('opacity-60');
+    expect(logos[0].closest('li')).not.toHaveClass('opacity-60');
+    expect(screen.getByTestId('watch-divider')).toBeInTheDocument();
+  });
+
+  it('never cuts a member service with the cap and fills up to five with others', () => {
+    const mine = [prov(1, true), prov(2, true), prov(3, true)];
+    const others = [4, 5, 6, 7].map((id) => prov(id, false));
+    renderPage([movie()], 'want_to_watch', {
+      watchBadges: { 7: badgeOf([...others, ...mine]) },
+    });
+    expect(screen.getAllByRole('img', { name: /Servicio/ })).toHaveLength(5);
+    expect(screen.getByAltText('Servicio 3')).toBeInTheDocument();
+    expect(screen.getByText('+2')).toBeInTheDocument();
+  });
+
+  it('shows all member services even above five, with no other logos', () => {
+    const mine = [1, 2, 3, 4, 5, 6].map((id) => prov(id, true));
+    renderPage([movie()], 'want_to_watch', {
+      watchBadges: { 7: badgeOf([...mine, prov(9, false)]) },
+    });
+    expect(screen.getAllByRole('img', { name: /Servicio/ })).toHaveLength(6);
+    expect(screen.getByText('+1')).toBeInTheDocument();
+  });
+
+  it('keeps the plain look with none of the member services', () => {
+    renderPage([movie()], 'want_to_watch', {
+      watchBadges: { 7: badgeOf([prov(1, false), prov(2, false)]) },
+    });
+    expect(screen.queryByTestId('watch-divider')).not.toBeInTheDocument();
+    for (const logo of screen.getAllByRole('img', { name: /Servicio/ })) {
+      expect(logo).not.toHaveClass('ring-yellow-500');
+      expect(logo.closest('li')).not.toHaveClass('opacity-60');
+    }
+  });
+
+  it('has no divider when every provider is the member own', () => {
+    renderPage([movie()], 'want_to_watch', {
+      watchBadges: { 7: badgeOf([prov(1, true), prov(2, true)]) },
+    });
+    expect(screen.queryByTestId('watch-divider')).not.toBeInTheDocument();
   });
 });

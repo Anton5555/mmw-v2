@@ -6,6 +6,8 @@
 - Tabs: Quiero ver and No vistas only. Por votar and Ya puntuadas are unchanged.
 - Kinds: subscription, free and free-with-ads (same rule as ¿Qué veo hoy?). Rent is not shown on the card. A movie with only rent shows "Ver dónde alquilarla", linking to its detail. A movie with no stored row for the member's country shows nothing.
 
+- Highlight (stacked on #144): the member's own services (`User.streamingProviderIds`) come first with a yellow ring and the title "En tus servicios: {nombre}", then a thin divider, then the other providers dimmed. The 5-logo cap and "+N" apply to the whole row, but the member's services are never cut. With no services, or none matching, the row looks as before. Only providers in `streamingProviderIds` are highlighted, not every one that counts as available in ¿Qué veo hoy?. The loader reads the member's services with `getUserWatchPrefs` (one `user` read, with the country) and adds `isMine` per provider.
+
 **Rules touched:** IMDB LTA score visibility, which is not affected: no scores, counts or rankings are read. The member's country is `User.watchCountry`, null = AR. Authenticate in the page.
 
 **Changes:**
@@ -15,4 +17,4 @@
 
 **Tests:** loader unit tests; component tests per tab, plus "+N" and rent-only.
 
-**Out of scope:** Mis servicios highlighting (needs #144); Por votar and Ya puntuadas.
+**Out of scope:** Por votar and Ya puntuadas.
