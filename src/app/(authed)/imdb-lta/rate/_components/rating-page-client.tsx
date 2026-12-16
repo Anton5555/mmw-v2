@@ -329,7 +329,7 @@ function WatchBadgeRow({
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="text-xs text-zinc-500">Dónde verla</span>
-      <ul className="flex items-center gap-1">
+      <ul className="flex flex-wrap items-center gap-1">
         <WatchLogoItems
           mine={mine}
           others={shownOthers}
