@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { getLists } from '@/lib/api/lists';
 import { getNextEvents } from '@/lib/api/events';
 import { getDailyRecommendation } from '@/lib/api/daily-recommendation';
@@ -13,10 +14,9 @@ export async function HomeListsCarousel({
 }: {
   searchParams: Promise<{ [key: string]: string | undefined }>;
 }) {
-  const [lists, params] = await Promise.all([
-    getLists({ publishedOnly: true }),
-    searchParams,
-  ]);
+  // Read the request first so the lists query never runs during prerender.
+  const params = await searchParams;
+  const lists = await getLists({ publishedOnly: true });
 
   return <ListsCarousel lists={lists} verified={params.verified === 'true'} />;
 }
@@ -26,6 +26,8 @@ export function HomeListsCarouselSkeleton() {
 }
 
 export async function HomeDailyRecommendation() {
+  // The Argentina day is decided per request, so render at request time.
+  await connection();
   const dailyRecommendation = await getDailyRecommendation(
     getArgentinaDateKey(new Date())
   );
@@ -53,6 +55,7 @@ export function HomeDailyRecommendationSkeleton() {
 }
 
 export async function HomeNextEvents() {
+  await connection();
   const nextEvents = await getNextEvents();
 
   if (nextEvents.length === 0) {
