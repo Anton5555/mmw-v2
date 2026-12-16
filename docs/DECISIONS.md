@@ -99,6 +99,10 @@ Sources: [Telegram movie trivia bot](8f695428-bcb6-4536-9802-d6a03a42f5d5), [IMD
 
 Members save their Top 10, Mejor vista and Peores straight into `YearTopPick` as they edit (so nothing is lost), but a year with a season that is not `PUBLISHED` is filtered out of every community read and the available-years lists. `YearTopMovieStats` is computed only on publish. The alternative, a separate staging table copied on publish, was rejected as a second source of truth for the same rows. Drafts (Borrador) are private notes: not even admins read them.
 
+### Mi Top drag and drop is an extra, the buttons stay
+
+Reordering and filling the lists by drag (`@atlaskit/pragmatic-drag-and-drop`, same library as the board) is added on top of the arrow, X and list buttons, which remain the keyboard, screen-reader and touch path. Drag starts only from a grip handle, so swiping a row still scrolls on a phone and buttons never start a drag. Rejected: whole-row drag (breaks scrolling and buttons), and pushing the last pick out of a full list on drop (silently loses a pick; a full list refuses instead). Keyboard drag and drop is out of scope because the buttons cover it.
+
 ### Board stays in the tree but off
 
 **Verified.** `BOARD_ENABLED = false` rather than deleting the feature. Sidebar, proxy, actions, and `/api/board` all honor the flag.

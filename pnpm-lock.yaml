@@ -11,6 +11,12 @@ importers:
       '@atlaskit/pragmatic-drag-and-drop':
         specifier: ^4.0.0
         version: 4.0.0
+      '@atlaskit/pragmatic-drag-and-drop-auto-scroll':
+        specifier: ^3
+        version: 3.2.2
+      '@atlaskit/pragmatic-drag-and-drop-hitbox':
+        specifier: ^3
+        version: 3.0.0
       '@aws-sdk/client-s3':
         specifier: ^3.967.0
         version: 3.1143.0
@@ -260,6 +266,12 @@ packages:
   '@asamuzakjp/dom-selector@9.2.2':
     resolution: {integrity: sha512-lSWTBMjAcmu2xn5yEDU7jh6QDV+C8GEKtdJ4pIQhXh26RkKQ7S3FuQlt+zZkUbTdJ4d3XyV1kPI/G0zWXxqaqw==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
+
+  '@atlaskit/pragmatic-drag-and-drop-auto-scroll@3.2.2':
+    resolution: {integrity: sha512-kzj0O/AOtHinvRmaPVCTArJh+tUcKjqINVzq+8YgPQjWcOZnKlp1eL9aTG/OUMCOo6s7YFHwZNkF2Hp6OGenHg==}
+
+  '@atlaskit/pragmatic-drag-and-drop-hitbox@3.0.0':
+    resolution: {integrity: sha512-AGLp1ewjm07eRN2NL62awllSM19FrWVZMQYfZA/jugQlpaeoTr5ah2DE7zfiEt7yrg34htoKQVM+y6SGIQYs2A==}
 
   '@atlaskit/pragmatic-drag-and-drop@4.0.0':
     resolution: {integrity: sha512-pyDo2B5NiaExoKGmgeXKGNUL4aR4UzzSZm8QWWjYTEyBLVqSqKyKUwtVxMw2YEkakagOGFONUdHM32LAH2nPug==}
@@ -5343,6 +5355,16 @@ snapshots:
       css-tree: 3.2.1
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.5.3
+
+  '@atlaskit/pragmatic-drag-and-drop-auto-scroll@3.2.2':
+    dependencies:
+      '@atlaskit/pragmatic-drag-and-drop': 4.0.0
+      '@babel/runtime': 7.29.7
+
+  '@atlaskit/pragmatic-drag-and-drop-hitbox@3.0.0':
+    dependencies:
+      '@atlaskit/pragmatic-drag-and-drop': 4.0.0
+      '@babel/runtime': 7.29.7
 
   '@atlaskit/pragmatic-drag-and-drop@4.0.0':
     dependencies:
