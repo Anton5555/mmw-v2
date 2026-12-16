@@ -60,6 +60,7 @@ export async function getMamParticipantBySlug(slug: string) {
       id: true,
       slug: true,
       displayName: true,
+      userId: true,
       user: {
         select: {
           image: true,

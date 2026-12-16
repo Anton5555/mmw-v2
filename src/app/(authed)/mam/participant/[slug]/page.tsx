@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { getMamMovies } from '@/lib/api/mam';
 import { getMamParticipantBySlug } from '@/lib/api/mam';
 import { loadMamMoviesSearchParams } from '@/lib/searchParams';
@@ -8,6 +10,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getCurrentSession } from '@/lib/get-session';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
+import { memberHref } from '@/lib/users/member-href';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface ParticipantPageProps {
@@ -27,7 +30,17 @@ function getInitials(name: string) {
   return (firstLetter + lastLetter).slice(0, 2);
 }
 
-export default async function ParticipantPage({
+// The session (seen marks) and searchParams are request-time data, so the
+// content renders inside Suspense (Cache Components).
+export default function ParticipantPage(props: ParticipantPageProps) {
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <ParticipantPageContent {...props} />
+    </Suspense>
+  );
+}
+
+async function ParticipantPageContent({
   params,
   searchParams,
 }: ParticipantPageProps) {
@@ -98,6 +111,14 @@ export default async function ParticipantPage({
               <p className="text-muted-foreground">
                 Lista personal de Míralas Antes de Morir
               </p>
+              {participant.userId && (
+                <Link
+                  href={memberHref({ slug: null, id: participant.userId })}
+                  className="mt-1 inline-block text-sm text-primary hover:underline"
+                >
+                  Ver perfil
+                </Link>
+              )}
             </div>
           </div>
         </div>

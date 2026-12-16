@@ -4,7 +4,7 @@ import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { after } from 'next/server';
 import { notifyListApproved } from '@/lib/api/list-notifications';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { getListById, setListStatus } from '@/lib/api/lists';
 import { canApproveList } from '@/lib/lists/permissions';
 import {
@@ -54,6 +54,8 @@ export async function approveListAction(input: ListIdInput): Promise<ListActionR
     );
 
     revalidatePath('/lists');
+
+    updateTag('lists');
     revalidatePath('/home');
     revalidatePath(`/lists/${listId}`);
     return { ok: true };

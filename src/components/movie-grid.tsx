@@ -2,7 +2,9 @@
 
 import { Loader2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { memberHref } from '@/lib/users/member-href';
 import { toast } from 'sonner';
 import { useInView } from 'react-intersection-observer';
 import { FocusCards } from './ui/focus-cards';
@@ -80,7 +82,19 @@ export function MovieGrid({
     return (
       <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="min-w-0 truncate">
-          {addedByName ? `Agregada por ${addedByName}` : ''}
+          {addedByName && entry?.addedById ? (
+            <>
+              Agregada por{' '}
+              <Link
+                href={memberHref({ slug: null, id: entry.addedById })}
+                className="hover:underline"
+              >
+                {addedByName}
+              </Link>
+            </>
+          ) : (
+            ''
+          )}
         </span>
         {removable && (
           <button

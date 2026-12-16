@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { LogOut, User as UserIcon } from 'lucide-react';
 import { User } from 'better-auth';
@@ -16,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import ProfileForm from '../profile-form';
+import { memberHref } from '@/lib/users/member-href';
 
 export function NavUser({ user }: { user: User }) {
   const router = useRouter();
@@ -66,6 +68,12 @@ export function NavUser({ user }: { user: User }) {
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
+            <DropdownMenuItem asChild>
+              <Link href={memberHref({ slug: null, id: user.id })}>
+                <UserIcon className="mr-2 h-4 w-4" />
+                Mi perfil
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setIsProfileOpen(true)}>
               <UserIcon className="mr-2 h-4 w-4" />
               Cuenta y perfil

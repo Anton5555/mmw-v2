@@ -207,6 +207,12 @@ Source: [Next.js prerendering error](e0ec2f02-930f-4faf-b57d-efdb2a6e3a84).
 
 **Verified.** Seen means "La vi" or an IMDB LTA rating; "No vista" does not count, because the member has not seen it. Hiding is the default on `/que-veo` and the home card, with a "Mostrar las que ya vi" switch. The section "De IMDB LTA" lists released movies only (no scores, counts or ranks), so it respects the rule that scores stay hidden until `RATING_CLOSED`.
 
+### Profiles show LTA nominations only after the season closes, never scores
+
+**Verified** (user's answer). A member profile shows trivia wins always and the member's IMDB LTA nominations only when the phase is `RATING_CLOSED`. Before that the section is not rendered, so nothing hints at nomination lists mid-season. Scores, rating counts and rankings never appear on a profile. Profiles exist only for users with an account. `User.slug` is set once so links stay stable; the route accepts the user id as a fallback when assignment failed, and slug assignment runs in `user.create.after` so sign-up can never fail because of it.
+
+Rejected: showing the member's own scores after close (same rule as Estadísticas: personal stats, not on a page others open); showing nothing from LTA (nominations are public once the season is over).
+
 ## Rejected
 
 | Idea | Why it lost |

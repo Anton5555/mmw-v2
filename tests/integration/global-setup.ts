@@ -63,6 +63,9 @@ export default async function setup(project: TestProject) {
     password: 'postgres',
     port,
     persistent: false,
+    // Without this, initdb on Windows picks WIN1252 and rejects emoji
+    // (production and CI are UTF8).
+    initdbFlags: ['--encoding=UTF8', '--locale=C'],
     onLog: () => {},
     onError: () => {},
   });

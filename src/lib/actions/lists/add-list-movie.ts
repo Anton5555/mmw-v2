@@ -4,7 +4,7 @@ import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { after } from 'next/server';
 import { notifyListMovieAdded } from '@/lib/api/list-notifications';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { addMovieToList, getListById } from '@/lib/api/lists';
 import { canAddMovie } from '@/lib/lists/permissions';
 import {
@@ -61,6 +61,8 @@ export async function addListMovieAction(
     }
 
     revalidatePath('/lists');
+
+    updateTag('lists');
     revalidatePath(`/lists/${listId}`);
     return { ok: true };
   } catch (error) {

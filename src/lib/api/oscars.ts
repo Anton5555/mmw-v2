@@ -1,5 +1,6 @@
 import { cacheTag } from 'next/cache';
 import { prisma } from '@/lib/db';
+import { rankScores } from '@/lib/oscars/rank-scores';
 import type {
   OscarCategory,
   OscarEdition,
@@ -334,17 +335,13 @@ export async function getOscarLeaderboard(
       : -1;
 
   const result: LeaderboardEntry[] = [];
-  let currentRank = 1;
+  const ranks = rankScores(ballots.map((b) => b.score));
 
   for (let i = 0; i < ballots.length; i++) {
     const b = ballots[i];
     const s = b.score ?? 0;
-    if (i > 0 && s < (ballots[i - 1].score ?? -1)) {
-      currentRank = i + 1;
-    }
-
     result.push({
-      rank: currentRank,
+      rank: ranks[i],
       userId: b.user.id,
       userName: b.user.name ?? 'Usuario',
       userImage: b.user.image ?? null,

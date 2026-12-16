@@ -2,7 +2,7 @@
 
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { removeMovieFromList } from '@/lib/api/lists';
 import {
   NOT_AUTHORIZED,
@@ -36,6 +36,8 @@ export async function removeListMovieAction(
     });
 
     revalidatePath('/lists');
+
+    updateTag('lists');
     revalidatePath(`/lists/${listId}`);
     return { ok: true };
   } catch (error) {

@@ -173,6 +173,8 @@ model User {
   email         String    @unique
   emailVerified Boolean
   image         String?
+  /// Profile URL segment (/miembro/[slug]). Set once, never changed by a rename. Null only if assignment failed; the route then accepts the id. See BUSINESS_LOGIC "Perfil de miembro".
+  slug          String?   @unique
   createdAt     DateTime
   updatedAt     DateTime
   accounts      Account[]

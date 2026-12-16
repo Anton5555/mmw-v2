@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { motion } from 'motion/react';
+import { memberHref } from '@/lib/users/member-href';
 import { EASE_OUT, staggerDelay } from '@/lib/motion';
 import { CheckCircle2 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -98,14 +100,15 @@ export function OscarResultsView({
                             {getInitials(entry.userName)}
                           </AvatarFallback>
                         </Avatar>
-                        <span
+                        <Link
+                          href={memberHref({ slug: null, id: entry.userId })}
                           className={cn(
-                            'font-medium',
+                            'font-medium hover:underline',
                             entry.isWinner && 'text-yellow-500',
                           )}
                         >
                           {entry.userName}
-                        </span>
+                        </Link>
                       </div>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 font-mono font-semibold sm:px-4 tabular-nums text-white">

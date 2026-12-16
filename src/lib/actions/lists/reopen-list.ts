@@ -2,7 +2,7 @@
 
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { getListById, setListStatus } from '@/lib/api/lists';
 import { canReopenList } from '@/lib/lists/permissions';
 import {
@@ -46,6 +46,8 @@ export async function reopenListAction(input: ListIdInput): Promise<ListActionRe
     }
 
     revalidatePath('/lists');
+
+    updateTag('lists');
     revalidatePath('/home');
     revalidatePath(`/lists/${listId}`);
     return { ok: true };

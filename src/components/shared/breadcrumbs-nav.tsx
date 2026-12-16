@@ -64,6 +64,12 @@ export function BreadcrumbsNav() {
       if (originalIndex > 0 && paths[originalIndex - 1] === 'participant') {
         return false;
       }
+      // Same for member profiles: /miembro has no page, and the slug is
+      // replaced by the member's name (currentPageLabel)
+      if (path === 'miembro') return false;
+      if (originalIndex > 0 && paths[originalIndex - 1] === 'miembro') {
+        return false;
+      }
       // Skip numeric segments (IDs) - they'll be replaced by currentPageLabel or intermediate breadcrumbs
       if (/^\d+$/.test(path)) {
         return false;
@@ -76,6 +82,11 @@ export function BreadcrumbsNav() {
 
   // Top-level pages (/mam, /calendar...) already show their own title
   if (breadcrumbItems.length <= 1 && !currentPageLabel) return null;
+  // Nothing to lead back to (/miembro/[slug]): the label alone would just
+  // repeat the page heading.
+  if (breadcrumbItems.length === 0 && intermediateBreadcrumbs.length === 0) {
+    return null;
+  }
 
   // Sections with their own tab row already say where you are.
   const hasOwnTabs =
