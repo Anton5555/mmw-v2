@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ImdbLtaRatingFilter } from '@/lib/validations/imdb-lta';
+import type { WatchBadge } from '@/lib/api/watch-providers';
 import type { RateMovieClient } from './rating-page-client';
 
 const mocks = vi.hoisted(() => ({
@@ -16,7 +17,18 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('next/image', () => ({
-  default: () => null,
+  // eslint-disable-next-line @next/next/no-img-element
+  default: ({
+    alt,
+    src,
+    title,
+    className,
+  }: {
+    alt: string;
+    src: string;
+    title?: string;
+    className?: string;
+  }) => <img alt={alt} src={src} title={title} className={className} />,
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
@@ -74,6 +86,7 @@ function renderPage(
   overrides: {
     counts?: Partial<Record<ImdbLtaRatingFilter, number>>;
     onlyShort?: boolean;
+    watchBadges?: Record<number, WatchBadge>;
   } = {}
 ) {
   const counts = {
@@ -89,6 +102,7 @@ function renderPage(
       isRatingOpen
       filter={filter}
       onlyShort={overrides.onlyShort ?? false}
+      watchBadges={overrides.watchBadges}
     />
   );
 }
@@ -244,5 +258,127 @@ describe('RatingPageClient Quiero ver', () => {
   it('explains an empty Quiero ver list', () => {
     renderPage([], 'want_to_watch');
     expect(screen.getByText('Todavía no marcaste ninguna como quiero ver.')).toBeInTheDocument();
+  });
+});
+
+describe('RatingPageClient where to watch', () => {
+  const badge = (n: number): WatchBadge => ({
+    providers: Array.from({ length: n }, (_, i) => ({
+      id: i + 1,
+      name: `Servicio ${i + 1}`,
+      logoPath: `/l${i + 1}.jpg`,
+      isMine: false,
+    })),
+    rentOnly: false,
+  });
+
+  it.each(['want_to_watch', 'not_seen'] as const)(
+    'shows provider logos on %s cards',
+    (filter) => {
+      renderPage([movie()], filter, { watchBadges: { 7: badge(2) } });
+      expect(screen.getByText('Dónde verla')).toBeInTheDocument();
+      expect(screen.getByAltText('Servicio 1')).toBeInTheDocument();
+      expect(screen.getByAltText('Servicio 2')).toBeInTheDocument();
+    }
+  );
+
+  it('shows at most five logos and a +N for the rest', () => {
+    renderPage([movie()], 'want_to_watch', { watchBadges: { 7: badge(7) } });
+    expect(screen.getAllByRole('img', { name: /Servicio/ })).toHaveLength(5);
+    expect(screen.getByText('+2')).toBeInTheDocument();
+  });
+
+  it('does not show logos on Por votar or Ya puntuadas', () => {
+    renderPage([movie({ userSkipped: false })], 'pending', {
+      watchBadges: { 7: badge(2) },
+    });
+    expect(screen.queryByText('Dónde verla')).not.toBeInTheDocument();
+    expect(screen.queryByAltText('Servicio 1')).not.toBeInTheDocument();
+  });
+
+  it('links rent-only movies to the detail', () => {
+    renderPage([movie()], 'not_seen', {
+      watchBadges: { 7: { providers: [], rentOnly: true } },
+    });
+    expect(screen.getByRole('link', { name: 'Ver dónde alquilarla' })).toHaveAttribute(
+      'href',
+      '/imdb-lta/movie/7'
+    );
+    expect(screen.queryByText('Dónde verla')).not.toBeInTheDocument();
+  });
+
+  it('shows nothing without a badge', () => {
+    renderPage([movie()], 'not_seen');
+    expect(screen.queryByText('Dónde verla')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ver dónde alquilarla')).not.toBeInTheDocument();
+  });
+});
+
+describe('RatingPageClient where to watch, member services', () => {
+  const prov = (id: number, isMine: boolean) => ({
+    id,
+    name: `Servicio ${id}`,
+    logoPath: `/l${id}.jpg`,
+    isMine,
+  });
+  const badgeOf = (providers: ReturnType<typeof prov>[]): WatchBadge => ({
+    providers,
+    rentOnly: false,
+  });
+
+  it('puts the member services first, with a ring, a title and a divider, and dims the rest', () => {
+    renderPage([movie()], 'want_to_watch', {
+      watchBadges: { 7: badgeOf([prov(1, false), prov(2, true), prov(3, false)]) },
+    });
+    const logos = screen.getAllByRole('img', { name: /Servicio/ });
+    expect(logos.map((l) => l.getAttribute('alt'))).toEqual([
+      'Servicio 2',
+      'Servicio 1',
+      'Servicio 3',
+    ]);
+    expect(logos[0]).toHaveClass('ring-yellow-500');
+    expect(logos[0]).toHaveAttribute('title', 'En tus servicios: Servicio 2');
+    expect(logos[1]).not.toHaveClass('ring-yellow-500');
+    expect(logos[1].closest('li')).toHaveClass('opacity-60');
+    expect(logos[0].closest('li')).not.toHaveClass('opacity-60');
+    expect(screen.getByTestId('watch-divider')).toBeInTheDocument();
+  });
+
+  it('never cuts a member service with the cap and fills up to five with others', () => {
+    const mine = [prov(1, true), prov(2, true), prov(3, true)];
+    const others = [4, 5, 6, 7].map((id) => prov(id, false));
+    renderPage([movie()], 'want_to_watch', {
+      watchBadges: { 7: badgeOf([...others, ...mine]) },
+    });
+    expect(screen.getAllByRole('img', { name: /Servicio/ })).toHaveLength(5);
+    expect(screen.getByAltText('Servicio 3')).toBeInTheDocument();
+    expect(screen.getByText('+2')).toBeInTheDocument();
+  });
+
+  it('shows all member services even above five, with no other logos', () => {
+    const mine = [1, 2, 3, 4, 5, 6].map((id) => prov(id, true));
+    renderPage([movie()], 'want_to_watch', {
+      watchBadges: { 7: badgeOf([...mine, prov(9, false)]) },
+    });
+    expect(screen.getAllByRole('img', { name: /Servicio/ })).toHaveLength(6);
+    expect(screen.getByText('+1')).toBeInTheDocument();
+  });
+
+  it('keeps the plain look with none of the member services', () => {
+    renderPage([movie()], 'want_to_watch', {
+      watchBadges: { 7: badgeOf([prov(1, false), prov(2, false)]) },
+    });
+    expect(screen.queryByTestId('watch-divider')).not.toBeInTheDocument();
+    for (const logo of screen.getAllByRole('img', { name: /Servicio/ })) {
+      expect(logo).not.toHaveClass('ring-yellow-500');
+      expect(logo.closest('li')).not.toHaveClass('opacity-60');
+    }
+  });
+
+  it('has no divider when every provider is the member own', () => {
+    renderPage([movie()], 'want_to_watch', {
+      watchBadges: { 7: badgeOf([prov(1, true), prov(2, true)]) },
+    });
+    expect(screen.queryByTestId('watch-divider')).not.toBeInTheDocument();
   });
 });

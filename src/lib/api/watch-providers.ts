@@ -2,6 +2,7 @@ import * as z from 'zod';
 import { DEFAULT_WATCH_COUNTRY } from '@/lib/watch-countries';
 import { prisma } from '@/lib/db';
 import { getCurrentSession } from '@/lib/get-session';
+import { getUserWatchPrefs } from '@/lib/api/watch-availability';
 import {
   getMovieWatchProviders,
   type TMDBWatchProviderCountry,
@@ -46,6 +47,8 @@ export type MovieWatchProvidersView = {
   country: string;
   link: string | null;
   providers: StoredWatchProviders;
+  /** TMDB ids of the member's own services (`User.streamingProviderIds`). */
+  myProviderIds: number[];
 };
 
 export function toStoredProviders(
@@ -247,6 +250,18 @@ export async function syncWatchProvidersBatch(
   return { countries, processed: movies.length, updated, failed };
 }
 
+function parseStoredProviders(raw: string): StoredWatchProviders | null {
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const parsed = storedProvidersSchema.safeParse(json);
+  if (!parsed.success || !hasAnyProvider(parsed.data)) return null;
+  return parsed.data;
+}
+
 /** "Dónde verla" for the signed-in member's country. */
 export async function getWatchProvidersForCurrentUser(
   movieId: number
@@ -254,12 +269,8 @@ export async function getWatchProvidersForCurrentUser(
   const session = await getCurrentSession();
   if (!session?.user) return null;
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { watchCountry: true },
-  });
-  const country =
-    user?.watchCountry?.trim().toUpperCase() || DEFAULT_WATCH_COUNTRY;
+  // One user read for both the country and the member's services.
+  const { country, providerIds } = await getUserWatchPrefs(session.user.id);
 
   const row = await prisma.movieWatchProviders.findUnique({
     where: { movieId_country: { movieId, country } },
@@ -267,14 +278,60 @@ export async function getWatchProvidersForCurrentUser(
   });
   if (!row) return null;
 
-  let json: unknown;
-  try {
-    json = JSON.parse(row.providers);
-  } catch {
-    return null;
-  }
-  const parsed = storedProvidersSchema.safeParse(json);
-  if (!parsed.success || !hasAnyProvider(parsed.data)) return null;
+  const providers = parseStoredProviders(row.providers);
+  if (!providers) return null;
 
-  return { country, link: row.link, providers: parsed.data };
+  return { country, link: row.link, providers, myProviderIds: providerIds };
+}
+
+/** Compact "Dónde verla" for a card: watch-now providers, or a rent-only flag. */
+export type WatchBadge = {
+  /** `isMine`: the provider is one of the member's own services. */
+  providers: (WatchProvider & { isMine: boolean })[];
+  rentOnly: boolean;
+};
+
+/**
+ * Watch badges for many movies in one query, in the signed-in member's country.
+ * Only subscription, free and free-with-ads providers are listed, each marked
+ * `isMine` when it is one of the member's picked services. A movie with
+ * stored options but none of those kinds gets `rentOnly`. Movies with no stored
+ * row for the country are left out of the map.
+ */
+export async function getWatchBadgesForCurrentUser(
+  movieIds: number[]
+): Promise<Record<number, WatchBadge>> {
+  if (movieIds.length === 0) return {};
+
+  const session = await getCurrentSession();
+  if (!session?.user) return {};
+
+  // One user read for both the country and the member's services.
+  const { country, providerIds } = await getUserWatchPrefs(session.user.id);
+  const mine = new Set(providerIds);
+
+  const rows = await prisma.movieWatchProviders.findMany({
+    where: { country, movieId: { in: movieIds } },
+    select: { movieId: true, providers: true },
+  });
+
+  const badges: Record<number, WatchBadge> = {};
+  for (const row of rows) {
+    const stored = parseStoredProviders(row.providers);
+    if (!stored) continue;
+
+    const seen = new Set<number>();
+    const providers = [...stored.flatrate, ...stored.free, ...stored.ads].filter(
+      (provider) => {
+        if (seen.has(provider.id)) return false;
+        seen.add(provider.id);
+        return true;
+      }
+    ).map((provider) => ({ ...provider, isMine: mine.has(provider.id) }));
+    badges[row.movieId] = {
+      providers,
+      rentOnly: providers.length === 0 && stored.rent.length > 0,
+    };
+  }
+  return badges;
 }

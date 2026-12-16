@@ -26,6 +26,8 @@ import {
 } from '@/lib/validations/imdb-lta';
 import { useRouter } from 'next/navigation';
 import { posterSrc } from '@/lib/poster-src';
+import type { WatchBadge } from '@/lib/api/watch-providers';
+import { WatchLogoItems } from '@/components/movie/watch-logo-items';
 
 export type RateMovieClient = {
   id: number;
@@ -58,6 +60,8 @@ type RatingPageClientProps = {
   isRatingOpen: boolean;
   filter: ImdbLtaRatingFilter;
   onlyShort: boolean;
+  /** Where to watch, by movie id. Only sent for Quiero ver and No vistas. */
+  watchBadges?: Record<number, WatchBadge>;
 };
 
 const FILTERS: { key: ImdbLtaRatingFilter; label: string }[] = [
@@ -292,14 +296,61 @@ function MarkNotSeenButton({
   );
 }
 
+const MAX_WATCH_LOGOS = 5;
+
+function WatchBadgeRow({
+  movieId,
+  badge,
+}: {
+  movieId: number;
+  badge: WatchBadge;
+}) {
+  // The member's services are never cut by the cap; others fill up to the cap.
+  const mine = badge.providers.filter((provider) => provider.isMine);
+  const others = badge.providers.filter((provider) => !provider.isMine);
+  const shownOthers = others.slice(
+    0,
+    Math.max(MAX_WATCH_LOGOS - mine.length, 0)
+  );
+  const extra = others.length - shownOthers.length;
+
+  if (mine.length + shownOthers.length === 0) {
+    if (!badge.rentOnly) return null;
+    return (
+      <Link
+        href={`/imdb-lta/movie/${movieId}`}
+        className="inline-block text-xs text-zinc-400 underline-offset-2 hover:text-yellow-400 hover:underline"
+      >
+        Ver dónde alquilarla
+      </Link>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="text-xs text-zinc-500">Dónde verla</span>
+      <ul className="flex flex-wrap items-center gap-1">
+        <WatchLogoItems
+          mine={mine}
+          others={shownOthers}
+          extra={extra}
+          size="sm"
+        />
+      </ul>
+    </div>
+  );
+}
+
 function MovieRateCard({
   movie,
+  watchBadge,
   isRatingOpen,
   showPicker,
   allowNotSeen,
   onScored,
 }: {
   movie: RateMovieClient;
+  watchBadge?: WatchBadge;
   isRatingOpen: boolean;
   showPicker: boolean;
   allowNotSeen: boolean;
@@ -449,6 +500,10 @@ function MovieRateCard({
                   )
                 ))}
             </div>
+
+            {watchBadge && (
+              <WatchBadgeRow movieId={movie.id} badge={watchBadge} />
+            )}
           </div>
         </div>
 
@@ -483,6 +538,7 @@ export function RatingPageClient({
   isRatingOpen,
   filter,
   onlyShort,
+  watchBadges,
 }: RatingPageClientProps) {
   const { setParams } = useImdbLtaRateParams();
   const router = useRouter();
@@ -639,6 +695,11 @@ export function RatingPageClient({
               <MovieRateCard
                 key={movie.id}
                 movie={movie}
+                watchBadge={
+                  filter === 'want_to_watch' || filter === 'not_seen'
+                    ? watchBadges?.[movie.id]
+                    : undefined
+                }
                 isRatingOpen={isRatingOpen}
                 showPicker={showPicker}
                 allowNotSeen={filter === 'pending' && isRatingOpen}

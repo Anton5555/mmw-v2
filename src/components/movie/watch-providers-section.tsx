@@ -1,7 +1,7 @@
-import Image from 'next/image';
 import { ExternalLink } from 'lucide-react';
 import ReactCountryFlag from 'react-country-flag';
 import { watchCountryName } from '@/lib/watch-countries';
+import { WatchLogoItems } from '@/components/movie/watch-logo-items';
 import type {
   MovieWatchProvidersView,
   WatchProviderKind,
@@ -21,7 +21,8 @@ export function WatchProvidersSection({
 }: {
   watchProviders: MovieWatchProvidersView;
 }) {
-  const { country, link, providers } = watchProviders;
+  const { country, link, providers, myProviderIds } = watchProviders;
+  const myIds = new Set(myProviderIds);
   const groups = KIND_ORDER.filter((kind) => providers[kind].length > 0);
 
   return (
@@ -47,25 +48,16 @@ export function WatchProvidersSection({
         {groups.map((kind) => (
           <div key={kind} className="min-w-36 flex-1 space-y-2.5 bg-card p-4">
             <h4 className="text-xs text-muted-foreground">{KIND_LABELS[kind]}</h4>
-            <ul className="flex flex-wrap gap-2">
-              {providers[kind].map((provider) => (
-                <li key={provider.id}>
-                  {provider.logoPath ? (
-                    <Image
-                      src={`https://image.tmdb.org/t/p/w92${provider.logoPath}`}
-                      alt={provider.name}
-                      title={provider.name}
-                      width={40}
-                      height={40}
-                      className="size-10 rounded-md"
-                    />
-                  ) : (
-                    <span className="flex h-10 items-center rounded-md border border-border px-2.5 text-xs">
-                      {provider.name}
-                    </span>
-                  )}
-                </li>
-              ))}
+            <ul className="flex flex-wrap items-center gap-2">
+              <WatchLogoItems
+                mine={providers[kind]
+                  .filter((p) => myIds.has(p.id))
+                  .map((p) => ({ ...p, isMine: true }))}
+                others={providers[kind]
+                  .filter((p) => !myIds.has(p.id))
+                  .map((p) => ({ ...p, isMine: false }))}
+                size="md"
+              />
             </ul>
           </div>
         ))}

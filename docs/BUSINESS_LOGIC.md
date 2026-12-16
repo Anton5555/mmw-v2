@@ -94,9 +94,13 @@ A member marks any movie as seen ("La vi" in the movie detail page and sheet, an
 
 ## Dónde verla
 
-The movie detail (page and sheet) shows where the movie can be watched in the viewer's country: subscription, free, free with ads, rent. Buying is not shown or stored. Data is TMDB watch providers (by JustWatch) and the section credits JustWatch. The country is `User.watchCountry` (ISO 3166-1 alpha-2), which each member picks in the profile dialog from `WATCH_COUNTRY_CODES` (`src/lib/watch-countries.ts`). Null means `AR`. The country shows with its flag. The section is hidden when the movie has no stored options for that country.
+The movie detail (page and sheet) shows where the movie can be watched in the viewer's country: subscription, free, free with ads, rent. Buying is not shown or stored. Data is TMDB watch providers (by JustWatch) and the section credits JustWatch. The country is `User.watchCountry` (ISO 3166-1 alpha-2), which each member picks in the profile dialog from `WATCH_COUNTRY_CODES` (`src/lib/watch-countries.ts`). Null means `AR`. The country shows with its flag. The section is hidden when the movie has no stored options for that country. In each group (subscription, free, free with ads, rent) the section lists the member's own services (`User.streamingProviderIds`) first with a yellow ring ("En tus servicios: {nombre}"), then a thin divider and the other providers dimmed; the divider and dimming only appear when a group has both parts, and a member with no picked services sees the section as before.
 
 Only tracked countries are stored: every distinct `watchCountry` plus `AR`. `/api/cron/watch-providers` refreshes a batch (default 150) of the movies synced longest ago, never-synced first. A new member country appears on a movie the next time the cron reaches it.
+
+### En las tarjetas de Revisar
+
+On `/imdb-lta/rate`, the Quiero ver and No vistas cards show compact "Dónde verla" logos in the member's country: subscription, free and free with ads, deduped, in that order. The row shows at most 5 logos plus "+N". The member's own services (`User.streamingProviderIds`) are always shown, first and marked with a yellow ring ("En tus servicios: {nombre}"); the rest follow after a thin divider, dimmed. With no picked services, or none of them among the movie's providers, the row has no divider and no dimming. A movie with only rent shows "Ver dónde alquilarla", linking to its detail. A movie with no stored row for the member's country shows nothing. Por votar and Ya puntuadas have no row. Only providers actually in `streamingProviderIds` are highlighted, even though free and ads offers count as available in ¿Qué veo hoy?.
 
 ### Mis servicios and ¿Qué veo hoy?
 

@@ -11,6 +11,7 @@ import {
   imdbLtaRatingFilterSchema,
   type ImdbLtaRatingFilter,
 } from '@/lib/validations/imdb-lta';
+import { getWatchBadgesForCurrentUser } from '@/lib/api/watch-providers';
 import { ImdbLtaPhaseNav } from '../_components/imdb-lta-phase-nav';
 import { RatingPageClient } from './_components/rating-page-client';
 import { RevisarProgressCard } from './_components/revisar-progress-card';
@@ -104,6 +105,12 @@ async function ImdbLtaRatePageContent({ searchParams }: RatePageProps) {
     limit: raw.limit,
   });
 
+  // Where to watch only for the lists of movies the member hasn't seen.
+  const watchBadges =
+    filter === 'want_to_watch' || filter === 'not_seen'
+      ? await getWatchBadgesForCurrentUser(list.movies.map((movie) => movie.id))
+      : {};
+
   const isRatingOpen = phase === ImdbLtaPhase.RATING_OPEN;
   const isAdmin = session.user.role === 'admin';
 
@@ -125,6 +132,7 @@ async function ImdbLtaRatePageContent({ searchParams }: RatePageProps) {
             counts={list.counts}
             isRatingOpen={isRatingOpen}
             filter={filter}
+            watchBadges={watchBadges}
             onlyShort={onlyShort}
           />
           {isRatingOpen && <BonusNominationSection userId={session.user.id} />}
