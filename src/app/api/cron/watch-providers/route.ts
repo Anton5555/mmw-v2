@@ -1,3 +1,4 @@
+import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { validateCronAuth } from '@/lib/utils/cron-auth';
 import {
@@ -24,6 +25,8 @@ export async function GET(request: NextRequest) {
 
   try {
     const result = await syncWatchProvidersBatch(limit);
+    // Offers feed ¿Qué veo hoy? and the MAM filter; stale-while-revalidate is enough.
+    if (result.updated > 0) revalidateTag('watch-providers', 'max');
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
     console.error('Watch providers cron failed:', error);

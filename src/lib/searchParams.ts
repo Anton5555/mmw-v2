@@ -22,6 +22,7 @@ export const mamMoviesSearchParams = {
   genre: parseAsArrayOf(parseAsString).withDefault([]), // array of genre names
   director: parseAsArrayOf(parseAsString).withDefault([]), // array of director names
   country: parseAsArrayOf(parseAsString).withDefault([]), // array of country codes
+  disponible: parseAsStringLiteral(['pais', 'servicios'] as const), // streaming availability, no default
   page: parseAsInteger.withDefault(1),
   limit: parseAsInteger.withDefault(30),
   ocultarVistas: parseAsBoolean.withDefault(false), // hide the movies the member saw
@@ -63,3 +64,12 @@ const oscarArchiveSearchParams = {
 export const loadOscarArchiveSearchParams = createLoader(
   oscarArchiveSearchParams,
 );
+
+// ¿Qué veo hoy? (/que-veo): scope plus one "Ver más" page counter per section
+const queVeoSearchParams = {
+  disponible: parseAsStringLiteral(['pais', 'servicios'] as const),
+  pagina: parseAsInteger.withDefault(1), // "Del top MAM"
+  paginaListas: parseAsInteger.withDefault(1), // "De las listas"
+};
+
+export const loadQueVeoSearchParams = createLoader(queVeoSearchParams);

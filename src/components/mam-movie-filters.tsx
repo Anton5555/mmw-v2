@@ -27,6 +27,7 @@ import {
   getParticipantDisplayName,
 } from './participant-avatar';
 import { useMamMoviesParams } from '@/lib/hooks/useMamMoviesParams';
+import { AvailabilityFilter } from '@/components/mam/availability-filter';
 
 interface Participant {
   id: number;
@@ -59,6 +60,9 @@ interface MamMovieFiltersProps {
   genres: Genre[];
   directors: Director[];
   countries: Country[];
+  /** Only the MAM page filters by availability; omit on pages that don't (the control is hidden). */
+  watchCountry?: string | null;
+  hasServices?: boolean;
 }
 
 function FiltersContent({
@@ -66,6 +70,8 @@ function FiltersContent({
   genres,
   directors,
   countries,
+  watchCountry,
+  hasServices,
   params,
   setParams,
 }: {
@@ -73,6 +79,8 @@ function FiltersContent({
   genres: Genre[];
   directors: Director[];
   countries: Country[];
+  watchCountry: string | null;
+  hasServices: boolean;
   params: {
     title: string;
     imdb: string;
@@ -80,6 +88,7 @@ function FiltersContent({
     genre: string[];
     director: string[];
     country: string[];
+    disponible: 'pais' | 'servicios' | null;
     page: number;
     limit: number;
   };
@@ -91,6 +100,7 @@ function FiltersContent({
       genre: string[] | null;
       director: string[] | null;
       country: string[] | null;
+      disponible: 'pais' | 'servicios' | null;
       page: number;
       limit: number;
     }>,
@@ -142,6 +152,19 @@ function FiltersContent({
           />
         </div>
       </div>
+
+      {watchCountry && (
+        <div className="space-y-3">
+          <label className="text-sm text-zinc-400">Disponibilidad</label>
+          <AvailabilityFilter
+            value={params.disponible}
+            onChange={(disponible) => setParams({ disponible, page: 1 })}
+            country={watchCountry}
+            hasServices={hasServices}
+            className="flex-wrap"
+          />
+        </div>
+      )}
 
       {/* Section: Selectors in a Grid */}
       <div className="space-y-4">
@@ -355,6 +378,8 @@ export function MamMovieFilters({
   genres,
   directors,
   countries,
+  watchCountry = null,
+  hasServices = false,
 }: MamMovieFiltersProps) {
   const { params, setParams } = useMamMoviesParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -366,7 +391,8 @@ export function MamMovieFilters({
     params.participants.length +
     params.genre.length +
     params.director.length +
-    params.country.length;
+    params.country.length +
+    (params.disponible ? 1 : 0);
 
   const filtersContent = (
     <FiltersContent
@@ -374,6 +400,8 @@ export function MamMovieFilters({
       genres={genres}
       directors={directors}
       countries={countries}
+      watchCountry={watchCountry}
+      hasServices={hasServices}
       params={params}
       setParams={setParams}
     />
@@ -493,6 +521,14 @@ export function MamMovieFilters({
             />
           </div>
 
+          <AvailabilityFilter
+            value={params.disponible}
+            onChange={(disponible) => setParams({ disponible, page: 1 })}
+            country={watchCountry}
+            hasServices={hasServices}
+            className="shrink-0"
+          />
+
           {/* Clear All Button (Only shows if activeFilters > 0) */}
           {activeFiltersCount > 0 && (
             <Button
@@ -505,6 +541,7 @@ export function MamMovieFilters({
                   genre: [],
                   director: [],
                   country: [],
+                  disponible: null,
                   page: 1,
                 })
               }

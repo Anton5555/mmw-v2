@@ -8,6 +8,7 @@ import {
   HomeNextEventsSkeleton,
 } from './_components/home-sections';
 import Link from 'next/link';
+import { QueVeoHome } from './_components/que-veo-home';
 import { Calendar } from 'lucide-react';
 import { staggerDelay } from '@/lib/utils';
 
@@ -68,6 +69,10 @@ export default function Home({
           </div>
         </div>
       </section>
+
+      <Suspense fallback={null}>
+        <QueVeoHome />
+      </Suspense>
     </div>
   );
 }

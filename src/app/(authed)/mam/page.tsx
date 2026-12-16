@@ -18,6 +18,7 @@ import {
 import { ParticipantNav } from '@/components/mam/participant-nav';
 import { Award, Film } from 'lucide-react';
 import { getCurrentSession } from '@/lib/get-session';
+import { getUserWatchPrefs } from '@/lib/api/watch-availability';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { getSeenProgress } from '@/lib/api/movie-seen';
 import { MamSeenProgress } from '@/components/movie/seen-progress';
@@ -50,6 +51,7 @@ async function MamPageContent({ searchParams }: MamPageProps) {
     countriesList,
     userParticipant,
     seenProgress,
+    watchPrefs,
   ] = await Promise.all([
     getMamParticipants(),
     getAllGenres(),
@@ -57,6 +59,7 @@ async function MamPageContent({ searchParams }: MamPageProps) {
     getMamCountriesWithMovieCounts(),
     session?.user?.id ? getUserMamParticipant(session.user.id) : null,
     session?.user?.id ? getSeenProgress(session.user.id) : null,
+    session?.user?.id ? getUserWatchPrefs(session.user.id) : null,
   ]);
 
   const hasUserPicks = userParticipant && userParticipant._count.picks > 0;
@@ -69,6 +72,7 @@ async function MamPageContent({ searchParams }: MamPageProps) {
     genre: params.genre,
     director: params.director,
     country: params.country,
+    disponible: params.disponible,
     page: params.page,
     limit: params.limit,
     ocultarVistas: params.ocultarVistas,
@@ -116,6 +120,8 @@ async function MamPageContent({ searchParams }: MamPageProps) {
           genres={genresList}
           directors={directorsList}
           countries={countriesList}
+          watchCountry={watchPrefs?.country ?? null}
+          hasServices={(watchPrefs?.providerIds.length ?? 0) > 0}
         />
 
         <div className="mb-4">
@@ -125,7 +131,7 @@ async function MamPageContent({ searchParams }: MamPageProps) {
         {/* Movie Grid with client-side loading state and Suspense */}
         <MamMovieGridWrapper initialParams={params}>
           <Suspense key={suspenseKey} fallback={<MamSkeletonGrid />}>
-            <MamMovieGrid searchParams={params} />
+            <MamMovieGrid searchParams={params} watchPrefs={watchPrefs} />
           </Suspense>
         </MamMovieGridWrapper>
       </div>

@@ -5,6 +5,7 @@ import {
   type MamMovieWithPicks,
 } from '@/lib/validations/mam';
 import { Prisma } from '@generated/prisma/client';
+import { availabilityWhere } from '@/lib/api/watch-availability';
 
 /**
  * Get all countries that have at least one MAM movie (`mamTotalPicks > 0`),
@@ -88,6 +89,7 @@ export async function getMamMovies(query: MamMovieQuery) {
     page,
     limit,
     excludeMovieIds,
+    watch,
   } = validatedQuery;
 
   const skip = (page - 1) * limit;
@@ -137,6 +139,7 @@ export async function getMamMovies(query: MamMovieQuery) {
     mamTotalPicks: { gt: 0 }, // Only movies with picks
     ...(excludeMovieIds &&
       excludeMovieIds.length > 0 && { id: { notIn: excludeMovieIds } }),
+    ...(watch && availabilityWhere(watch)),
     ...(participantSlugs.length > 0 && {
       mamPicks: {
         some: {

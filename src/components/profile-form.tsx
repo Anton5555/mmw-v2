@@ -49,6 +49,7 @@ import { updateUserAction } from '@/lib/actions/users/update-user';
 import { User } from 'better-auth';
 import { useWatch } from 'react-hook-form';
 import { cn } from '@/lib/utils';
+import { StreamingProvidersField } from '@/components/profile/streaming-providers-field';
 
 interface ProfileFormProps {
   open: boolean;
@@ -68,6 +69,9 @@ export default function ProfileForm({
   const savedCountry = (user as User & { watchCountry?: string | null })
     ?.watchCountry;
 
+  // Saved services are read from the database on open; saving waits for them.
+  const [providersReady, setProvidersReady] = useState(false);
+
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
     defaultValues: {
@@ -77,8 +81,11 @@ export default function ProfileForm({
       watchCountry: isWatchCountry(savedCountry)
         ? savedCountry
         : DEFAULT_WATCH_COUNTRY,
+      streamingProviderIds: [],
     },
   });
+
+  const watchedCountry = useWatch({ control: form.control, name: 'watchCountry' });
 
   // Watch name for live preview
   const watchedName = useWatch({
@@ -110,14 +117,13 @@ export default function ProfileForm({
   };
 
   const onSubmit = async (data: ProfileFormValues) => {
-    try {
-      await updateUserAction(data);
-      toast.success('Perfil actualizado correctamente');
-      onOpenChange(false);
-    } catch (error) {
-      console.error('Profile update error:', error);
-      toast.error('Error al actualizar el perfil');
+    const result = await updateUserAction(data);
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
     }
+    toast.success('Perfil actualizado.');
+    onOpenChange(false);
   };
 
   return (
@@ -273,6 +279,23 @@ export default function ProfileForm({
                   )}
                 />
 
+                <FormField
+                  control={form.control}
+                  name="streamingProviderIds"
+                  render={({ field }) => (
+                    <FormItem>
+                      <StreamingProvidersField
+                        country={watchedCountry}
+                        usingDefaultCountry={!isWatchCountry(savedCountry)}
+                        value={field.value}
+                        onChange={field.onChange}
+                        onReadyChange={setProvidersReady}
+                      />
+                      <FormMessage className="text-xs" />
+                    </FormItem>
+                  )}
+                />
+
                 <div className="space-y-1.5">
                   <FormLabel className="text-xs font-black uppercase tracking-widest text-zinc-500 opacity-50">
                     Email Personal
@@ -300,7 +323,7 @@ export default function ProfileForm({
                   <Button
                     type="submit"
                     className="flex-2 bg-white text-black hover:bg-zinc-200 font-bold px-8 shadow-[0_0_20px_rgba(255,255,255,0.1)]"
-                    disabled={form.formState.isSubmitting}
+                    disabled={form.formState.isSubmitting || !providersReady}
                   >
                     {form.formState.isSubmitting ? (
                       <Loader2 className="h-4 w-4 animate-spin" />

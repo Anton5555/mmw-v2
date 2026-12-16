@@ -11,6 +11,8 @@ export const profileFormSchema = UserSchema.pick({
   watchCountry: z.enum(WATCH_COUNTRY_CODES, {
     error: 'Elegí un país de la lista',
   }),
+  /** TMDB watch provider ids. The server keeps only those offered in the saved country. */
+  streamingProviderIds: z.array(z.number().int().positive()).max(40),
 });
 
 export type ProfileFormValues = z.infer<typeof profileFormSchema>;

@@ -98,6 +98,14 @@ The movie detail (page and sheet) shows where the movie can be watched in the vi
 
 Only tracked countries are stored: every distinct `watchCountry` plus `AR`. `/api/cron/watch-providers` refreshes a batch (default 150) of the movies synced longest ago, never-synced first. A new member country appears on a movie the next time the cron reaches it.
 
+### Mis servicios and ¿Qué veo hoy?
+
+Each member can pick the streaming services they have (`User.streamingProviderIds`, TMDB provider ids, saved from the profile dialog). The pickable list is TMDB's list for the member's country, with providers that carry club movies first. Ids the saved country does not offer are dropped on save (kept if TMDB was down at save time and the member already had them). A member with no country is treated as `AR`, and the picker says so.
+
+What counts as available (stored offers, in the member's country): subscription (`FLATRATE`), free and free with ads. Rent never counts and buying is not stored. With services picked, a movie qualifies when one of those services has a subscription offer, or when it is free / free with ads on any provider. With none picked, any subscription, free or ads offer in the country counts.
+
+`/que-veo` ("¿Qué veo hoy?") lists, for the signed-in member, MAM movies (`mamTotalPicks > 0`, by rank) and movies of `PUBLISHED` lists (newest list first; movies already in the MAM section are not repeated). "Elegí por mí" picks one loaded movie at random. The MAM grid has the same idea as the `disponible` filter (Disponible en {país} / En mis servicios). Availability is only as fresh as the watch-providers cron.
+
 ## Home spotlight
 
 `getDailyContentType` rotates by `seed % 3` of the Argentina calendar date (`America/Argentina/Buenos_Aires`): movie, list, participant. Movie days pick among `mamRank <= 100`. The curator line prefers a non-special-mention MAM pick that has a review. The row is stored (as UTC midnight of that date) and is create-only: it is never overwritten, so the same date does not reshuffle. The daily cron ensures a row exists for Argentina today and tomorrow, so a late or skipped run is harmless. If today's row is still missing, home shows the most recent earlier row; the empty card appears only when the table has no rows.

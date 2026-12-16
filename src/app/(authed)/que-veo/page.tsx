@@ -1,0 +1,163 @@
+import { Suspense } from 'react';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { Tv } from 'lucide-react';
+import { getCurrentSession } from '@/lib/get-session';
+import { loadQueVeoSearchParams } from '@/lib/searchParams';
+import { getQueVeoMovies, getUserWatchPrefs } from '@/lib/api/watch-availability';
+import { watchCountryName } from '@/lib/watch-countries';
+import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import { QueVeoCard } from './_components/que-veo-card';
+import { RandomPickButton } from './_components/random-pick-button';
+import { ShowMoreButton } from './_components/show-more-button';
+import { OpenProfileButton } from './_components/open-profile-button';
+
+interface QueVeoPageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+export default function QueVeoPage({ searchParams }: QueVeoPageProps) {
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <QueVeoContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+function Section({
+  title,
+  total,
+  children,
+}: {
+  title: string;
+  total: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center gap-4">
+        <h2 className="text-sm font-medium text-zinc-400">
+          {title} <span className="tabular-nums">({total})</span>
+        </h2>
+        <div className="h-px flex-1 bg-white/10" />
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** "Ver más" pages are cumulative, so cap how far a hand-edited URL can reach. */
+const MAX_PAGE = 20;
+const clampPage = (page: number) => Math.min(Math.max(page, 1), MAX_PAGE);
+
+const GRID =
+  'grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 gap-y-5';
+
+async function QueVeoContent({ searchParams }: QueVeoPageProps) {
+  const session = await getCurrentSession();
+  if (!session?.user) redirect('/');
+
+  const [params, prefs] = await Promise.all([
+    loadQueVeoSearchParams(searchParams),
+    getUserWatchPrefs(session.user.id),
+  ]);
+
+  const hasServices = prefs.providerIds.length > 0;
+  // No `disponible` means "my services" (which is the whole country when none are picked).
+  const scope = params.disponible ?? 'servicios';
+  const byServices = scope === 'servicios' && hasServices;
+  const countryName = watchCountryName(prefs.country);
+
+  const { mam, lists } = await getQueVeoMovies({
+    country: prefs.country,
+    providerIds: prefs.providerIds,
+    scope,
+    mamPage: clampPage(params.pagina),
+    listsPage: clampPage(params.paginaListas),
+  });
+
+  const allIds = [...mam.movies, ...lists.movies].map((movie) => movie.id);
+
+  return (
+    <div className="min-h-svh">
+      <div className="container mx-auto px-4 pb-8 pt-6">
+        <header className="mb-8 flex flex-col gap-4 pt-4 md:pt-8 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-2">
+            <h1 className="text-balance text-3xl sm:text-4xl md:text-5xl">¿Qué veo hoy?</h1>
+            <p className="max-w-xl text-pretty text-muted-foreground">
+              Películas del top MAM y de las listas que podés ver en {countryName}
+              {byServices ? ', en tus servicios' : ''}.
+            </p>
+          </div>
+          <RandomPickButton movieIds={allIds} />
+        </header>
+
+        {!hasServices && (
+          <div className="mb-8 flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card p-4">
+            <Tv className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <p className="flex-1 text-sm text-muted-foreground">
+              Elegí tus servicios en tu perfil para ver solo lo que tenés.
+            </p>
+            <OpenProfileButton user={session.user} />
+          </div>
+        )}
+
+        {hasServices && scope === 'pais' && (
+          <p className="mb-8 text-sm text-muted-foreground">
+            Mostrando todos los servicios.{' '}
+            <Link href="/que-veo" className="text-yellow-500 hover:text-yellow-400">
+              Ver solo mis servicios
+            </Link>
+          </p>
+        )}
+
+        {mam.total === 0 && lists.total === 0 ? (
+          <div className="py-12 text-center">
+            <p className="text-muted-foreground">
+              No encontramos nada disponible en {countryName}
+              {byServices ? ' con tus servicios' : ''}.
+              {byServices && ' Probá con todos los servicios.'}
+            </p>
+            {byServices && (
+              <Link
+                href="/que-veo?disponible=pais"
+                className="mt-3 inline-block text-sm text-yellow-500 hover:text-yellow-400"
+              >
+                Ver todos los servicios
+              </Link>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-12">
+            {mam.total > 0 && (
+              <Section title="Del top MAM" total={mam.total}>
+                <div className={GRID}>
+                  {mam.movies.map((movie) => (
+                    <QueVeoCard key={movie.id} movie={movie} />
+                  ))}
+                </div>
+                {mam.movies.length < mam.total && clampPage(params.pagina) < MAX_PAGE && (
+                  <ShowMoreButton param="pagina" page={clampPage(params.pagina)} />
+                )}
+              </Section>
+            )}
+            {lists.total > 0 && (
+              <Section title="De las listas" total={lists.total}>
+                <div className={GRID}>
+                  {lists.movies.map((movie) => (
+                    <QueVeoCard key={movie.id} movie={movie} />
+                  ))}
+                </div>
+                {lists.movies.length < lists.total && clampPage(params.paginaListas) < MAX_PAGE && (
+                  <ShowMoreButton param="paginaListas" page={clampPage(params.paginaListas)} />
+                )}
+              </Section>
+            )}
+          </div>
+        )}
+
+        <p className="mt-12 text-xs text-zinc-600">Datos de disponibilidad: JustWatch.</p>
+      </div>
+    </div>
+  );
+}

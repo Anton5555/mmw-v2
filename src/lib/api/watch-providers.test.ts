@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
     upsert: vi.fn(),
     findUnique: vi.fn(),
   },
+  watchProvider: { upsert: vi.fn() },
+  movieWatchOffer: { deleteMany: vi.fn(), createMany: vi.fn() },
   $transaction: vi.fn(),
 }));
 
@@ -18,6 +20,8 @@ vi.mock('@/lib/db', () => ({
     user: mocks.user,
     movie: mocks.movie,
     movieWatchProviders: mocks.movieWatchProviders,
+    watchProvider: mocks.watchProvider,
+    movieWatchOffer: mocks.movieWatchOffer,
     $transaction: mocks.$transaction,
   },
 }));
@@ -42,6 +46,9 @@ beforeEach(() => {
   mocks.$transaction.mockResolvedValue([]);
   mocks.movieWatchProviders.deleteMany.mockImplementation((args) => ({ op: 'deleteMany', args }));
   mocks.movieWatchProviders.upsert.mockImplementation((args) => ({ op: 'upsert', args }));
+  mocks.watchProvider.upsert.mockResolvedValue({});
+  mocks.movieWatchOffer.deleteMany.mockImplementation((args) => ({ op: 'offersDelete', args }));
+  mocks.movieWatchOffer.createMany.mockImplementation((args) => ({ op: 'offersCreate', args }));
   mocks.movie.update.mockImplementation((args) => ({ op: 'movieUpdate', args }));
 });
 
@@ -100,13 +107,93 @@ describe('syncWatchProvidersBatch', () => {
 
     expect(result).toEqual({ countries: ['AR', 'ES'], processed: 1, updated: 1, failed: 0 });
     const ops = mocks.$transaction.mock.calls[0][0];
-    expect(ops.map((op: { op: string }) => op.op)).toEqual(['deleteMany', 'upsert', 'movieUpdate']);
-    expect(ops[0].args.where).toEqual({ movieId: 1, country: { notIn: ['AR'] } });
-    expect(ops[1].args.create).toMatchObject({ movieId: 1, country: 'AR', link: 'https://tmdb/ar' });
-    expect(JSON.parse(ops[1].args.create.providers).flatrate).toEqual([
+    expect(ops.map((op: { op: string }) => op.op)).toEqual([
+      'offersDelete',
+      'offersCreate',
+      'deleteMany',
+      'upsert',
+      'movieUpdate',
+    ]);
+    expect(ops[2].args.where).toEqual({ movieId: 1, country: { notIn: ['AR'] } });
+    expect(ops[3].args.create).toMatchObject({ movieId: 1, country: 'AR', link: 'https://tmdb/ar' });
+    expect(JSON.parse(ops[3].args.create.providers).flatrate).toEqual([
       { id: 8, name: 'Netflix', logoPath: '/n.jpg' },
     ]);
-    expect(ops[2].args).toMatchObject({ where: { id: 1 }, data: { watchProvidersSyncedAt: expect.any(Date) } });
+    expect(ops[4].args).toMatchObject({ where: { id: 1 }, data: { watchProvidersSyncedAt: expect.any(Date) } });
+  });
+
+  it('writes offers and the catalogue matching the JSON, ignoring buy', async () => {
+    mocks.movie.findMany.mockResolvedValue([{ id: 1, tmdbId: 949 }]);
+    mocks.getMovieWatchProviders.mockResolvedValue({
+      AR: { flatrate: [netflix, mubi], ads: [netflix], rent: [apple], buy: [mubi] },
+    });
+
+    await syncWatchProvidersBatch();
+
+    const ops = mocks.$transaction.mock.calls[0][0];
+    // Catalogue rows are upserted once, in id order, outside the movie transaction.
+    expect(ops.some((op: { op: string }) => op.op === 'providerUpsert')).toBe(false);
+    const catalogue = mocks.watchProvider.upsert.mock.calls.map(
+      (call: { create: unknown }[]) => call[0].create
+    );
+    expect(catalogue).toEqual([
+      { id: 2, name: 'Apple TV', logoPath: null },
+      { id: 8, name: 'Netflix', logoPath: '/n.jpg' },
+      { id: 11, name: 'MUBI', logoPath: '/m.jpg' },
+    ]);
+    const create = ops.find((op: { op: string }) => op.op === 'offersCreate');
+    expect(create.args.data).toEqual([
+      { movieId: 1, country: 'AR', providerId: 11, kind: 'FLATRATE' },
+      { movieId: 1, country: 'AR', providerId: 8, kind: 'FLATRATE' },
+      { movieId: 1, country: 'AR', providerId: 8, kind: 'ADS' },
+      { movieId: 1, country: 'AR', providerId: 2, kind: 'RENT' },
+    ]);
+  });
+
+  it('a movie that lost every option deletes its offers', async () => {
+    mocks.movie.findMany.mockResolvedValue([{ id: 1, tmdbId: 949 }]);
+    mocks.getMovieWatchProviders.mockResolvedValue({});
+
+    await syncWatchProvidersBatch();
+
+    const ops = mocks.$transaction.mock.calls[0][0];
+    expect(ops.find((op: { op: string }) => op.op === 'offersDelete').args).toEqual({
+      where: { movieId: 1 },
+    });
+    expect(ops.find((op: { op: string }) => op.op === 'offersCreate').args.data).toEqual([]);
+  });
+
+  it('a failed TMDB call writes nothing, offers included', async () => {
+    mocks.movie.findMany.mockResolvedValue([{ id: 1, tmdbId: 10 }]);
+    mocks.getMovieWatchProviders.mockResolvedValue(null);
+
+    await syncWatchProvidersBatch();
+
+    expect(mocks.$transaction).not.toHaveBeenCalled();
+    expect(mocks.movieWatchOffer.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('upserts the shared catalogue once per chunk, sorted by id, before any movie transaction', async () => {
+    mocks.movie.findMany.mockResolvedValue([
+      { id: 1, tmdbId: 10 },
+      { id: 2, tmdbId: 20 },
+    ]);
+    mocks.getMovieWatchProviders.mockImplementation(async (id: number) => ({
+      AR: id === 10 ? { flatrate: [netflix, apple] } : { flatrate: [apple, mubi] },
+    }));
+    const order: string[] = [];
+    mocks.watchProvider.upsert.mockImplementation(async (args) => {
+      order.push(`provider:${args.where.id}`);
+      return {};
+    });
+    mocks.$transaction.mockImplementation(async () => {
+      order.push('tx');
+      return [];
+    });
+
+    await syncWatchProvidersBatch();
+
+    expect(order).toEqual(['provider:2', 'provider:8', 'provider:11', 'tx', 'tx']);
   });
 
   it('leaves a movie unstamped when TMDB fails, so the next call retries it', async () => {

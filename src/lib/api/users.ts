@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { auth } from '../auth';
 import { deleteFile, uploadFile } from '../utils/s3';
 import { env } from '@/env';
+import { getStreamingProviderOptions } from '@/lib/api/watch-availability';
 
 export const updateUser = async (data: ProfileFormValues) => {
   const session = await auth.api.getSession({
@@ -12,9 +13,14 @@ export const updateUser = async (data: ProfileFormValues) => {
 
   if (!session) throw new Error('No session found');
 
-  // Validate before any upload so a bad country never leaves an orphan image.
+  // Validate before any upload so bad input never leaves an orphan image.
+  const name = profileFormSchema.shape.name.parse(data.name);
   const watchCountry = profileFormSchema.shape.watchCountry.parse(
     data.watchCountry
+  );
+
+  const requestedProviderIds = profileFormSchema.shape.streamingProviderIds.parse(
+    data.streamingProviderIds ?? []
   );
 
   const userId = session.user.id;
@@ -24,6 +30,15 @@ export const updateUser = async (data: ProfileFormValues) => {
   });
 
   if (!currentUser) throw new Error('User not found');
+
+  // Keep only services offered in the saved country. If TMDB's list could not be
+  // loaded, an id the member already had is kept rather than wiped by an outage.
+  const { options, tmdbAvailable } = await getStreamingProviderOptions(watchCountry);
+  const offered = new Set(options.map((option) => option.id));
+  const alreadySaved = new Set(currentUser.streamingProviderIds);
+  const streamingProviderIds = [...new Set(requestedProviderIds)].filter(
+    (id) => offered.has(id) || (!tmdbAvailable && alreadySaved.has(id))
+  );
 
   let imageUrl = currentUser.image;
 
@@ -56,9 +71,10 @@ export const updateUser = async (data: ProfileFormValues) => {
   const result = await prisma.user.update({
     where: { id: userId },
     data: {
-      name: data.name,
+      name,
       image: imageUrl,
       watchCountry,
+      streamingProviderIds,
     },
   });
 

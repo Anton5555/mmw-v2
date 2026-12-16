@@ -71,6 +71,7 @@ model Movie {
   seenBy               MovieSeen[]
   imdbLtaTriviaGames   ImdbLtaTriviaGame[]
   watchProviders       MovieWatchProviders[]
+  watchOffers          MovieWatchOffer[]
   /// Last time the watch-providers cron refreshed this movie (null = never).
   watchProvidersSyncedAt DateTime?
 
@@ -102,6 +103,35 @@ model MovieWatchProviders {
   movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
 
   @@unique([movieId, country])
+}
+
+enum WatchOfferKind {
+  FLATRATE
+  FREE
+  ADS
+  RENT
+}
+
+/// One provider offer for a movie in a country. Derived from MovieWatchProviders.providers by the sync.
+model MovieWatchOffer {
+  id         Int            @id @default(autoincrement())
+  movieId    Int
+  country    String
+  providerId Int
+  kind       WatchOfferKind
+  movie      Movie          @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  provider   WatchProvider  @relation(fields: [providerId], references: [id])
+
+  @@unique([movieId, country, providerId, kind])
+  @@index([country, kind, providerId])
+}
+
+/// TMDB watch provider (global id). Name and logo as last seen by the sync.
+model WatchProvider {
+  id       Int               @id
+  name     String
+  logoPath String?
+  offers   MovieWatchOffer[]
 }
 
 model MovieList {
@@ -167,6 +197,8 @@ model User {
   imdbLtaTriviaHosted     ImdbLtaTriviaGame[] @relation("ImdbLtaTriviaHost")
   /// ISO 3166-1 alpha-2 for "Dónde verla". Set by an admin; null falls back to AR.
   watchCountry            String?
+  /// TMDB watch provider ids (global) the member subscribes to. Used by "¿Qué veo hoy?" and the MAM filter.
+  streamingProviderIds    Int[]       @default([])
   listsOwned              List[]      @relation("ListOwner")
   movieListsAdded         MovieList[] @relation("MovieListAddedBy")
   moviesSeen              MovieSeen[]

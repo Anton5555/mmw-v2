@@ -34,6 +34,8 @@ function getContext(pathname: string): {
   if (list) return { kind: 'list', listId: list[1] };
   if (pathname.startsWith('/year-tops')) return { kind: 'year-top' };
   if (pathname.startsWith('/imdb-lta')) return { kind: 'imdb-lta' };
+  // ¿Qué veo hoy? mixes MAM and list-only movies; the year-top kind loads any movie.
+  if (pathname.startsWith('/que-veo')) return { kind: 'year-top' };
   return { kind: 'mam' };
 }
 
