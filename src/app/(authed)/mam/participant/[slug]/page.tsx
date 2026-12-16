@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getCurrentSession } from '@/lib/get-session';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
+import { memberHref } from '@/lib/users/member-href';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface ParticipantPageProps {
@@ -98,6 +99,14 @@ export default async function ParticipantPage({
               <p className="text-muted-foreground">
                 Lista personal de Míralas Antes de Morir
               </p>
+              {participant.userId && (
+                <Link
+                  href={memberHref({ slug: null, id: participant.userId })}
+                  className="mt-1 inline-block text-sm text-primary hover:underline"
+                >
+                  Ver perfil
+                </Link>
+              )}
             </div>
           </div>
         </div>

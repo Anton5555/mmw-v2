@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { memberHref } from '@/lib/users/member-href';
 import { toast } from 'sonner';
 import { CheckCircle2, Lock, Megaphone, Plus, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -90,9 +92,24 @@ export function ListCollabPanel({ list, viewer, movieIds, announced }: ListColla
             <Lock className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
           )}
           <p className="text-sm text-foreground">
-            {isOpen
-              ? 'Lista abierta: sumá las películas que creas que van.'
-              : `Lista cerrada. ${list.ownerName ?? 'El dueño'} la está revisando.`}
+            {isOpen ? (
+              'Lista abierta: sumá las películas que creas que van.'
+            ) : (
+              <>
+                Lista cerrada.{' '}
+                {list.ownerId ? (
+                  <Link
+                    href={memberHref({ slug: null, id: list.ownerId })}
+                    className="hover:underline"
+                  >
+                    {list.ownerName ?? 'El dueño'}
+                  </Link>
+                ) : (
+                  'El dueño'
+                )}{' '}
+                la está revisando.
+              </>
+            )}
           </p>
         </div>
 

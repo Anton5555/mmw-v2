@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { memberHref } from '@/lib/users/member-href';
 import { Button } from '@/components/ui/button';
 import { ParticipantAvatar, getParticipantDisplayName } from '@/components/participant-avatar';
 import { useYearTopParams } from '@/lib/hooks/useYearTopParams';
@@ -69,6 +71,14 @@ export function YearTopParticipantHeader({
           <p className="text-muted-foreground text-sm">
             Lista personal de {year}
           </p>
+          {selectedParticipant.userId && (
+            <Link
+              href={memberHref({ slug: null, id: selectedParticipant.userId })}
+              className="mt-1 inline-block text-sm text-primary hover:underline"
+            >
+              Ver perfil
+            </Link>
+          )}
         </div>
       </div>
     </div>

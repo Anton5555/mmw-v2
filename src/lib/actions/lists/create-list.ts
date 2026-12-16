@@ -5,7 +5,7 @@ import {
   createListFormSchema,
   type CreateListFormValues,
 } from '@/lib/validations/lists';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { headers } from 'next/headers';
 import { createList, createOpenList } from '@/lib/api/lists';
 import { notifyListOpened } from '@/lib/api/list-notifications';
@@ -32,11 +32,13 @@ export async function createListAction(
     if (data.mode !== 'open') {
       await createList({ data, createdById: session.user.id });
       revalidatePath('/lists');
+      updateTag('lists');
       return { ok: true };
     }
 
     const list = await createOpenList({ data, createdById: session.user.id });
     revalidatePath('/lists');
+    updateTag('lists');
 
     // Awaited so the admin knows if the announcement failed. The list exists
     // either way; "Reenviar anuncio" on the list page retries it.

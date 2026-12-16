@@ -64,6 +64,12 @@ export function BreadcrumbsNav() {
       if (originalIndex > 0 && paths[originalIndex - 1] === 'participant') {
         return false;
       }
+      // Same for member profiles: /miembro has no page, and the slug is
+      // replaced by the member's name (currentPageLabel)
+      if (path === 'miembro') return false;
+      if (originalIndex > 0 && paths[originalIndex - 1] === 'miembro') {
+        return false;
+      }
       // Skip numeric segments (IDs) - they'll be replaced by currentPageLabel or intermediate breadcrumbs
       if (/^\d+$/.test(path)) {
         return false;

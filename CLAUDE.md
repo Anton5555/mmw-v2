@@ -21,6 +21,7 @@ Read [docs/INDEX.md](docs/INDEX.md) before changing a feature. Product rules liv
 ## Easy to get wrong
 
 - Admin checks in pages and IMDB LTA / Oscars / list actions use the string `admin` (Better Auth). The profile form compares against `ADMIN`. The Prisma `UserRole` enum is not the column type; `User.role` is a string.
+- The member profile (`/miembro/[slug]`) shows IMDB LTA only as trivia wins and, at `RATING_CLOSED`, nominations: no scores, counts or rankings, ever. `User.slug` is set once in `user.create.after` (never fails sign-up).
 - Server actions return `{ ok, error }` for expected failures. Production replaces a thrown message with React #441, so the user never sees it.
 - Sign-up is VIP-gated on the server (`src/lib/vip.ts`), not only in the form. Google cannot create a user on sign-in (`disableImplicitSignUp`).
 - IMDB LTA scores are hidden from members until `RATING_CLOSED`. Admins can see them on `/imdb-lta/admin` during the season.

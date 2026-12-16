@@ -5,6 +5,7 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { sendForgotPasswordEmail, sendVerificationEmail } from './utils/emails';
 import { admin } from 'better-auth/plugins';
 import { assertVipAllowed, VIP_COOKIE } from '@/lib/vip';
+import { assignUserSlugSafely } from '@/lib/users/slug';
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
@@ -60,8 +61,10 @@ export const auth = betterAuth({
           assertVipAllowed(ctx);
           return { data: user };
         },
-        after: async (_user, ctx) => {
+        after: async (user, ctx) => {
           ctx?.setCookie(VIP_COOKIE, '', { maxAge: 0, path: '/' });
+          // Never fails sign-up: errors are only logged
+          await assignUserSlugSafely(user);
         },
       },
     },

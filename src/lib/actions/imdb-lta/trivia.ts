@@ -2,7 +2,7 @@
 
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
 import {
   abandonTriviaGame,
@@ -157,9 +157,15 @@ export async function solveTriviaGameAction(input: unknown) {
   return runTriviaAction('solve', async () => {
     const actor = await requireTriviaActor();
     const { winnerUserId } = winnerSchema.parse(input);
-    const game = await solveTriviaGame(winnerUserId, actor);
-    revalidateTrivia();
-    return { gameId: game.id, status: game.status };
+    try {
+      const game = await solveTriviaGame(winnerUserId, actor);
+      revalidateTrivia();
+      return { gameId: game.id, status: game.status };
+    } finally {
+      // Also on failure: a failed Telegram send reverts the game to ACTIVE,
+      // and a profile cached in between would show the answer for hours.
+      updateTag(`member:${winnerUserId}`);
+    }
   });
 }
 
