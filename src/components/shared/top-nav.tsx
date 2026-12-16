@@ -99,8 +99,8 @@ export function TopNav({ user }: { user: User }) {
             className="hidden h-9 items-center gap-2 rounded-md border border-border px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary lg:flex"
           >
             <Search className="size-4" />
-            <span>Buscar…</span>
-            <kbd className="ml-2 rounded-sm border border-border bg-muted px-1.5 py-0.5 font-sans text-xs text-muted-foreground">
+            <span className="whitespace-nowrap">Buscar…</span>
+            <kbd className="ml-2 shrink-0 whitespace-nowrap rounded-sm border border-border bg-muted px-1.5 py-0.5 font-sans text-xs text-muted-foreground">
               {mac ? '⌘K' : 'Ctrl K'}
             </kbd>
           </button>
