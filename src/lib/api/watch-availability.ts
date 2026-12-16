@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from 'next/cache';
+import { ImdbLtaBatchStatus } from '@generated/prisma/client';
 import type { Prisma, WatchOfferKind } from '@generated/prisma/client';
 import { prisma } from '@/lib/db';
 import { getRegionWatchProviders, type TMDBRegionProvider } from '@/lib/tmdb';
@@ -28,13 +29,9 @@ function offerWhere({
   scope,
 }: AvailabilityArgs): Prisma.MovieWatchOfferWhereInput {
   if (scope === 'servicios' && providerIds.length > 0) {
-    return {
-      country,
-      OR: [
-        { kind: 'FLATRATE', providerId: { in: providerIds } },
-        { kind: { in: ['FREE', 'ADS'] } },
-      ],
-    };
+    // Strict: with services picked, only the member's own providers count,
+    // whatever the offer kind.
+    return { country, providerId: { in: providerIds }, kind: { in: AVAILABLE_KINDS } };
   }
   return { country, kind: { in: AVAILABLE_KINDS } };
 }
@@ -198,7 +195,8 @@ async function getMamSection(
   country: string,
   providerIds: number[],
   scope: WatchScope,
-  page: number
+  page: number,
+  excludeIds: number[]
 ): Promise<QueVeoSection> {
   'use cache';
   cacheTag('watch-providers', 'mam');
@@ -207,6 +205,7 @@ async function getMamSection(
   const args = { country, providerIds, scope };
   const where: Prisma.MovieWhereInput = {
     mamTotalPicks: { gt: 0 },
+    ...(excludeIds.length > 0 ? { id: { notIn: excludeIds } } : {}),
     ...availabilityWhere(args),
   };
   const [rows, total] = await Promise.all([
@@ -225,7 +224,8 @@ async function getListsSection(
   country: string,
   providerIds: number[],
   scope: WatchScope,
-  page: number
+  page: number,
+  excludeIds: number[]
 ): Promise<QueVeoSection> {
   'use cache';
   // Lists are not tag-cached anywhere, so a short lifetime keeps new lists visible.
@@ -237,7 +237,11 @@ async function getListsSection(
   const rows = await prisma.movieList.findMany({
     where: {
       list: { status: 'PUBLISHED' },
-      movie: { mamTotalPicks: 0, ...availabilityWhere(args) },
+      movie: {
+        mamTotalPicks: 0,
+        ...(excludeIds.length > 0 ? { id: { notIn: excludeIds } } : {}),
+        ...availabilityWhere(args),
+      },
     },
     select: { movieId: true },
     orderBy: [{ list: { createdAt: 'desc' } }, { id: 'asc' }],
@@ -261,8 +265,61 @@ async function getListsSection(
 }
 
 /**
+ * Movies of the IMDB LTA lotes that are already closed ("released", as in
+ * `loadMovieBatchStates`): in at least one CLOSED batch and not in the OPEN one.
+ * Newest closed batch first, then position. Movies the MAM or lists sections
+ * already show are left out. Returns movies only: no scores, counts or ranks.
+ */
+async function getLtaSection(
+  country: string,
+  providerIds: number[],
+  scope: WatchScope,
+  page: number,
+  excludeIds: number[]
+): Promise<QueVeoSection> {
+  'use cache';
+  // Lists and batches are not tag-cached anywhere, so a short lifetime keeps rotations visible.
+  cacheTag('watch-providers', 'imdb-lta-batches');
+  cacheLife('minutes');
+
+  const args = { country, providerIds, scope };
+  const rows = await prisma.imdbLtaBatchMovie.findMany({
+    where: {
+      batch: { status: ImdbLtaBatchStatus.CLOSED },
+      movie: {
+        imdbLtaBatchMovies: { none: { batch: { status: ImdbLtaBatchStatus.OPEN } } },
+        // Shown in "Del top MAM" or "De las listas" instead.
+        mamTotalPicks: 0,
+        MovieList: { none: { list: { status: 'PUBLISHED' } } },
+        ...(excludeIds.length > 0 ? { id: { notIn: excludeIds } } : {}),
+        ...availabilityWhere(args),
+      },
+    },
+    select: { movieId: true },
+    orderBy: [{ batch: { number: 'desc' } }, { position: 'asc' }],
+  });
+  const orderedIds = [...new Set(rows.map((r) => r.movieId))];
+  const pageIds = orderedIds.slice(0, QUE_VEO_PAGE_SIZE * page);
+  if (pageIds.length === 0) return { movies: [], total: 0 };
+
+  const movies = await prisma.movie.findMany({
+    where: { id: { in: pageIds } },
+    select: cardSelect(args),
+  });
+  const byId = new Map(movies.map((m) => [m.id, m]));
+  return {
+    movies: pageIds.flatMap((id) => {
+      const row = byId.get(id);
+      return row ? [toCard(row)] : [];
+    }),
+    total: orderedIds.length,
+  };
+}
+
+/**
  * The ¿Qué veo hoy? sections. Sections grow with the page ("Ver más" shows
- * the first `24 * page`). Never reads the session: prefs come in as arguments.
+ * the first `24 * page`). Never reads the session: prefs and the member's
+ * seen ids (`excludeMovieIds`) come in as arguments.
  */
 export async function getQueVeoMovies({
   country,
@@ -270,13 +327,25 @@ export async function getQueVeoMovies({
   scope,
   mamPage,
   listsPage,
-}: AvailabilityArgs & { mamPage: number; listsPage: number }): Promise<{
+  ltaPage,
+  excludeMovieIds = [],
+}: AvailabilityArgs & {
+  mamPage: number;
+  listsPage: number;
+  ltaPage: number;
+  /** Movies to leave out of every section (the member's seen ones). */
+  excludeMovieIds?: number[];
+}): Promise<{
   mam: QueVeoSection;
   lists: QueVeoSection;
+  lta: QueVeoSection;
 }> {
-  const [mam, lists] = await Promise.all([
-    getMamSection(country, providerIds, scope, clampPage(mamPage)),
-    getListsSection(country, providerIds, scope, clampPage(listsPage)),
+  // Sorted so the same set always makes the same cache key.
+  const exclude = excludeMovieIds.toSorted((a, b) => a - b);
+  const [mam, lists, lta] = await Promise.all([
+    getMamSection(country, providerIds, scope, clampPage(mamPage), exclude),
+    getListsSection(country, providerIds, scope, clampPage(listsPage), exclude),
+    getLtaSection(country, providerIds, scope, clampPage(ltaPage), exclude),
   ]);
-  return { mam, lists };
+  return { mam, lists, lta };
 }

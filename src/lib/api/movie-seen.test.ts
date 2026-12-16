@@ -22,10 +22,11 @@ beforeEach(() => {
 });
 
 describe('movie-seen exports', () => {
-  it('only exposes the three plan functions, none taking another member as a data source of ids', () => {
+  it('only exposes the plan functions, none taking another member as a data source of ids', () => {
     expect(Object.keys(movieSeen).sort()).toEqual([
       'getListSeenProgress',
       'getSeenMovieIds',
+      'getSeenOrRatedMovieIds',
       'getSeenProgress',
     ]);
   });

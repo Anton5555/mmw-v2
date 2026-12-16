@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -54,6 +54,7 @@ describe('submitRatingAction', () => {
     expect(mocks.submitRating).toHaveBeenCalledWith('u1', 3, 9);
     expect(mocks.after).toHaveBeenCalledOnce();
     expect(mocks.notifyBatchAllRatedIfDone).toHaveBeenCalledWith('u1', 3);
+    expect(updateTag).toHaveBeenCalledWith('seen:u1');
     expect(revalidatePath).toHaveBeenCalledWith('/imdb-lta');
     expect(revalidatePath).toHaveBeenCalledWith('/imdb-lta/lote');
     expect(revalidatePath).toHaveBeenCalledWith('/imdb-lta/rate');

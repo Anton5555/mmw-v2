@@ -23,6 +23,22 @@ export async function getSeenMovieIds(userId: string): Promise<number[]> {
 }
 
 /**
+ * Movies the member counts as seen on ¿Qué veo hoy?: marked "La vi" or rated in
+ * IMDB LTA. Only call with the session user's id. Rating a movie invalidates
+ * `seen:<userId>` (see `submitRatingAction`).
+ */
+export async function getSeenOrRatedMovieIds(userId: string): Promise<number[]> {
+  'use cache';
+  cacheTag(`seen:${userId}`);
+  cacheLife('days');
+  const [seen, rated] = await Promise.all([
+    prisma.movieSeen.findMany({ where: { userId }, select: { movieId: true } }),
+    prisma.imdbLtaRating.findMany({ where: { userId }, select: { movieId: true } }),
+  ]);
+  return [...new Set([...seen, ...rated].map((r) => r.movieId))];
+}
+
+/**
  * Counts only (safe to show on another member's profile). `mamTop` uses the
  * real number of movies with `mamRank <= 100`; ties can make it more than 100.
  */

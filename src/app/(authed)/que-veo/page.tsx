@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { Tv } from 'lucide-react';
 import { getCurrentSession } from '@/lib/get-session';
 import { loadQueVeoSearchParams } from '@/lib/searchParams';
+import { getSeenOrRatedMovieIds } from '@/lib/api/movie-seen';
 import { getQueVeoMovies, getUserWatchPrefs } from '@/lib/api/watch-availability';
 import { watchCountryName } from '@/lib/watch-countries';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
@@ -11,6 +12,7 @@ import { QueVeoCard } from './_components/que-veo-card';
 import { RandomPickButton } from './_components/random-pick-button';
 import { ShowMoreButton } from './_components/show-more-button';
 import { OpenProfileButton } from './_components/open-profile-button';
+import { ShowSeenSwitch } from './_components/show-seen-switch';
 
 interface QueVeoPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -68,15 +70,20 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
   const byServices = scope === 'servicios' && hasServices;
   const countryName = watchCountryName(prefs.country);
 
-  const { mam, lists } = await getQueVeoMovies({
+  // Seen = marked "La vi" or rated in IMDB LTA. Read here, never inside 'use cache'.
+  const seenIds = params.mostrarVistas ? [] : await getSeenOrRatedMovieIds(session.user.id);
+
+  const { mam, lists, lta } = await getQueVeoMovies({
     country: prefs.country,
     providerIds: prefs.providerIds,
     scope,
     mamPage: clampPage(params.pagina),
     listsPage: clampPage(params.paginaListas),
+    ltaPage: clampPage(params.paginaLta),
+    excludeMovieIds: seenIds,
   });
 
-  const allIds = [...mam.movies, ...lists.movies].map((movie) => movie.id);
+  const allIds = [...mam.movies, ...lists.movies, ...lta.movies].map((movie) => movie.id);
 
   return (
     <div className="min-h-svh">
@@ -85,7 +92,7 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
           <div className="space-y-2">
             <h1 className="text-balance text-3xl sm:text-4xl md:text-5xl">¿Qué veo hoy?</h1>
             <p className="max-w-xl text-pretty text-muted-foreground">
-              Películas del top MAM y de las listas que podés ver en {countryName}
+              Películas del top MAM, de las listas y de IMDB LTA que podés ver en {countryName}
               {byServices ? ', en tus servicios' : ''}.
             </p>
           </div>
@@ -111,7 +118,11 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
           </p>
         )}
 
-        {mam.total === 0 && lists.total === 0 ? (
+        <div className="mb-8">
+          <ShowSeenSwitch />
+        </div>
+
+        {mam.total === 0 && lists.total === 0 && lta.total === 0 ? (
           <div className="py-12 text-center">
             <p className="text-muted-foreground">
               No encontramos nada disponible en {countryName}
@@ -150,6 +161,18 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
                 </div>
                 {lists.movies.length < lists.total && clampPage(params.paginaListas) < MAX_PAGE && (
                   <ShowMoreButton param="paginaListas" page={clampPage(params.paginaListas)} />
+                )}
+              </Section>
+            )}
+            {lta.total > 0 && (
+              <Section title="De IMDB LTA" total={lta.total}>
+                <div className={GRID}>
+                  {lta.movies.map((movie) => (
+                    <QueVeoCard key={movie.id} movie={movie} />
+                  ))}
+                </div>
+                {lta.movies.length < lta.total && clampPage(params.paginaLta) < MAX_PAGE && (
+                  <ShowMoreButton param="paginaLta" page={clampPage(params.paginaLta)} />
                 )}
               </Section>
             )}

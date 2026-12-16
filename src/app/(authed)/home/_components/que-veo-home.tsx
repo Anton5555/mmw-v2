@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { getCurrentSession } from '@/lib/get-session';
+import { getSeenOrRatedMovieIds } from '@/lib/api/movie-seen';
 import { getQueVeoMovies, getUserWatchPrefs } from '@/lib/api/watch-availability';
 
 const POSTERS = 4;
@@ -10,15 +11,21 @@ export async function QueVeoHome() {
   const session = await getCurrentSession();
   if (!session?.user) return null;
 
-  const prefs = await getUserWatchPrefs(session.user.id);
-  const { mam, lists } = await getQueVeoMovies({
+  const [prefs, seenIds] = await Promise.all([
+    getUserWatchPrefs(session.user.id),
+    getSeenOrRatedMovieIds(session.user.id),
+  ]);
+  const { mam, lists, lta } = await getQueVeoMovies({
     country: prefs.country,
     providerIds: prefs.providerIds,
     scope: 'servicios',
     mamPage: 1,
     listsPage: 1,
+    ltaPage: 1,
+    // Same default as ¿Qué veo hoy?: what the member already saw stays out.
+    excludeMovieIds: seenIds,
   });
-  const movies = [...mam.movies, ...lists.movies].slice(0, POSTERS);
+  const movies = [...mam.movies, ...lists.movies, ...lta.movies].slice(0, POSTERS);
   if (movies.length === 0) return null;
 
   return (

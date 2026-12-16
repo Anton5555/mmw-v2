@@ -9,7 +9,7 @@ export function ShowMoreButton({
   param,
   page,
 }: {
-  param: 'pagina' | 'paginaListas';
+  param: 'pagina' | 'paginaListas' | 'paginaLta';
   page: number;
 }) {
   const [, setPage] = useQueryState(

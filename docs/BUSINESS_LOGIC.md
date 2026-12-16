@@ -100,15 +100,23 @@ Only tracked countries are stored: every distinct `watchCountry` plus `AR`. `/ap
 
 ### En las tarjetas de Revisar
 
-On `/imdb-lta/rate`, the Quiero ver and No vistas cards show compact "Dónde verla" logos in the member's country: subscription, free and free with ads, deduped, in that order. The row shows at most 5 logos plus "+N". The member's own services (`User.streamingProviderIds`) are always shown, first and marked with a yellow ring ("En tus servicios: {nombre}"); the rest follow after a thin divider, dimmed. With no picked services, or none of them among the movie's providers, the row has no divider and no dimming. A movie with only rent shows "Ver dónde alquilarla", linking to its detail. A movie with no stored row for the member's country shows nothing. Por votar and Ya puntuadas have no row. Only providers actually in `streamingProviderIds` are highlighted, even though free and ads offers count as available in ¿Qué veo hoy?.
+On `/imdb-lta/rate`, the Quiero ver and No vistas cards show compact "Dónde verla" logos in the member's country: subscription, free and free with ads, deduped, in that order. The row shows at most 5 logos plus "+N". The member's own services (`User.streamingProviderIds`) are always shown, first and marked with a yellow ring ("En tus servicios: {nombre}"); the rest follow after a thin divider, dimmed. With no picked services, or none of them among the movie's providers, the row has no divider and no dimming. A movie with only rent shows "Ver dónde alquilarla", linking to its detail. A movie with no stored row for the member's country shows nothing. Por votar and Ya puntuadas have no row. Only providers actually in `streamingProviderIds` are highlighted. This row is a highlight, not the availability rule: it still lists every subscription, free and ads provider.
 
 ### Mis servicios and ¿Qué veo hoy?
 
 Each member can pick the streaming services they have (`User.streamingProviderIds`, TMDB provider ids, saved from the profile dialog). The pickable list is TMDB's list for the member's country, with providers that carry club movies first. Ids the saved country does not offer are dropped on save (kept if TMDB was down at save time and the member already had them). A member with no country is treated as `AR`, and the picker says so.
 
-What counts as available (stored offers, in the member's country): subscription (`FLATRATE`), free and free with ads. Rent never counts and buying is not stored. With services picked, a movie qualifies when one of those services has a subscription offer, or when it is free / free with ads on any provider. With none picked, any subscription, free or ads offer in the country counts.
+What counts as available (stored offers, in the member's country): subscription (`FLATRATE`), free and free with ads. Rent never counts and buying is not stored. With services picked, a movie qualifies only through one of those services, whatever the offer kind (subscription, free or free with ads): a free or ads offer on a provider the member did not pick does not count. The ¿Qué veo hoy? page and the MAM "En mis servicios" filter share this rule. With none picked, any subscription, free or ads offer in the country counts.
 
-`/que-veo` ("¿Qué veo hoy?") lists, for the signed-in member, MAM movies (`mamTotalPicks > 0`, by rank) and movies of `PUBLISHED` lists (newest list first; movies already in the MAM section are not repeated). "Elegí por mí" picks one loaded movie at random. The MAM grid has the same idea as the `disponible` filter (Disponible en {país} / En mis servicios). Availability is only as fresh as the watch-providers cron.
+`/que-veo` ("¿Qué veo hoy?") lists, for the signed-in member, three sections, each paged with "Ver más" (24 per page, up to 20 pages):
+
+1. **Del top MAM:** MAM movies (`mamTotalPicks > 0`, by rank).
+2. **De las listas:** movies of `PUBLISHED` lists (newest list first). Movies already in the MAM section are not repeated.
+3. **De IMDB LTA:** movies whose batch state is `released`, as in `loadMovieBatchStates`: in at least one `CLOSED` batch and not in the `OPEN` batch. Newest closed batch first (`ImdbLtaBatch.number` desc), then `position`. Movies only in the open lote, and locked candidates, are excluded, and movies already in the MAM or lists sections are not repeated. The section shows movies only: no scores, rating counts or rankings, so score visibility (hidden until `RATING_CLOSED`) is untouched.
+
+**Seen movies are hidden by default** in every section, and on the home card. "Seen" means the member marked the movie **La vi** (`MovieSeen`) or has an `ImdbLtaRating` for it; a movie marked "No vista" (`ImdbLtaSkip`) still shows. The switch "Mostrar las que ya vi" (`mostrarVistas`, default off) shows them again. The member's own ids come from the session user and are passed into the cached queries as arguments; the MAM grid keeps its own `ocultarVistas`, which counts only "La vi". Rating a movie in IMDB LTA invalidates the `seen:<userId>` tag.
+
+"Elegí por mí" picks one loaded movie from the three sections at random. The MAM grid has the same idea as the `disponible` filter (Disponible en {país} / En mis servicios). Availability is only as fresh as the watch-providers cron.
 
 ## Home spotlight
 

@@ -70,6 +70,8 @@ const queVeoSearchParams = {
   disponible: parseAsStringLiteral(['pais', 'servicios'] as const),
   pagina: parseAsInteger.withDefault(1), // "Del top MAM"
   paginaListas: parseAsInteger.withDefault(1), // "De las listas"
+  paginaLta: parseAsInteger.withDefault(1), // "De IMDB LTA"
+  mostrarVistas: parseAsBoolean.withDefault(false), // show the movies the member saw
 };
 
 export const loadQueVeoSearchParams = createLoader(queVeoSearchParams);

@@ -199,6 +199,14 @@ Source: [Next.js prerendering error](e0ec2f02-930f-4faf-b57d-efdb2a6e3a84).
 
 **Verified.** The profile picker shows TMDB's providers for the member's country, ordered first by how many club movies a provider carries on subscription there, then by TMDB's display priority. Stored data only was rejected: a newly picked country (the first member in `UY`, say) would have an empty list until the cron had gone round once, which can take days, and that is exactly when someone first opens the settings. If TMDB fails, the stored list is used and the failure is not cached. Which movies count as available still comes only from stored offers.
 
+### With services picked, only those services count (free is not free everywhere)
+
+**Verified.** The first ¿Qué veo hoy? plan counted a free or ads offer on any provider as available even when the member had picked services ("free is free"). Reversed on 2026-12-16: members expect to see only what they can watch on their own services, so with services picked a movie qualifies only through a picked provider, whatever the offer kind. With none picked, any subscription, free or ads offer in the country still counts. The MAM "En mis servicios" filter shares the same function, so the two cannot drift apart.
+
+### ¿Qué veo hoy? hides what the member already saw
+
+**Verified.** Seen means "La vi" or an IMDB LTA rating; "No vista" does not count, because the member has not seen it. Hiding is the default on `/que-veo` and the home card, with a "Mostrar las que ya vi" switch. The section "De IMDB LTA" lists released movies only (no scores, counts or ranks), so it respects the rule that scores stay hidden until `RATING_CLOSED`.
+
 ## Rejected
 
 | Idea | Why it lost |
