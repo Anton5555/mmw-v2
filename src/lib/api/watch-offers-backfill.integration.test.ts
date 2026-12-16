@@ -7,7 +7,7 @@ import { createMovie } from '../../../tests/integration/factories';
 const migrationSql = readFileSync(
   path.join(
     process.cwd(),
-    'prisma/migrations/20261215140200_watch_offers_and_streaming_providers/migration.sql'
+    'prisma/migrations/20261216130000_watch_offers_and_streaming_providers/migration.sql'
   ),
   'utf8'
 );

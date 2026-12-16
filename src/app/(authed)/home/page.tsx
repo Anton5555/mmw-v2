@@ -8,7 +8,6 @@ import {
   HomeNextEventsSkeleton,
 } from './_components/home-sections';
 import Link from 'next/link';
-import { Suspense } from 'react';
 import { QueVeoHome } from './_components/que-veo-home';
 import { Calendar } from 'lucide-react';
 import { staggerDelay } from '@/lib/utils';
