@@ -931,7 +931,7 @@ export async function submitRating(
   return { id: rating.id, movieId, score: rating.score };
 }
 
-export async function markNotSeen(userId: string, movieId: number) {
+async function assertCanSkip(movieId: number) {
   await assertRatingPhaseOpen();
 
   const batchState = await getMovieBatchStateCached(movieId);
@@ -945,6 +945,10 @@ export async function markNotSeen(userId: string, movieId: number) {
   if (nominationCount === 0) {
     throw new Error('Esta película no es candidata de IMDB LTA');
   }
+}
+
+export async function markNotSeen(userId: string, movieId: number) {
+  await assertCanSkip(movieId);
 
   await rereadOnUniqueRace(
     () =>
@@ -960,6 +964,38 @@ export async function markNotSeen(userId: string, movieId: number) {
   );
 
   return { movieId, skipped: true as const };
+}
+
+/** Skip the movie and pin it to Quiero ver in one write (lote deck). */
+export async function markWantToWatch(userId: string, movieId: number) {
+  await assertCanSkip(movieId);
+
+  // A score deletes the skip and its pin; never pin (and ping) a scored movie,
+  // e.g. when the deck is stale on a second device.
+  const rating = await prisma.imdbLtaRating.findUnique({
+    where: { userId_movieId: { userId, movieId } },
+    select: { id: true },
+  });
+  if (rating) {
+    throw new Error('Ya puntuaste esta película');
+  }
+
+  const pinnedAt = new Date();
+  await rereadOnUniqueRace(
+    () =>
+      prisma.imdbLtaSkip.upsert({
+        where: { userId_movieId: { userId, movieId } },
+        create: { userId, movieId, pinnedAt },
+        update: { pinnedAt },
+      }),
+    () =>
+      prisma.imdbLtaSkip.update({
+        where: { userId_movieId: { userId, movieId } },
+        data: { pinnedAt },
+      })
+  );
+
+  return { movieId, skipped: true as const, wantToWatch: true as const };
 }
 
 export async function setWantToWatch(

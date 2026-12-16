@@ -7,6 +7,7 @@ import type { BatchDeckMovie } from './batch-deck-client';
 const mocks = vi.hoisted(() => ({
   submitRatingAction: vi.fn(),
   markNotSeenAction: vi.fn(),
+  markWantToWatchAction: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   toastMessage: vi.fn(),
@@ -17,6 +18,9 @@ vi.mock('@/lib/actions/imdb-lta/submit-rating', () => ({
 }));
 vi.mock('@/lib/actions/imdb-lta/mark-not-seen', () => ({
   markNotSeenAction: mocks.markNotSeenAction,
+}));
+vi.mock('@/lib/actions/imdb-lta/mark-want-to-watch', () => ({
+  markWantToWatchAction: mocks.markWantToWatchAction,
 }));
 vi.mock('sonner', () => ({
   toast: {
@@ -70,6 +74,7 @@ describe('BatchDeckClient', () => {
   beforeEach(() => {
     mocks.submitRatingAction.mockReset();
     mocks.markNotSeenAction.mockReset();
+    mocks.markWantToWatchAction.mockReset();
     mocks.toastSuccess.mockReset();
     mocks.toastError.mockReset();
     mocks.toastMessage.mockReset();
@@ -114,6 +119,45 @@ describe('BatchDeckClient', () => {
       screen.queryByRole('link', { name: '1 no vista' })
     ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'No la vi' })).toBeEnabled();
+  });
+
+  it('"Quiero ver" calls the action with the movie id and advances', async () => {
+    const user = userEvent.setup();
+    mocks.markWantToWatchAction.mockResolvedValue({
+      movieId: 1,
+      skipped: true,
+      wantToWatch: true,
+    });
+
+    renderDeck();
+    await user.click(screen.getByRole('button', { name: 'Quiero ver' }));
+
+    expect(mocks.markWantToWatchAction).toHaveBeenCalledWith(1);
+    expect(screen.getByRole('heading', { name: 'Second' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(mocks.toastMessage).toHaveBeenCalledWith(
+        'Agregada a Quiero ver',
+        expect.objectContaining({
+          description: 'Queda en Tus puntajes → Quiero ver.',
+        })
+      );
+    });
+  });
+
+  it('puts a failed "quiero ver" back', async () => {
+    const user = userEvent.setup();
+    mocks.markWantToWatchAction.mockRejectedValue(
+      new Error('No se pudo guardar')
+    );
+
+    renderDeck();
+    await user.click(screen.getByRole('button', { name: 'Quiero ver' }));
+
+    await waitFor(() => {
+      expect(mocks.toastError).toHaveBeenCalledWith('No se pudo guardar');
+    });
+    expect(screen.getByRole('heading', { name: 'First' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Quiero ver' })).toBeEnabled();
   });
 
   it('lists who finished the lote once the viewer finishes it', async () => {

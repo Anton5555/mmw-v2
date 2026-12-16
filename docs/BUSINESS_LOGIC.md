@@ -221,7 +221,7 @@ Implemented in `matchesRatingFilter`:
 | No vistas | `not_seen` | Skipped, not pinned, still eligible. Includes the open batch. |
 | Quiero ver | `want_to_watch` | Skipped and `pinnedAt` set. Newest pin first. |
 
-"No la vi" on the lote deck creates the skip. In this tree, Por votar cards do not themselves offer that button. A later chat added it on the review grid; that control is not in `rate/_components` here (**unverified** as shipped).
+"No la vi" on the lote deck creates the skip. "Quiero ver" on the lote deck (button, or the Q key) creates the skip already pinned, so the movie goes straight to Quiero ver, and sends the same Quiero ver Telegram ping as pinning from Revisar. In this tree, Por votar cards do not themselves offer the No la vi button. A later chat added it on the review grid; that control is not in `rate/_components` here (**unverified** as shipped).
 
 ### Batches
 
