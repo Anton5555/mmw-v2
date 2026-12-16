@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   getMam: vi.fn(),
   getList: vi.fn(),
   getYearTop: vi.fn(),
+  getMoviePrimaryHref: vi.fn(),
 }));
 
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: mocks.getSession } } }));
@@ -15,6 +16,9 @@ vi.mock('@/lib/api/movie-detail', () => ({
   getMamMovieDetailData: mocks.getMam,
   getListMovieDetailData: mocks.getList,
   getYearTopMovieDetailData: mocks.getYearTop,
+}));
+vi.mock('@/lib/api/movie-search', () => ({
+  getMoviePrimaryHref: mocks.getMoviePrimaryHref,
 }));
 
 import { getMovieSheetDataAction } from './get-movie-sheet-data';
@@ -59,5 +63,57 @@ describe('getMovieSheetDataAction seen', () => {
     await expect(
       getMovieSheetDataAction(7, 'nope' as unknown as 'mam')
     ).resolves.toBeNull();
+  });
+
+  it('returns null for a non-numeric listId without loading anything', async () => {
+    await expect(getMovieSheetDataAction(1, 'list', 'abc')).resolves.toBeNull();
+    expect(mocks.getList).not.toHaveBeenCalled();
+  });
+});
+
+describe('getMovieSheetDataAction context fallback', () => {
+  it('sheet data for a movie without MAM picks opened on a MAM-context page loads instead of failing', async () => {
+    mocks.getMam.mockResolvedValue(null);
+    mocks.getYearTop.mockResolvedValue(detail(5));
+    mocks.getMoviePrimaryHref.mockResolvedValue('/lists/movie/5?listId=3');
+
+    const data = await getMovieSheetDataAction(5, 'mam');
+
+    expect(data).not.toBeNull();
+    expect(data?.movie.id).toBe(5);
+    expect(data?.fullPageHref).toBe('/lists/movie/5?listId=3');
+    expect(mocks.getYearTop).toHaveBeenCalledWith(5);
+  });
+
+  it('keeps the page context (no fullPageHref override) when the MAM movie has picks', async () => {
+    const data = await getMovieSheetDataAction(7, 'mam');
+
+    expect(data?.fullPageHref).toBeUndefined();
+    expect(mocks.getYearTop).not.toHaveBeenCalled();
+  });
+
+  it('returns null when the movie does not exist at all', async () => {
+    mocks.getMam.mockResolvedValue(null);
+    mocks.getYearTop.mockResolvedValue(null);
+
+    expect(await getMovieSheetDataAction(99, 'mam')).toBeNull();
+  });
+
+  it('on a list page, a movie outside that list gets its primary-home href', async () => {
+    mocks.getList.mockResolvedValue({ ...detail(8), selectedList: null });
+    mocks.getMoviePrimaryHref.mockResolvedValue('/mam/movie/8');
+
+    const data = await getMovieSheetDataAction(8, 'list', '4');
+
+    expect(data?.fullPageHref).toBe('/mam/movie/8');
+  });
+
+  it('on a list page, a movie of that list keeps the list context', async () => {
+    mocks.getList.mockResolvedValue({ ...detail(8), selectedList: { id: 4 } });
+
+    const data = await getMovieSheetDataAction(8, 'list', '4');
+
+    expect(data?.fullPageHref).toBeUndefined();
+    expect(mocks.getMoviePrimaryHref).not.toHaveBeenCalled();
   });
 });

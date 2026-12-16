@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import type { User } from 'better-auth';
 import {
   Sheet,
@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { BOARD_ENABLED } from '@/lib/config/features';
+import { useOpenMovieSearch } from '@/components/movie/movie-search-palette';
 import { NavUser } from './nav-user';
 
 const navItems = [
@@ -36,6 +37,7 @@ function isActive(pathname: string, url: string) {
 export function TopNav({ user }: { user: User }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const openSearch = useOpenMovieSearch();
 
   const desktopLink = (item: { title: string; url: string }) => {
     const active = isActive(pathname, item.url);
@@ -90,6 +92,15 @@ export function TopNav({ user }: { user: User }) {
         </div>
 
         <div className="ml-auto flex items-center gap-1 pr-2 lg:ml-0 lg:pl-2">
+          <button
+            type="button"
+            onClick={openSearch}
+            aria-label="Buscar película (Ctrl+K)"
+            className="flex size-10 items-center justify-center text-foreground hover:bg-accent active:bg-accent focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <Search className="size-5" />
+          </button>
+
           <NavUser user={user} />
 
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>

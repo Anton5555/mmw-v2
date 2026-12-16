@@ -38,6 +38,7 @@ Server actions still call `auth.api.getSession` (or an equivalent) themselves. L
 - Mutations: `src/lib/actions/<feature>/`. Validate with Zod, then authorize, then write.
 - Zod schemas: `src/lib/validations/`. `zod-prisma-types` emits `src/lib/validations/generated/`.
 - One movie detail shell serves MAM, year tops, and user lists: `src/components/movie/movie-detail.tsx` with loaders in `src/lib/api/movie-detail.ts`. A sheet can open the same data via the `movieId` search param.
+- Global movie search (Ctrl+K / Cmd+K, `src/components/movie/movie-search-palette.tsx`): `src/lib/api/movie-search.ts` runs raw SQL over every `Movie` row (`ILIKE` plus `pg_trgm` word similarity), backed by GIN trigram indexes on `Movie.title` and `Movie.originalTitle`. The `pg_trgm` extension is created by hand at the top of the migration (Prisma ignores extensions without the preview feature). No `'use cache'`.
 
 ## Feature map
 
