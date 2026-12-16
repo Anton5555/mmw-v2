@@ -257,7 +257,21 @@ describe('getWatchProvidersForCurrentUser', () => {
         ads: [],
         rent: [],
       },
+      myProviderIds: [],
     });
+  });
+
+  it("returns the member's own service ids from the same user read", async () => {
+    mocks.user.findUnique.mockResolvedValue({
+      watchCountry: 'AR',
+      streamingProviderIds: [8, 11],
+    });
+    mocks.movieWatchProviders.findUnique.mockResolvedValue({ link: null, providers: stored });
+
+    const view = await getWatchProvidersForCurrentUser(1);
+
+    expect(view?.myProviderIds).toEqual([8, 11]);
+    expect(mocks.user.findUnique).toHaveBeenCalledTimes(1);
   });
 
   it('falls back to AR when the member has no country', async () => {

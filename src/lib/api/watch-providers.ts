@@ -47,6 +47,8 @@ export type MovieWatchProvidersView = {
   country: string;
   link: string | null;
   providers: StoredWatchProviders;
+  /** TMDB ids of the member's own services (`User.streamingProviderIds`). */
+  myProviderIds: number[];
 };
 
 export function toStoredProviders(
@@ -260,23 +262,15 @@ function parseStoredProviders(raw: string): StoredWatchProviders | null {
   return parsed.data;
 }
 
-async function getCurrentUserWatchCountry(): Promise<string | null> {
-  const session = await getCurrentSession();
-  if (!session?.user) return null;
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { watchCountry: true },
-  });
-  return user?.watchCountry?.trim().toUpperCase() || DEFAULT_WATCH_COUNTRY;
-}
-
 /** "Dónde verla" for the signed-in member's country. */
 export async function getWatchProvidersForCurrentUser(
   movieId: number
 ): Promise<MovieWatchProvidersView | null> {
-  const country = await getCurrentUserWatchCountry();
-  if (!country) return null;
+  const session = await getCurrentSession();
+  if (!session?.user) return null;
+
+  // One user read for both the country and the member's services.
+  const { country, providerIds } = await getUserWatchPrefs(session.user.id);
 
   const row = await prisma.movieWatchProviders.findUnique({
     where: { movieId_country: { movieId, country } },
@@ -287,7 +281,7 @@ export async function getWatchProvidersForCurrentUser(
   const providers = parseStoredProviders(row.providers);
   if (!providers) return null;
 
-  return { country, link: row.link, providers };
+  return { country, link: row.link, providers, myProviderIds: providerIds };
 }
 
 /** Compact "Dónde verla" for a card: watch-now providers, or a rent-only flag. */
