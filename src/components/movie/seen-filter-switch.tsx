@@ -20,7 +20,7 @@ export function SeenFilterSwitch() {
       role="switch"
       aria-checked={hide}
       onClick={() => void setParams({ ocultarVistas: !hide, page: null })}
-      className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary pointer-coarse:min-h-10"
+      className="inline-flex cursor-pointer items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary pointer-coarse:min-h-10"
     >
       <span
         aria-hidden

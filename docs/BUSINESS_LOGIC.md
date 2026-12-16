@@ -67,7 +67,7 @@ Listas shows all lists; open ones carry the badge **Abierta** and closed ones **
 
 ## Vistas
 
-A member marks any movie as seen ("La vi" in the movie detail page and sheet, and a check button on MAM and list poster cards). Unmarking deletes the row (`MovieSeen`, unique per user and movie). Year-top cards, IMDB LTA screens (other than the shared movie detail) and Oscar nominees have no seen control.
+A member marks any movie as seen ("La vi" in the movie detail page and sheet, and an eye button on MAM and list poster cards). Unmarking deletes the row (`MovieSeen`, unique per user and movie). Year-top cards, IMDB LTA screens (other than the shared movie detail) and Oscar nominees have no seen control.
 
 - **Private titles, public counts.** A member's seen movie ids are only loaded for that member (`getSeenMovieIds(session.user.id)`). Another member's profile may show counts only (`getSeenProgress`). No API or page returns or lists another member's seen movies, and there is no per-movie "N la vieron".
 - **Separate from IMDB LTA and MAM picks.** Rating or skipping in IMDB LTA does not mark or unmark a movie, no LTA table is read for progress, and a MAM pick does not mark it seen either.

@@ -63,7 +63,7 @@ A member can mark any movie in the app as seen and unmark it. They see their pro
    - Pages load `getSeenMovieIds(userId)` in parallel with the movies (the movie query stays in its own cache; the seen ids are a separate per-user cache entry) and pass a `Set`-friendly `seenIds: number[]` down. Cards get `seen?: boolean` and an optional `onToggleSeen`.
    - A 32 px check button in the poster's top-right corner, visible always on touch, on hover/focus on desktop when unseen, always when seen. `aria-label`: **"Marcar como vista"** / **"Quitar de vistas"**. It must not trigger the card link (stopPropagation + `preventDefault`, and keep it outside the `<a>` so the sheet host's link catcher ignores it).
 6. **Progress lines:**
-   - `/mam` header: **"Viste {seen} de las {total} del top MAM"** with a thin progress bar; under it, small: **"{seen} de {total} en todo MAM"**. Hidden when `seen === 0` and replaced by **"Marcá las que viste con ✓ para ver tu progreso."**
+   - `/mam` header: **"Viste {seen} de las {total} del top MAM"** with a thin progress bar; under it, small: **"{seen} de {total} en todo MAM"**. Hidden when `seen === 0` and replaced by **"Marcá las que viste con 👁 (eye icon) para ver tu progreso."**
    - `/lists/[id]` header: **"Viste {seen} de {total}"**.
    - Profile: counts block, built in the profile plan.
 7. **Filter (small):** a **"Ocultar las que vi"** switch on the MAM grid and the list grid, nuqs param `ocultarVistas` (boolean). Implemented as `excludeMovieIds` passed to `getMamMovies` / `getListMovies` (part of the cache key, computed from the per-user seen ids in the page). Assumption: worth including because "¿Qué veo hoy?" wants the same exclusion; drop it at approval if not wanted.

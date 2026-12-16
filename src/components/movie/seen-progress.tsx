@@ -1,3 +1,5 @@
+import { Eye } from 'lucide-react';
+
 interface Progress {
   seen: number;
   total: number;
@@ -29,7 +31,12 @@ export function MamSeenProgress({
   if (all.seen === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        Marcá las que viste con ✓ para ver tu progreso.
+        Marcá las que viste con{' '}
+        <Eye
+          className="inline size-3.5 align-[-0.125em]"
+          aria-label="el ojo"
+        />{' '}
+        para ver tu progreso.
       </p>
     );
   }
