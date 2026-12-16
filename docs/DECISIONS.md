@@ -1,6 +1,6 @@
 # Decisions
 
-Each item is a choice that should not be relitigated by accident. **Verified** means this tree still implements it. Sources are chat titles plus ids; they are pointers, not transcripts.
+Each item is a choice that should not be relitigated by accident. This file holds decisions that are built; ones decided but not built yet are open GitHub issues labelled `decision` (see [INDEX.md](INDEX.md)). An entry that came from such an issue cites its number. **Verified** means this tree still implements it. Sources are chat titles plus ids; they are pointers, not transcripts.
 
 ## Product
 

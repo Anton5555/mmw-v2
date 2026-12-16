@@ -29,10 +29,14 @@ Subagents do not see this conversation. Everything they need goes in the prompt 
 
 ## 1. Intake
 
-1. Read what the request touches in [docs/BUSINESS_LOGIC.md](../../../docs/BUSINESS_LOGIC.md) and [docs/DECISIONS.md](../../../docs/DECISIONS.md). Check the "Easy to get wrong" list in CLAUDE.md.
+1. Read what the request touches in [docs/BUSINESS_LOGIC.md](../../../docs/BUSINESS_LOGIC.md) and [docs/DECISIONS.md](../../../docs/DECISIONS.md). Check the "Easy to get wrong" list in CLAUDE.md. Then list the decisions that are decided but not built yet: `gh issue list --label decision --state open --limit 100 --json number,title,labels,body`, and read the ones in this area (`/decide` writes them).
 2. Use `Explore` to find the code involved: routes, server actions, components, Prisma models, existing tests.
 3. Ask the user what you cannot decide from the request, the code or the docs: behaviour, edge cases, who can see what (member vs admin), Spanish UI copy, where it goes in the UI. Use AskUserQuestion, at most four questions a round, each with concrete options and your recommendation first. Skip questions with an obvious answer; state the assumption in the plan instead.
 4. If a request contradicts a rule in BUSINESS_LOGIC or DECISIONS, say which rule and ask whether the rule is changing. Do not silently work around it.
+5. **Open decisions:**
+   - The request builds one (all of it or part): say which issue, take its **Decision**, **Changes** and **Open questions** as input, and ask the open questions that matter now. If it builds only part, say which part; the issue stays open.
+   - The request contradicts one: say which issue and ask whether the decision still stands. If it changed, the user records the new one with `/decide` (or you run it for them) before you plan.
+   - The request builds on something an open decision will replace (for example, code the decision says goes away): mention it in one line and ask whether to go ahead anyway.
 
 ## 2. Size it
 
@@ -51,7 +55,7 @@ Tell the user the size and why in one line. They can override it.
 
 ## 3. Plan and get approval
 
-**Small:** write a short brief in chat: what changes, which files, how you will know it works. Ask for approval.
+**Small:** write a short brief in chat: what changes, which files, the `decision` issues it builds, and how you will know it works. Ask for approval.
 
 **Large:** write `docs/plans/YYYY-MM-DD-<slug>.md` (today's date) with:
 
@@ -60,7 +64,8 @@ Tell the user the size and why in one line. They can override it.
 - **Rules touched:** the BUSINESS_LOGIC / DECISIONS / CLAUDE.md rules this must respect.
 - **Changes:** ordered steps, each with the files it touches. Schema changes first, with the migration name.
 - **Tests:** which unit or integration tests to add or change. When the change touches a product rule (who can see or do what, score visibility, phases, Estadísticas, scoring), list those tests as **tests first**: one test per rule, named after the rule, written before the code.
-- **Docs:** which of BUSINESS_LOGIC, DECISIONS, ARCHITECTURE or CONVENTIONS must change.
+- **Decisions:** the `decision` issues this builds (`#N`, all or part). Leave it out when there are none.
+- **Docs:** which of BUSINESS_LOGIC, DECISIONS, ARCHITECTURE or CONVENTIONS must change. A built decision always changes both: its rule goes into BUSINESS_LOGIC, and its why, what was rejected and the issue number go into DECISIONS (marked **Verified**). A decision that supersedes a built one updates that DECISIONS entry and moves the old rule to HISTORY.md.
 - **Out of scope:** what this deliberately does not do.
 
 Show the user the plan's key points and ask for approval. Do not start building until they say yes. If they change something, update the plan file and ask again.
@@ -77,6 +82,7 @@ Then start `implementer` with:
 - the plan file path (Large) or the full brief (Small),
 - the user's answers that matter,
 - the files `Explore` found,
+- the body of each `decision` issue the change builds (the implementer does not look them up),
 - for Large: the instruction to follow the plan's steps in order and to stop and report if a step turns out wrong rather than improvise,
 - if the plan lists tests first: the instruction to write those tests, run them and see them fail before writing the code.
 
@@ -97,6 +103,8 @@ If it reports failures, send them to the same implementer with SendMessage, then
 ## 6. Review
 
 Every change gets a review in a fresh context. The lane follows the size from step 2.
+
+Give the reviewer, in either lane, the numbers of the `decision` issues the change builds.
 
 **Full lane (Large):** start `reviewer` without a `model` argument (Opus). Give it the plan file path, the base to diff against (`git merge-base HEAD master` for committed work, plus the uncommitted working tree) and the implementer's **Assumptions**. Up to two fix rounds.
 
@@ -125,10 +133,11 @@ Make the edit only after the user says yes. Propose nothing if nothing qualifies
 
 Every finished change ends in a pull request. **The user always merges.** Never merge, never enable auto-merge, never push to `master`.
 
-1. Commit on the branch from step 4 with a conventional message (`feat:`, `fix:`, `chore:`, `docs:`) in English, like the repo history. For a Large change, commit the plan file with it. Do not commit `.env*`, `.db-dumps/` or anything with secrets. Let the lefthook hooks run; if one fails, fix the cause, never `--no-verify`.
-2. `git push -u origin <branch>`. The pre-push hook runs typecheck and lint.
-3. `gh pr create --base master`, title = the commit subject. Body in English, in the style of earlier PRs: **Summary** (what and why, in the user's terms), **Changes**, **Tests** (what `checks` ran and the result), **Assumptions** (the implementer's list, or leave the section out when there are none), **Review** (lane and outcome, e.g. "Small · light review (Sonnet)" or "Large · full review (Opus)"; in the light lane add that the user's own review is the main one), a link to the plan file for Large changes, and anything only visible in the running app that the user should look at before merging.
-4. If checks still fail or a confirmed must-fix is unresolved, open it with `--draft` and say why at the top of the body.
+1. **Docs-only decisions.** If this change edits DECISIONS.md, list open issues with both `decision` and `decision:docs-only` labels. If there are any, ask the user whether to record them in this PR. For each one they pick, add a DECISIONS entry from the issue's Decision, Why and Rejected (with the issue number), and add `Closes #N` to the PR body.
+2. Commit on the branch from step 4 with a conventional message (`feat:`, `fix:`, `chore:`, `docs:`) in English, like the repo history. For a Large change, commit the plan file with it. Do not commit `.env*`, `.db-dumps/` or anything with secrets. Let the lefthook hooks run; if one fails, fix the cause, never `--no-verify`.
+3. `git push -u origin <branch>`. The pre-push hook runs typecheck, lint and knip.
+4. `gh pr create --base master`, title = the commit subject. Body in English, in the style of earlier PRs: **Summary** (what and why, in the user's terms), **Changes**, **Tests** (what `checks` ran and the result), **Assumptions** (the implementer's list, or leave the section out when there are none), **Review** (lane and outcome, e.g. "Small · light review (Sonnet)" or "Large · full review (Opus)"; in the light lane add that the user's own review is the main one), a link to the plan file for Large changes, and anything only visible in the running app that the user should look at before merging. For each `decision` issue the change builds in full, a line `Closes #N`, so merging closes it; for one it builds only in part, `Part of #N`.
+5. If checks still fail or a confirmed must-fix is unresolved, open it with `--draft` and say why at the top of the body.
 
 ## 9. Hand back
 
@@ -139,4 +148,5 @@ Tell the user, briefly:
 - what checks ran and their result,
 - review lane and outcome,
 - the assumptions the implementer made that the user has not already answered,
+- the `decision` issues it closes or builds part of,
 - docs changed, and anything left undone or unverified, such as something only visible in the running app.
