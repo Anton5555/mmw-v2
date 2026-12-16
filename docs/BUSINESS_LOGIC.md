@@ -107,6 +107,8 @@ The edition must be `isActive`. If `ceremonyDate` is set, submit closes 3 hours 
 
 Ballots are not editable. That is intentional, not a missing update action.
 
+Archive: `/oscars/archivo` lists past editions and `/oscars/archivo/[year]` shows one (leaderboard as `score/categoriesWithWinner`, per-category winner and hit count, and each member's ballot with hits and misses via `?miembro=<userId>`). An edition is **closed** when `ceremonyDate` is set and not in the future, or it is inactive with no `ceremonyDate` (`isEditionClosed` in `src/lib/api/oscars-archive.ts`, the only place the rule lives). An inactive edition with a future ceremony date is a draft or paused, so it stays open. Only closed editions that have at least one ballot are in the archive, and per-member picks are shown only for them; an open edition's `/oscars/archivo/[year]` is a 404. An edition with no winners set is listed as "Sin resultados cargados". Any action that creates or changes editions must call `updateTag('oscars')`.
+
 ## IMDB LTA
 
 Community ranking of movies nominated by members. UI labels: Nominaciones, Lote actual, Revisar, Ranking, Admin, Trivia.

@@ -2,7 +2,7 @@
 
 import { auth } from '@/lib/auth';
 import { submitBallotSchema, type SubmitBallotFormValues } from '@/lib/validations/oscars';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { headers } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { sendBallotEmail } from '@/lib/utils/emails';
@@ -128,6 +128,7 @@ export async function submitBallotAction(input: SubmitBallotFormValues) {
 
     revalidatePath('/oscars');
     revalidatePath('/oscars/results');
+    updateTag('oscars');
 
     // Send email with ballot choices (don't block on email errors)
     try {

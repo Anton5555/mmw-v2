@@ -3,6 +3,7 @@ import {
   parseAsString,
   parseAsArrayOf,
   parseAsBoolean,
+  parseAsStringLiteral,
   createLoader,
 } from 'nuqs/server';
 
@@ -49,3 +50,15 @@ export const imdbLtaRateSearchParams = {
 };
 
 export const loadImdbLtaRateSearchParams = createLoader(imdbLtaRateSearchParams);
+
+// Oscalos archive edition page: tab (server) and the member whose ballot is open (client)
+const oscarArchiveViews = ['tabla', 'categorias'] as const;
+
+const oscarArchiveSearchParams = {
+  vista: parseAsStringLiteral(oscarArchiveViews).withDefault('tabla'),
+  miembro: parseAsString,
+};
+
+export const loadOscarArchiveSearchParams = createLoader(
+  oscarArchiveSearchParams,
+);
