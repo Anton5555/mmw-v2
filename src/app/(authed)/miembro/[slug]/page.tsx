@@ -48,7 +48,7 @@ async function MemberPageContent({
 
   return (
     <div className="min-h-svh bg-background text-foreground">
-      <div className="container mx-auto max-w-5xl px-4 pb-10 pt-6">
+      <div className="container mx-auto max-w-6xl px-4 pb-10 pt-2">
         <BreadcrumbLabel label={member.name} />
         <MemberHeader
           member={member}
