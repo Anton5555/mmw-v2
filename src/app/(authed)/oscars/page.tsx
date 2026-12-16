@@ -13,6 +13,8 @@ import {
   SectionNavLink,
 } from '@/components/shared/section-nav';
 import { Suspense } from 'react';
+import { hasArchiveLink } from '@/lib/api/oscars-archive';
+import { ArchiveLink } from '@/components/oscars/archive-link';
 import { getCurrentSession } from '@/lib/get-session';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 
@@ -35,6 +37,10 @@ async function OscarsPageContent() {
 
   // Get active edition
   const edition = await getActiveEdition();
+  const showArchiveLink = await hasArchiveLink(
+    edition?.id ?? null,
+    new Date(),
+  );
 
   if (!edition) {
     return (
@@ -46,6 +52,7 @@ async function OscarsPageContent() {
           <p className="text-muted-foreground">
             No hay ninguna edición de los Oscars disponible en este momento.
           </p>
+          {showArchiveLink && <ArchiveLink />}
         </div>
       </div>
     );
@@ -88,6 +95,11 @@ async function OscarsPageContent() {
                 </SectionNavLink>
               )}
             </SectionNav>
+            {showArchiveLink && (
+  <div className="mt-3">
+    <ArchiveLink />
+  </div>
+)}
           </header>
           <OscarSummary ballot={userBallot} editionYear={edition.year} />
         </div>
@@ -128,6 +140,11 @@ async function OscarsPageContent() {
               </SectionNavLink>
             )}
           </SectionNav>
+          {showArchiveLink && (
+  <div className="mt-3">
+    <ArchiveLink />
+  </div>
+)}
         </header>
 
         <OscarBallotForm
