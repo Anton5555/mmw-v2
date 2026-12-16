@@ -127,7 +127,7 @@ export function YearTopAdminPanel({ season, submissions, defaultYear }: AdminPan
             );
           }}
         >
-          <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
+          <label className="grid gap-2 text-xs font-medium text-muted-foreground">
             Año
             <Input
               type="number"
@@ -140,7 +140,7 @@ export function YearTopAdminPanel({ season, submissions, defaultYear }: AdminPan
               required
             />
           </label>
-          <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
+          <label className="grid gap-2 text-xs font-medium text-muted-foreground">
             Fecha límite (hora de Argentina, opcional)
             <Input
               type="datetime-local"
@@ -163,7 +163,7 @@ export function YearTopAdminPanel({ season, submissions, defaultYear }: AdminPan
 
           {season.status === 'OPEN' && (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
+              <label className="grid gap-2 text-xs font-medium text-muted-foreground">
                 Fecha límite (no bloquea: se puede editar hasta que cierres)
                 <Input
                   type="datetime-local"
