@@ -16,6 +16,8 @@ Each `MamParticipant` has at most one `MamPick` per movie.
 
 The main grid (`getMamMovies`) shows movies with `mamTotalPicks > 0`, hides special-mention rows from the pick list, and sorts by `mamTotalPoints` desc, then `mamTotalPicks` desc, then title. Personal lists do the same exclusion.
 
+The country filter (`getMamCountriesWithMovieCounts`) only counts movies with `mamTotalPicks > 0`, so it matches the main grid.
+
 `/mam/special-mentions` lists movies that have at least one special mention. It does not require `mamTotalPicks > 0`.
 
 `pnpm mam:refresh-scores` recomputes the cached columns from **every** `MamPick` row, including special mentions. Because those rows score 0, they do not add points, but they do increase `mamTotalPicks` and lower `mamAverageScore`. `mamRank` is then a dense rank of movies with `mamTotalPicks > 0`, ordered by points, pick count, title.
@@ -71,7 +73,7 @@ Only tracked countries are stored: every distinct `watchCountry` plus `AR`. `/ap
 
 ## Home spotlight
 
-`getDailyContentType` rotates by `seed % 3` of the UTC date: movie, list, participant. Movie days pick among `mamRank <= 100`. The curator line prefers a non-special-mention MAM pick that has a review. The row is stored so the same date does not reshuffle.
+`getDailyContentType` rotates by `seed % 3` of the Argentina calendar date (`America/Argentina/Buenos_Aires`): movie, list, participant. Movie days pick among `mamRank <= 100`. The curator line prefers a non-special-mention MAM pick that has a review. The row is stored (as UTC midnight of that date) and is create-only: it is never overwritten, so the same date does not reshuffle. The daily cron ensures a row exists for Argentina today and tomorrow, so a late or skipped run is harmless. If today's row is still missing, home shows the most recent earlier row; the empty card appears only when the table has no rows.
 
 ## Calendar
 

@@ -5,7 +5,7 @@ import {
   setSingleWinnerSchema,
   type SetSingleWinnerFormValues,
 } from '@/lib/validations/oscars';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { headers } from 'next/headers';
 import { prisma } from '@/lib/db';
 
@@ -80,6 +80,7 @@ export async function setSingleWinnerAction(input: SetSingleWinnerFormValues) {
     revalidatePath('/oscars');
     revalidatePath('/oscars/admin');
     revalidatePath('/oscars/results');
+    updateTag('oscars');
 
     return { success: true };
   } catch (error) {

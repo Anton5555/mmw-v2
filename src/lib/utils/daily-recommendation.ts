@@ -3,12 +3,43 @@
  */
 
 /**
- * Convert a date to a numeric seed for deterministic selection
+ * Timezone the club lives in. A "day" for the daily recommendation is the
+ * calendar date here, not in UTC.
  */
-export function getDateSeed(date: Date): number {
-  const dateStr = date.toISOString().split('T')[0]; // YYYY-MM-DD
+const ARGENTINA_TIME_ZONE = 'America/Argentina/Buenos_Aires';
+
+const argentinaDateFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: ARGENTINA_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/**
+ * The calendar date (YYYY-MM-DD) in Argentina for an instant, optionally
+ * shifted by whole days.
+ */
+export function getArgentinaDateKey(date: Date, offsetDays = 0): string {
+  const key = argentinaDateFormat.format(date); // YYYY-MM-DD
+  if (offsetDays === 0) return key;
+  const shifted = dateKeyToUTCDate(key);
+  shifted.setUTCDate(shifted.getUTCDate() + offsetDays);
+  return shifted.toISOString().split('T')[0];
+}
+
+/**
+ * UTC midnight of a YYYY-MM-DD key. This is how DailyRecommendation.date is stored.
+ */
+export function dateKeyToUTCDate(dateKey: string): Date {
+  return new Date(`${dateKey}T00:00:00.000Z`);
+}
+
+/**
+ * Convert a date key (YYYY-MM-DD) to a numeric seed for deterministic selection
+ */
+export function getDateSeed(dateKey: string): number {
   // Simple hash: sum of char codes
-  return dateStr.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  return dateKey.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
 }
 
 /**
@@ -38,13 +69,4 @@ export function selectFromArray<T>(array: T[], seed: number): T {
   }
   const index = seed % array.length;
   return array[index];
-}
-
-/**
- * Normalize a date to UTC midnight for consistent storage
- */
-export function normalizeDateToUTC(date: Date): Date {
-  const normalized = new Date(date);
-  normalized.setUTCHours(0, 0, 0, 0);
-  return normalized;
 }

@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cacheTag } from 'next/cache';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({
   movie: { findMany: vi.fn() },
@@ -6,27 +7,25 @@ const db = vi.hoisted(() => ({
   list: { findMany: vi.fn() },
   user: { findUnique: vi.fn() },
   mamParticipant: { findMany: vi.fn() },
-  dailyRecommendation: { upsert: vi.fn(), findUnique: vi.fn() },
+  dailyRecommendation: { create: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn() },
 }));
 
 vi.mock('@/lib/db', () => ({ prisma: db }));
 
-import { getDailyContentType, getDateSeed } from '@/lib/utils/daily-recommendation';
+import { dateKeyToUTCDate, getDailyContentType, getDateSeed } from '@/lib/utils/daily-recommendation';
 import { calculateAndSaveDailyRecommendation } from './calculate-daily-recommendation';
 import { getDailyRecommendation } from './daily-recommendation';
 
 type ContentType = 'movie' | 'list' | 'participant';
 
-/** A date whose deterministic seed selects the given content type. */
-function dateFor(type: ContentType): Date {
+/** A date key (YYYY-MM-DD) whose deterministic seed selects the given content type. */
+function dateFor(type: ContentType): string {
   for (let day = 1; day <= 10; day++) {
-    const date = new Date(Date.UTC(2026, 2, day, 12));
-    if (getDailyContentType(getDateSeed(date)) === type) return date;
+    const key = `2026-03-${String(day).padStart(2, '0')}`;
+    if (getDailyContentType(getDateSeed(key)) === type) return key;
   }
   throw new Error(`no date found for ${type}`);
 }
-
-const midnightUtc = (date: Date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -43,7 +42,7 @@ describe('calculateAndSaveDailyRecommendation', () => {
         success: false,
         error: 'No top 100 movies found',
       });
-      expect(db.dailyRecommendation.upsert).not.toHaveBeenCalled();
+      expect(db.dailyRecommendation.create).not.toHaveBeenCalled();
     });
 
     it('picks deterministically by date seed and credits the top review author', async () => {
@@ -55,6 +54,7 @@ describe('calculateAndSaveDailyRecommendation', () => {
       await expect(calculateAndSaveDailyRecommendation(date)).resolves.toEqual({
         success: true,
         type: 'movie',
+        created: true,
       });
 
       const expected = movies[getDateSeed(date) % movies.length];
@@ -62,15 +62,14 @@ describe('calculateAndSaveDailyRecommendation', () => {
         movieId: expected.id,
         isSpecialMention: false,
       });
-      const { where, create, update } = db.dailyRecommendation.upsert.mock.calls[0][0];
-      expect(where).toEqual({ date: midnightUtc(date) });
-      expect(create).toMatchObject({
+      const { data } = db.dailyRecommendation.create.mock.calls[0][0];
+      expect(data.date).toEqual(dateKeyToUTCDate(date));
+      expect(data).toMatchObject({
         type: 'movie',
         movieId: expected.id,
         curatorName: 'Ana',
         curatorImage: 'ana.png',
       });
-      expect(update).toMatchObject({ type: 'movie', movieId: expected.id });
     });
 
     it('falls back to the participant display name when they have no user account', async () => {
@@ -79,7 +78,7 @@ describe('calculateAndSaveDailyRecommendation', () => {
 
       await calculateAndSaveDailyRecommendation(date);
 
-      expect(db.dailyRecommendation.upsert.mock.calls[0][0].create).toMatchObject({
+      expect(db.dailyRecommendation.create.mock.calls[0][0].data).toMatchObject({
         curatorName: 'Ana D.',
         curatorImage: null,
       });
@@ -91,7 +90,7 @@ describe('calculateAndSaveDailyRecommendation', () => {
 
       await calculateAndSaveDailyRecommendation(date);
 
-      expect(db.dailyRecommendation.upsert.mock.calls[0][0].create).toMatchObject({
+      expect(db.dailyRecommendation.create.mock.calls[0][0].data).toMatchObject({
         curatorName: undefined,
         curatorImage: null,
       });
@@ -136,7 +135,7 @@ describe('calculateAndSaveDailyRecommendation', () => {
 
       const expected = lists[getDateSeed(date) % lists.length];
       expect(db.user.findUnique.mock.calls[0][0].where).toEqual({ id: expected.createdBy });
-      expect(db.dailyRecommendation.upsert.mock.calls[0][0].create).toMatchObject({
+      expect(db.dailyRecommendation.create.mock.calls[0][0].data).toMatchObject({
         type: 'list',
         listId: expected.id,
         curatorName: 'Bruno',
@@ -150,7 +149,7 @@ describe('calculateAndSaveDailyRecommendation', () => {
 
       await calculateAndSaveDailyRecommendation(date);
 
-      expect(db.dailyRecommendation.upsert.mock.calls[0][0].create).toMatchObject({
+      expect(db.dailyRecommendation.create.mock.calls[0][0].data).toMatchObject({
         curatorName: 'Comunidad',
         curatorImage: null,
       });
@@ -181,7 +180,7 @@ describe('calculateAndSaveDailyRecommendation', () => {
 
       await calculateAndSaveDailyRecommendation(date);
 
-      expect(db.dailyRecommendation.upsert.mock.calls[0][0].create).toMatchObject({
+      expect(db.dailyRecommendation.create.mock.calls[0][0].data).toMatchObject({
         type: 'participant',
         participantId: 1,
         curatorName: 'P1',
@@ -195,7 +194,7 @@ describe('calculateAndSaveDailyRecommendation', () => {
       await calculateAndSaveDailyRecommendation(date);
 
       expect(db.user.findUnique).not.toHaveBeenCalled();
-      expect(db.dailyRecommendation.upsert.mock.calls[0][0].create).toMatchObject({
+      expect(db.dailyRecommendation.create.mock.calls[0][0].data).toMatchObject({
         participantId: 2,
         curatorImage: null,
       });
@@ -210,44 +209,79 @@ describe('calculateAndSaveDailyRecommendation', () => {
     });
   });
 
-  it('is idempotent: saves with upsert keyed on the UTC-midnight date', async () => {
+  it('does not overwrite an existing day: no create, no update', async () => {
+    const date = dateFor('list');
+    db.dailyRecommendation.findUnique.mockResolvedValue({ type: 'list' });
+
+    await expect(calculateAndSaveDailyRecommendation(date)).resolves.toEqual({
+      success: true,
+      type: 'list',
+      created: false,
+    });
+
+    expect(db.dailyRecommendation.findUnique.mock.calls[0][0].where).toEqual({
+      date: dateKeyToUTCDate(date),
+    });
+    expect(db.dailyRecommendation.create).not.toHaveBeenCalled();
+    expect(db.list.findMany).not.toHaveBeenCalled();
+  });
+
+  it('treats a unique violation from a concurrent run as already existing', async () => {
+    db.dailyRecommendation.findUnique.mockResolvedValue(null);
     db.list.findMany.mockResolvedValue([{ id: 1, createdBy: 'u' }]);
     db.user.findUnique.mockResolvedValue(null);
-    const lateInDay = new Date(dateFor('list').getTime() + 9 * 3_600_000);
-
-    await calculateAndSaveDailyRecommendation(lateInDay);
-
-    expect(db.dailyRecommendation.upsert.mock.calls[0][0].where.date.toISOString()).toBe(
-      midnightUtc(lateInDay).toISOString()
+    db.dailyRecommendation.create.mockRejectedValue(
+      Object.assign(new Error('Unique constraint failed'), { code: 'P2002' })
     );
+
+    await expect(calculateAndSaveDailyRecommendation(dateFor('list'))).resolves.toEqual({
+      success: true,
+      type: 'list',
+      created: false,
+    });
+    expect(db.dailyRecommendation.create).toHaveBeenCalledOnce();
   });
 });
 
 describe('getDailyRecommendation', () => {
-  const NOW = new Date('2026-03-05T18:30:00Z');
+  const KEY = '2026-03-05';
 
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(NOW);
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('looks up the recommendation for today (UTC midnight) by default', async () => {
+  it('is cached under the daily-recommendation tag', async () => {
     db.dailyRecommendation.findUnique.mockResolvedValue(null);
-    await expect(getDailyRecommendation()).resolves.toBeNull();
+    db.dailyRecommendation.findFirst.mockResolvedValue(null);
+    await getDailyRecommendation(KEY);
+    expect(cacheTag).toHaveBeenCalledWith('daily-recommendation');
+  });
+
+  it('looks up the row for the given Argentina date key', async () => {
+    db.dailyRecommendation.findUnique.mockResolvedValue(null);
+    db.dailyRecommendation.findFirst.mockResolvedValue(null);
+    await expect(getDailyRecommendation(KEY)).resolves.toBeNull();
     expect(db.dailyRecommendation.findUnique.mock.calls[0][0].where).toEqual({
       date: new Date('2026-03-05T00:00:00Z'),
     });
   });
 
-  it('accepts an explicit date', async () => {
+  it('falls back to the latest earlier row when today has none', async () => {
     db.dailyRecommendation.findUnique.mockResolvedValue(null);
-    await getDailyRecommendation(new Date('2026-01-02T23:00:00Z'));
-    expect(db.dailyRecommendation.findUnique.mock.calls[0][0].where).toEqual({
-      date: new Date('2026-01-02T00:00:00Z'),
+    db.dailyRecommendation.findFirst.mockResolvedValue({
+      type: 'movie',
+      movie: { id: 9 },
+      curatorName: null,
     });
+    await expect(getDailyRecommendation(KEY)).resolves.toMatchObject({
+      type: 'movie',
+      movie: { id: 9 },
+    });
+    const args = db.dailyRecommendation.findFirst.mock.calls[0][0];
+    expect(args.where).toEqual({ date: { lt: new Date('2026-03-05T00:00:00Z') } });
+    expect(args.orderBy).toEqual({ date: 'desc' });
+  });
+
+  it('returns null when the table is empty', async () => {
+    db.dailyRecommendation.findUnique.mockResolvedValue(null);
+    db.dailyRecommendation.findFirst.mockResolvedValue(null);
+    await expect(getDailyRecommendation(KEY)).resolves.toBeNull();
   });
 
   it('returns a movie recommendation with the stored curator', async () => {
@@ -257,7 +291,7 @@ describe('getDailyRecommendation', () => {
       curatorName: 'Ana',
       curatorImage: 'ana.png',
     });
-    await expect(getDailyRecommendation()).resolves.toEqual({
+    await expect(getDailyRecommendation(KEY)).resolves.toEqual({
       type: 'movie',
       movie: { id: 1 },
       curator: { name: 'Ana', image: 'ana.png' },
@@ -266,7 +300,7 @@ describe('getDailyRecommendation', () => {
 
   it('omits the curator when none was stored', async () => {
     db.dailyRecommendation.findUnique.mockResolvedValue({ type: 'movie', movie: { id: 1 }, curatorName: null });
-    const result = await getDailyRecommendation();
+    const result = await getDailyRecommendation(KEY);
     expect(result).toMatchObject({ type: 'movie', curator: undefined });
   });
 
@@ -277,7 +311,7 @@ describe('getDailyRecommendation', () => {
     ['unknown', { type: 'weekly-special' }],
   ])('returns null when a %s recommendation has nothing to show', async (_label, row) => {
     db.dailyRecommendation.findUnique.mockResolvedValue(row);
-    await expect(getDailyRecommendation()).resolves.toBeNull();
+    await expect(getDailyRecommendation(KEY)).resolves.toBeNull();
   });
 
   it('for lists, prefers the stored curator over the creator lookup', async () => {
@@ -288,7 +322,7 @@ describe('getDailyRecommendation', () => {
       curatorImage: null,
     });
     db.user.findUnique.mockResolvedValue({ name: 'Creator', image: 'c.png' });
-    const result = await getDailyRecommendation();
+    const result = await getDailyRecommendation(KEY);
     expect(result).toMatchObject({ curator: { name: 'Stored', image: undefined } });
   });
 
@@ -297,12 +331,12 @@ describe('getDailyRecommendation', () => {
     db.dailyRecommendation.findUnique.mockResolvedValue(row);
 
     db.user.findUnique.mockResolvedValueOnce({ name: 'Creator', image: 'c.png' });
-    await expect(getDailyRecommendation()).resolves.toMatchObject({
+    await expect(getDailyRecommendation(KEY)).resolves.toMatchObject({
       curator: { name: 'Creator', image: 'c.png' },
     });
 
     db.user.findUnique.mockResolvedValueOnce(null);
-    await expect(getDailyRecommendation()).resolves.toMatchObject({
+    await expect(getDailyRecommendation(KEY)).resolves.toMatchObject({
       curator: { name: 'Comunidad', image: undefined },
     });
   });
@@ -313,7 +347,7 @@ describe('getDailyRecommendation', () => {
       curatorName: null,
       participant: { displayName: 'P1', user: { name: 'U', image: 'u.png' } },
     });
-    await expect(getDailyRecommendation()).resolves.toMatchObject({
+    await expect(getDailyRecommendation(KEY)).resolves.toMatchObject({
       type: 'participant',
       curator: { name: 'P1', image: 'u.png' },
     });

@@ -1,5 +1,6 @@
+import { cacheLife, cacheTag } from 'next/cache';
 import { prisma } from '@/lib/db';
-import { normalizeDateToUTC } from '@/lib/utils/daily-recommendation';
+import { dateKeyToUTCDate } from '@/lib/utils/daily-recommendation';
 import type { Movie, List, MamParticipant } from '@generated/prisma/client';
 
 export type DailyRecommendationData =
@@ -22,42 +23,53 @@ export type DailyRecommendationData =
       curator: { name: string; image?: string | null };
     };
 
-/**
- * Get the daily recommendation for a specific date (defaults to today)
- */
-export async function getDailyRecommendation(
-  date?: Date
-): Promise<DailyRecommendationData | null> {
-  'use cache';
-  const targetDate = date || new Date();
-  const normalizedDate = normalizeDateToUTC(targetDate);
-
-  const recommendation = await prisma.dailyRecommendation.findUnique({
-    where: { date: normalizedDate },
+const recommendationInclude = {
+  movie: true,
+  list: true,
+  participant: {
     include: {
-      movie: true,
-      list: true,
-      participant: {
-        include: {
-          user: {
-            select: {
-              name: true,
-              image: true,
-            },
-          },
-          _count: {
-            select: {
-              picks: {
-                where: {
-                  isSpecialMention: false,
-                },
-              },
+      user: {
+        select: {
+          name: true,
+          image: true,
+        },
+      },
+      _count: {
+        select: {
+          picks: {
+            where: {
+              isSpecialMention: false,
             },
           },
         },
       },
     },
-  });
+  },
+} as const;
+
+/**
+ * Get the daily recommendation for an Argentina date key (YYYY-MM-DD).
+ * The key is an argument so the cache entry changes every day. When today's row
+ * is missing (cron late or skipped), the most recent earlier row is shown.
+ */
+export async function getDailyRecommendation(
+  dateKey: string
+): Promise<DailyRecommendationData | null> {
+  'use cache';
+  cacheTag('daily-recommendation');
+  cacheLife('hours');
+  const date = dateKeyToUTCDate(dateKey);
+
+  const recommendation =
+    (await prisma.dailyRecommendation.findUnique({
+      where: { date },
+      include: recommendationInclude,
+    })) ??
+    (await prisma.dailyRecommendation.findFirst({
+      where: { date: { lt: date } },
+      orderBy: { date: 'desc' },
+      include: recommendationInclude,
+    }));
 
   if (!recommendation) {
     return null;

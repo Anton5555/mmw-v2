@@ -1,8 +1,20 @@
+import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { getTomorrowEvents } from '@/lib/api/telegram-events';
 import { sendTelegramMessage, formatEventMessage } from '@/lib/utils/telegram';
 import { validateCronAuth } from '@/lib/utils/cron-auth';
 import { calculateAndSaveDailyRecommendation } from '@/lib/api/calculate-daily-recommendation';
+import { getArgentinaDateKey } from '@/lib/utils/daily-recommendation';
+
+function emptyRecommendation() {
+  return {
+    dateKey: null as string | null,
+    success: false,
+    type: null as string | null,
+    created: false,
+    error: null as string | null,
+  };
+}
 
 export async function GET(request: NextRequest) {
   // Validate authorization
@@ -18,8 +30,9 @@ export async function GET(request: NextRequest) {
     },
     recommendation: {
       success: false,
-      type: null as string | null,
       error: null as string | null,
+      today: emptyRecommendation(),
+      tomorrow: emptyRecommendation(),
     },
   };
 
@@ -79,15 +92,38 @@ export async function GET(request: NextRequest) {
       error instanceof Error ? error.message : 'Unknown error';
   }
 
-  // Handle daily recommendation (new functionality)
+  // Make sure a recommendation exists for Argentina today and tomorrow.
+  // Create-only, so a late or repeated run never changes what members saw.
   try {
-    const today = new Date();
-    const recommendationResult = await calculateAndSaveDailyRecommendation(
-      today
-    );
-    results.recommendation.success = recommendationResult.success;
-    results.recommendation.type = recommendationResult.type || null;
-    results.recommendation.error = recommendationResult.error || null;
+    const now = new Date();
+    const slots = [
+      [results.recommendation.today, getArgentinaDateKey(now)],
+      [results.recommendation.tomorrow, getArgentinaDateKey(now, 1)],
+    ] as const;
+    let anyCreated = false;
+
+    for (const [slot, dateKey] of slots) {
+      slot.dateKey = dateKey;
+      try {
+        const result = await calculateAndSaveDailyRecommendation(dateKey);
+        slot.success = result.success;
+        slot.type = result.type || null;
+        slot.created = result.created ?? false;
+        slot.error = result.error || null;
+        anyCreated ||= slot.created;
+      } catch (error) {
+        console.error('Daily recommendation cron job failed:', error);
+        slot.error = error instanceof Error ? error.message : 'Unknown error';
+      }
+    }
+
+    // A fallback result may be cached under today's key; drop it now.
+    if (anyCreated) revalidateTag('daily-recommendation', { expire: 0 });
+
+    results.recommendation.success =
+      results.recommendation.today.success && results.recommendation.tomorrow.success;
+    results.recommendation.error =
+      results.recommendation.today.error || results.recommendation.tomorrow.error;
   } catch (error) {
     console.error('Daily recommendation cron job failed:', error);
     results.recommendation.error =

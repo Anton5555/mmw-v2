@@ -91,6 +91,10 @@ Sources: [Telegram movie trivia bot](8f695428-bcb6-4536-9802-d6a03a42f5d5), [IMD
 
 **Telegram posts only while open.** The group gets the announcement, each add while the list is OPEN, and the close and approve messages. The owner's edits during review are not posted: they are curation of a finished list, and one message per swap would flood the group right when the admin has closed it. A "Lista completa" is not announced because nobody can add to it.
 
+### Daily recommendation is keyed by the Argentina date and create-only
+
+`DailyRecommendation` has one row per `America/Argentina/Buenos_Aires` date, stored as UTC midnight of that date, and the cron only creates rows (today and tomorrow), never overwrites. Why: the UTC key made home empty from 21:00 ART, and the old upsert let a re-run change a pick members had already seen. If today's row is still missing, home falls back to the latest earlier row.
+
 ### Board stays in the tree but off
 
 **Verified.** `BOARD_ENABLED = false` rather than deleting the feature. Sidebar, proxy, actions, and `/api/board` all honor the flag.
