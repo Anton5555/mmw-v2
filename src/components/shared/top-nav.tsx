@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -14,21 +14,11 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
-import { BOARD_ENABLED } from '@/lib/config/features';
-import { useOpenMovieSearch } from '@/components/movie/movie-search-palette';
+import { aboutItem, navItems } from '@/lib/nav-items';
+import { isMac, useOpenMovieSearch } from '@/components/movie/movie-search-palette';
 import { NavUser } from './nav-user';
 
-const navItems = [
-  { title: 'Listas', url: '/lists' },
-  { title: 'Calendario', url: '/calendar' },
-  ...(BOARD_ENABLED ? [{ title: 'Tablero', url: '/board' }] : []),
-  { title: 'MAM', url: '/mam' },
-  { title: 'IMDB LTA', url: '/imdb-lta' },
-  { title: 'Top del Año', url: '/year-tops' },
-  { title: 'Oscalos', url: '/oscars' },
-];
-
-const aboutItem = { title: 'Sobre la app', url: '/about' };
+const subscribeNever = () => () => {};
 
 function isActive(pathname: string, url: string) {
   return pathname === url || pathname.startsWith(`${url}/`);
@@ -38,6 +28,8 @@ export function TopNav({ user }: { user: User }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const openSearch = useOpenMovieSearch();
+  // Mac is detected after mount so the server and first client render agree.
+  const mac = useSyncExternalStore(subscribeNever, isMac, () => false);
 
   const desktopLink = (item: { title: string; url: string }) => {
     const active = isActive(pathname, item.url);
@@ -95,10 +87,22 @@ export function TopNav({ user }: { user: User }) {
           <button
             type="button"
             onClick={openSearch}
-            aria-label="Buscar película (Ctrl+K)"
-            className="flex size-10 items-center justify-center text-foreground hover:bg-accent active:bg-accent focus-visible:outline-2 focus-visible:outline-primary"
+            aria-label="Buscar (Ctrl+K)"
+            className="flex size-10 items-center justify-center text-foreground hover:bg-accent active:bg-accent focus-visible:outline-2 focus-visible:outline-primary lg:hidden"
           >
             <Search className="size-5" />
+          </button>
+          <button
+            type="button"
+            onClick={openSearch}
+            aria-label="Buscar (Ctrl+K)"
+            className="hidden h-9 items-center gap-2 rounded-md border border-border px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary lg:flex"
+          >
+            <Search className="size-4" />
+            <span>Buscar…</span>
+            <kbd className="ml-2 rounded-sm border border-border bg-muted px-1.5 py-0.5 font-sans text-xs text-muted-foreground">
+              {mac ? '⌘K' : 'Ctrl K'}
+            </kbd>
           </button>
 
           <NavUser user={user} />
