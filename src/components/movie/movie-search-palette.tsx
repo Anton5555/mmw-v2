@@ -73,6 +73,9 @@ function PaletteBody({ close }: { close: () => void }) {
           if (latest.current !== trimmed) return; // out-of-order response
           if (res.ok) {
             setResults(res.results);
+            // New results replace the list: highlight the first one so Enter
+            // opens it (a stale value from the previous list matches nothing).
+            setSelected(res.results[0] ? String(res.results[0].id) : '');
             setError(false);
           } else {
             setError(true);
