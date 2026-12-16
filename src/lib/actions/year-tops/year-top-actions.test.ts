@@ -7,7 +7,9 @@ const mocks = vi.hoisted(() => ({
   publishSeason: vi.fn(),
   updateSeasonDeadline: vi.fn(),
   addPick: vi.fn(),
+  placePick: vi.fn(),
   removePick: vi.fn(),
+  movePickToDraft: vi.fn(),
   movePick: vi.fn(),
   addDraft: vi.fn(),
   removeDraft: vi.fn(),
@@ -21,7 +23,9 @@ vi.mock('@/lib/api/year-top-submission', () => ({
   publishSeason: mocks.publishSeason,
   updateSeasonDeadline: mocks.updateSeasonDeadline,
   addPick: mocks.addPick,
+  placePick: mocks.placePick,
   removePick: mocks.removePick,
+  movePickToDraft: mocks.movePickToDraft,
   movePick: mocks.movePick,
   addDraft: mocks.addDraft,
   removeDraft: mocks.removeDraft,
@@ -34,6 +38,8 @@ import { reopenSeasonAction } from './reopen-season';
 import { publishSeasonAction } from './publish-season';
 import { setSeasonDeadlineAction } from './set-season-deadline';
 import { addYearTopPickAction } from './add-pick';
+import { placeYearTopPickAction } from './place-pick';
+import { moveYearTopPickToDraftAction } from './move-pick-to-draft';
 import { removeYearTopPickAction } from './remove-pick';
 import { moveYearTopPickAction } from './move-pick';
 import { addYearTopDraftAction } from './add-draft';
@@ -128,6 +134,76 @@ describe('member pick actions', () => {
     expect(await addYearTopPickAction({ year: 2026, movieId: 5, pickType: 'TOP_10' })).toEqual({
       ok: false,
       error: 'Ya tenés 10 películas en el Top 10',
+    });
+  });
+});
+
+describe('placeYearTopPickAction', () => {
+  const input = { year: 2026, movieId: 5, pickType: 'TOP_10' as const, position: 2 };
+
+  it('refuses anonymous users', async () => {
+    mocks.getSession.mockResolvedValue(null);
+    expect(await placeYearTopPickAction(input)).toMatchObject({ ok: false });
+    expect(mocks.placePick).not.toHaveBeenCalled();
+  });
+
+  it('acts on the session user, never an id from the input', async () => {
+    expect(
+      await placeYearTopPickAction({ ...input, from: 'WORST_3', userId: 'someone-else' } as never)
+    ).toEqual({ ok: true });
+    expect(mocks.placePick).toHaveBeenCalledWith({
+      userId: 'u1',
+      userName: 'Ana',
+      year: 2026,
+      movieId: 5,
+      pickType: 'TOP_10',
+      position: 2,
+      from: 'WORST_3',
+    });
+  });
+
+  it('validates position and returns { ok: false, error } on rule errors', async () => {
+    mocks.placePick.mockClear();
+    expect(await placeYearTopPickAction({ ...input, position: 0 })).toMatchObject({ ok: false });
+    expect(await placeYearTopPickAction({ ...input, position: 11 })).toMatchObject({ ok: false });
+    expect(await placeYearTopPickAction({ ...input, position: 1.5 })).toMatchObject({ ok: false });
+    expect(mocks.placePick).not.toHaveBeenCalled();
+
+    mocks.placePick.mockRejectedValue(new ListActionError('Ya tenés 10 películas en el Top 10'));
+    expect(await placeYearTopPickAction(input)).toEqual({
+      ok: false,
+      error: 'Ya tenés 10 películas en el Top 10',
+    });
+  });
+});
+
+describe('moveYearTopPickToDraftAction', () => {
+  const input = { year: 2026, movieId: 5, pickType: 'TOP_10' as const };
+
+  it('refuses anonymous users', async () => {
+    mocks.getSession.mockResolvedValue(null);
+    expect(await moveYearTopPickToDraftAction(input)).toMatchObject({ ok: false });
+    expect(mocks.movePickToDraft).not.toHaveBeenCalled();
+  });
+
+  it('acts on the session user, never an id from the input', async () => {
+    expect(
+      await moveYearTopPickToDraftAction({ ...input, userId: 'someone-else' } as never)
+    ).toEqual({ ok: true });
+    expect(mocks.movePickToDraft).toHaveBeenCalledWith({
+      userId: 'u1',
+      userName: 'Ana',
+      year: 2026,
+      movieId: 5,
+      pickType: 'TOP_10',
+    });
+  });
+
+  it('returns rule errors as { ok: false, error }', async () => {
+    mocks.movePickToDraft.mockRejectedValue(new ListActionError('Esa película no está en tu lista'));
+    expect(await moveYearTopPickToDraftAction(input)).toEqual({
+      ok: false,
+      error: 'Esa película no está en tu lista',
     });
   });
 });

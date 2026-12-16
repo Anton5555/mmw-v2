@@ -278,6 +278,47 @@ export async function listSubmissionStatus(year: number) {
 
 type PickTarget = { userId: string; year: number; movieId: number; pickType: YearTopPickType };
 
+type OwnPick = { id: number; movieId: number; pickType: YearTopPickType };
+
+async function loadAllOwnPicks(
+  tx: Prisma.TransactionClient,
+  participantId: number,
+  year: number
+): Promise<OwnPick[]> {
+  return tx.yearTopPick.findMany({
+    where: { participantId, year },
+    orderBy: [{ position: 'asc' }, { id: 'asc' }],
+    select: { id: true, movieId: true, pickType: true },
+  });
+}
+
+function fullListError(pickType: YearTopPickType) {
+  return new ListActionError(
+    pickType === 'TOP_10'
+      ? 'Ya tenés 10 películas en el Top 10'
+      : 'Ya tenés 3 películas en Peores'
+  );
+}
+
+/** Rules for a movie that is not yet in `pickType`. Returns the current picks of that list. */
+function checkCanAdd(own: OwnPick[], pickType: YearTopPickType, movieId: number) {
+  const sameType = own.filter((p) => p.pickType === pickType);
+
+  if (sameType.some((p) => p.movieId === movieId)) {
+    throw new ListActionError(`Esa película ya está en tu lista de ${PICK_LABELS[pickType]}`);
+  }
+  if (pickType === 'TOP_10' && own.some((p) => p.pickType === 'WORST_3' && p.movieId === movieId)) {
+    throw new ListActionError('Esa película ya está en tus Peores: no puede estar también en el Top 10');
+  }
+  if (pickType === 'WORST_3' && own.some((p) => p.pickType === 'TOP_10' && p.movieId === movieId)) {
+    throw new ListActionError('Esa película ya está en tu Top 10: no puede estar también en Peores');
+  }
+  if (pickType !== 'BEST_SEEN' && sameType.length >= PICK_LIMITS[pickType]) {
+    throw fullListError(pickType);
+  }
+  return sameType;
+}
+
 export async function addPick({
   userId,
   userName,
@@ -290,34 +331,14 @@ export async function addPick({
     await assertOpen(tx, year);
     const participant = await ensureParticipant(tx, userId, userName);
 
-    const own = await tx.yearTopPick.findMany({
-      where: { participantId: participant.id, year },
-      orderBy: [{ position: 'asc' }, { id: 'asc' }],
-      select: { id: true, movieId: true, pickType: true },
-    });
-    const sameType = own.filter((p) => p.pickType === pickType);
-
-    if (sameType.some((p) => p.movieId === movieId)) {
-      throw new ListActionError(`Esa película ya está en tu lista de ${PICK_LABELS[pickType]}`);
-    }
-    if (pickType === 'TOP_10' && own.some((p) => p.pickType === 'WORST_3' && p.movieId === movieId)) {
-      throw new ListActionError('Esa película ya está en tus Peores: no puede estar también en el Top 10');
-    }
-    if (pickType === 'WORST_3' && own.some((p) => p.pickType === 'TOP_10' && p.movieId === movieId)) {
-      throw new ListActionError('Esa película ya está en tu Top 10: no puede estar también en Peores');
-    }
+    const own = await loadAllOwnPicks(tx, participant.id, year);
+    const sameType = checkCanAdd(own, pickType, movieId);
 
     if (pickType === 'BEST_SEEN') {
       // One movie only: a new choice replaces the old one.
       await tx.yearTopPick.deleteMany({
         where: { participantId: participant.id, year, pickType },
       });
-    } else if (sameType.length >= PICK_LIMITS[pickType]) {
-      throw new ListActionError(
-        pickType === 'TOP_10'
-          ? 'Ya tenés 10 películas en el Top 10'
-          : 'Ya tenés 3 películas en Peores'
-      );
     }
 
     const position = pickType === 'BEST_SEEN' ? null : sameType.length + 1;
@@ -334,6 +355,106 @@ export async function addPick({
   });
 }
 
+const RANKED_TYPES: YearTopPickType[] = ['TOP_10', 'WORST_3'];
+
+/**
+ * Puts a movie at a drop spot (1-based, clamped to the list).
+ * - already in the target list: reorder;
+ * - Mejor vista: copy, replacing the current one;
+ * - `from` is the other ranked list: move (leaves `from`, joins the target);
+ * - otherwise (Borrador, or a copy from Mejor vista): same rules as `addPick`, inserted at `position`.
+ */
+export async function placePick({
+  userId,
+  userName,
+  year,
+  movieId,
+  pickType,
+  position,
+  from,
+}: PickTarget & { userName: string; position: number; from?: YearTopPickType }): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await lockMember(tx, userId);
+    await assertOpen(tx, year);
+    const participant = await ensureParticipant(tx, userId, userName);
+
+    const own = await loadAllOwnPicks(tx, participant.id, year);
+    const sameType = own.filter((p) => p.pickType === pickType);
+    const existing = sameType.find((p) => p.movieId === movieId);
+
+    const insertAt = (ids: number[], id: number) => {
+      const next = [...ids];
+      next.splice(Math.min(Math.max(position, 1), next.length + 1) - 1, 0, id);
+      return next;
+    };
+
+    if (existing) {
+      if (pickType === 'BEST_SEEN') return;
+      const others = sameType.filter((p) => p.id !== existing.id).map((p) => p.id);
+      await renumber(tx, pickType, insertAt(others, existing.id));
+      return;
+    }
+
+    const create = (pos: number | null) =>
+      tx.yearTopPick.create({
+        data: {
+          participantId: participant.id,
+          movieId,
+          year,
+          pickType,
+          position: pos,
+          isTopPosition: pos === 1,
+        },
+      });
+
+    if (pickType === 'BEST_SEEN') {
+      checkCanAdd(own, pickType, movieId);
+      await tx.yearTopPick.deleteMany({
+        where: { participantId: participant.id, year, pickType },
+      });
+      await create(null);
+      return;
+    }
+
+    const isMove =
+      from !== undefined && from !== pickType && RANKED_TYPES.includes(from);
+    if (isMove) {
+      const source = own.filter((p) => p.pickType === from);
+      const moving = source.find((p) => p.movieId === movieId);
+      if (!moving) throw new ListActionError('Esa película no está en tu lista');
+      if (sameType.length >= PICK_LIMITS[pickType]) throw fullListError(pickType);
+
+      await tx.yearTopPick.delete({ where: { id: moving.id } });
+      await renumber(
+        tx,
+        from,
+        source.filter((p) => p.id !== moving.id).map((p) => p.id)
+      );
+      const created = await create(sameType.length + 1);
+      await renumber(
+        tx,
+        pickType,
+        insertAt(
+          sameType.map((p) => p.id),
+          created.id
+        )
+      );
+      return;
+    }
+
+    checkCanAdd(own, pickType, movieId);
+    const created = await create(sameType.length + 1);
+    await renumber(
+      tx,
+      pickType,
+      insertAt(
+        sameType.map((p) => p.id),
+        created.id
+      )
+    );
+  });
+}
+
 async function loadOwnPicks(
   tx: Prisma.TransactionClient,
   { userId, year, pickType }: Omit<PickTarget, 'movieId'>
@@ -347,20 +468,49 @@ async function loadOwnPicks(
   });
 }
 
+/** Takes a movie out of one of the member's pick lists and renumbers the rest. */
+async function removeOwnPick(tx: Prisma.TransactionClient, target: PickTarget) {
+  const picks = await loadOwnPicks(tx, target);
+  const found = picks.find((p) => p.movieId === target.movieId);
+  if (!found) throw new ListActionError('Esa película no está en tu lista');
+
+  await tx.yearTopPick.delete({ where: { id: found.id } });
+  await renumber(
+    tx,
+    target.pickType,
+    picks.filter((p) => p.id !== found.id).map((p) => p.id)
+  );
+}
+
 export async function removePick(target: PickTarget): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await lockMember(tx, target.userId);
     await assertOpen(tx, target.year);
-    const picks = await loadOwnPicks(tx, target);
-    const found = picks.find((p) => p.movieId === target.movieId);
-    if (!found) throw new ListActionError('Esa película no está en tu lista');
+    await removeOwnPick(tx, target);
+  });
+}
 
-    await tx.yearTopPick.delete({ where: { id: found.id } });
-    await renumber(
-      tx,
-      target.pickType,
-      picks.filter((p) => p.id !== found.id).map((p) => p.id)
-    );
+/** Removes a pick and keeps the movie in Borrador (created if missing), in one save. */
+export async function movePickToDraft({
+  userName,
+  ...target
+}: PickTarget & { userName: string }): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await lockMember(tx, target.userId);
+    await assertOpen(tx, target.year);
+    await ensureParticipant(tx, target.userId, userName);
+    await removeOwnPick(tx, target);
+    await tx.yearTopDraft.upsert({
+      where: {
+        userId_year_movieId: {
+          userId: target.userId,
+          year: target.year,
+          movieId: target.movieId,
+        },
+      },
+      create: { userId: target.userId, year: target.year, movieId: target.movieId },
+      update: {},
+    });
   });
 }
 

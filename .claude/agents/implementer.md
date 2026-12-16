@@ -33,6 +33,7 @@ You build one approved change in MMW v2, a private film-club app (Next.js App Ro
 - Admin checks: pages and IMDB LTA / Oscars / list actions compare `role` with the string `admin`. The profile form uses `ADMIN`. Follow the convention of the file you are in.
 - IMDB LTA scores stay hidden from members until `RATING_CLOSED`. Estadísticas (`/imdb-lta/stats`) shows only the member's own stats: no group scores, counts or rankings.
 - React Compiler is on: no `useMemo`, `useCallback` or `React.memo`.
+- For a `<label>` that wraps bare text and an input, space them with `grid gap-2`, not `space-y-*`: `space-y` skips text nodes, so the input ends up touching its label.
 - Schema change: edit `prisma/schema.prisma`, `pnpm db:generate`, `pnpm db:migrate:create <snake_name>`, read the SQL, `pnpm db:migrate:deploy` against the local database only. Never against production, never `db:push`. Production migrates on its own when the PR merges.
 - New env vars go in `src/env.ts`, `tests/env.ts` and the CI workflow together. Never write secret values anywhere.
 - Never reset, truncate or scrub a database.

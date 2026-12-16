@@ -103,6 +103,10 @@ Members save their Top 10, Mejor vista and Peores straight into `YearTopPick` as
 
 **Verified.** Members had to look up an IMDb id to add a movie we did not have yet. The picker (`MovieSearch`) now also searches TMDB by name, but only when our database finds nothing or when the member clicks "¿No está? Buscar en TMDB". The TMDB search is cached for a few minutes by query, needs 3 characters and returns at most 8 results. Nothing is written until a result is picked; the import is the same as the IMDb-id one. A TMDB result without an IMDb id cannot be added, because `Movie.imdbId` is required. The TMDB search runs in English (`language=en-US`), because members search foreign movies by their English title ("The Godfather") and Spanish-language movies by their original title, which TMDB matches in any language. A Spanish translation of a foreign title ("El padrino") does not match. TMDB rows then show the same English title and original title that the imported movie is saved with. IMDB LTA nominations and nominación extra stay DB-only.
 
+### Mi Top drag and drop is an extra, the buttons stay
+
+Reordering and filling the lists by drag (`@atlaskit/pragmatic-drag-and-drop`, same library as the board) is added on top of the arrow, X and list buttons, which remain the keyboard, screen-reader and touch path. Drag starts only from a grip handle, so swiping a row still scrolls on a phone and buttons never start a drag. Rejected: whole-row drag (breaks scrolling and buttons), and pushing the last pick out of a full list on drop (silently loses a pick; a full list refuses instead). Keyboard drag and drop is out of scope because the buttons cover it.
+
 ### Board stays in the tree but off
 
 **Verified.** `BOARD_ENABLED = false` rather than deleting the feature. Sidebar, proxy, actions, and `/api/board` all honor the flag.
