@@ -82,6 +82,11 @@ export function BreadcrumbsNav() {
 
   // Top-level pages (/mam, /calendar...) already show their own title
   if (breadcrumbItems.length <= 1 && !currentPageLabel) return null;
+  // Nothing to lead back to (/miembro/[slug]): the label alone would just
+  // repeat the page heading.
+  if (breadcrumbItems.length === 0 && intermediateBreadcrumbs.length === 0) {
+    return null;
+  }
 
   // Sections with their own tab row already say where you are.
   const hasOwnTabs =
@@ -143,10 +148,7 @@ export function BreadcrumbsNav() {
 
           {currentPageLabel && (
             <>
-              {/* /miembro/[slug] has no path crumbs before the label */}
-              {(breadcrumbItems.length > 0 ||
-                intermediateBreadcrumbs.length > 0) &&
-                separator}
+              {separator}
               <BreadcrumbItem className="min-w-0">
                 <BreadcrumbPage className="block truncate py-2.5 text-sm font-medium text-foreground">
                   {currentPageLabel}
