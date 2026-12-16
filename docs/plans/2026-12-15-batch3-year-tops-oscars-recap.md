@@ -46,6 +46,7 @@ An admin creates next year's edition from the app instead of `pnpm seed:oscars`.
 - Re-importing (replace categories and nominees) is allowed only while the edition has **zero ballots**. After the first ballot the nominees are frozen (ballots are one-shot, DECISIONS).
 - The ceremony date stays editable.
 - Found while mapping: an active edition with zero categories lets the ballot form jump to the submit step, and `submitBallotAction` would accept an empty ballot. Guard both: the action refuses an edition with no categories (`{ ok: false, error }`), and `/oscars` shows "Todavía no están las nominaciones" instead of the form.
+- Every action that creates, replaces, activates or edits an edition calls `updateTag('oscars')`, so the cached edition and categories (and the planned Oscalos archive) pick up the change.
 - Movies are created through `findOrCreateMovieByImdbId`, which sets `tmdbId` (the seed scripts did not).
 
 ### Rules touched

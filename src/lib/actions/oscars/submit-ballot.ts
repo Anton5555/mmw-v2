@@ -67,6 +67,11 @@ export async function submitBallotAction(input: SubmitBallotFormValues) {
     },
   });
 
+  // An edition without nominees cannot be voted (an empty ballot would pass the checks below)
+  if (categories.length === 0) {
+    return { ok: false as const, error: 'Todavía no están las nominaciones' };
+  }
+
   // Validate that all categories have selections
   const categoryIds = new Set(categories.map((c) => c.id.toString()));
   const selectionCategoryIds = new Set(Object.keys(validatedInput.selections));

@@ -112,6 +112,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('OscarBallotForm — edition without nominees', () => {
+  it('shows a notice instead of the form', () => {
+    renderForm({ categories: [] });
+    expect(screen.getByText('Todavía no están las nominaciones')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ver Resumen/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('OscarBallotForm — stepping through categories', () => {
   it('starts on the first category with navigation gated on a selection', async () => {
     const user = userEvent.setup();
@@ -212,7 +220,7 @@ describe('OscarBallotForm — review step', () => {
 
 describe('OscarBallotForm — submitting', () => {
   it('sends selections keyed by category id, then redirects to the summary', async () => {
-    mocks.submitBallotAction.mockResolvedValue(undefined);
+    mocks.submitBallotAction.mockResolvedValue({ success: true, ballotId: 'b1' });
     const user = userEvent.setup();
     renderForm();
     await reachReview(user);
@@ -225,6 +233,18 @@ describe('OscarBallotForm — submitting', () => {
     });
     expect(mocks.push).toHaveBeenCalledWith('/oscars?submitted=true');
     expect(mocks.refresh).toHaveBeenCalled();
+  });
+
+  it('toasts a returned error and does not redirect', async () => {
+    mocks.submitBallotAction.mockResolvedValue({ ok: false, error: 'Todavía no están las nominaciones' });
+    const user = userEvent.setup();
+    renderForm();
+    await reachReview(user);
+
+    await click(user, /Enviar Los Oscalos/);
+
+    expect(mocks.toastError).toHaveBeenCalledWith('Todavía no están las nominaciones');
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 
   it('toasts the server error message and does not redirect', async () => {

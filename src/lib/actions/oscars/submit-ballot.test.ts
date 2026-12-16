@@ -89,6 +89,15 @@ describe('submitBallotAction — guards', () => {
   });
 });
 
+describe('submitBallotAction — empty edition', () => {
+  it('refuses an edition with no categories, returning the error', async () => {
+    mocks.prisma.oscarCategory.findMany.mockResolvedValue([]);
+    const result = await submitBallotAction({ editionId: 7, selections: {} });
+    expect(result).toEqual({ ok: false, error: 'Todavía no están las nominaciones' });
+    expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+  });
+});
+
 describe('submitBallotAction — ceremony cutoff (3h before)', () => {
   const ceremonyIn = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000);
 

@@ -139,3 +139,21 @@ const leaderboardEntrySchema = z.object({
 });
 
 export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>;
+
+// Admin: edition setup
+export const oscarEditionDraftSchema = z.object({
+  year: z.number().int().min(1990).max(2100),
+  ceremonyLocal: z.string().max(32),
+  json: z.string().max(500_000),
+});
+
+export type OscarEditionDraft = z.infer<typeof oscarEditionDraftSchema>;
+
+export const activateOscarEditionSchema = z.object({
+  editionId: z.number().int().positive(),
+});
+
+export const updateOscarCeremonyDateSchema = z.object({
+  editionId: z.number().int().positive(),
+  ceremonyLocal: z.string().max(32),
+});
