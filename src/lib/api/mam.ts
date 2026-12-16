@@ -52,21 +52,17 @@ export async function getMamParticipants() {
  * Get MAM participant by slug
  */
 export async function getMamParticipantBySlug(slug: string) {
+  // Header data only: the page loads the participant's movies separately.
   return await prisma.mamParticipant.findUnique({
     where: { slug },
-    include: {
+    select: {
+      id: true,
+      slug: true,
+      displayName: true,
       user: {
         select: {
           image: true,
           name: true,
-        },
-      },
-      picks: {
-        include: {
-          movie: true,
-        },
-        orderBy: {
-          score: 'desc',
         },
       },
     },

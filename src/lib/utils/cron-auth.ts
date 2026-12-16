@@ -1,11 +1,15 @@
+import { timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { env } from '@/env';
 
 export function validateCronAuth(request: NextRequest): NextResponse | null {
-  const authHeader = request.headers.get('Authorization');
-  const expectedAuth = `Bearer ${env.CRON_SECRET}`;
+  const authHeader = Buffer.from(request.headers.get('Authorization') ?? '');
+  const expectedAuth = Buffer.from(`Bearer ${env.CRON_SECRET}`);
 
-  if (authHeader !== expectedAuth) {
+  if (
+    authHeader.length !== expectedAuth.length ||
+    !timingSafeEqual(authHeader, expectedAuth)
+  ) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
