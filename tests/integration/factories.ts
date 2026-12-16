@@ -81,3 +81,19 @@ export function createOscarEdition(
     },
   });
 }
+
+export function createList(overrides: Partial<Prisma.ListUncheckedCreateInput> = {}) {
+  const n = next();
+  return prisma.list.create({
+    data: {
+      name: `List ${n}`,
+      description: 'desc',
+      letterboxdUrl: `https://letterboxd.com/list/list-${n}`,
+      imgUrl: 'https://img.example.com/list.jpg',
+      createdBy: 'tester',
+      tags: '',
+      status: 'PUBLISHED',
+      ...overrides,
+    },
+  });
+}

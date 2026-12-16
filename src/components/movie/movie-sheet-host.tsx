@@ -166,11 +166,14 @@ export function MovieSheetHost() {
       open={movieId != null}
       onClose={close}
       title={title}
-      fullPageHref={fullPageHref(
-        movieId ?? shown?.id ?? 0,
-        shown?.kind ?? kind,
-        shown?.listId ?? listId
-      )}
+      fullPageHref={
+        current?.data?.fullPageHref ??
+        fullPageHref(
+          movieId ?? shown?.id ?? 0,
+          shown?.kind ?? kind,
+          shown?.listId ?? listId
+        )
+      }
     >
       {!shown || (movieId != null && !current) ? (
         <SheetSkeleton />

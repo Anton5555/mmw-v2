@@ -84,6 +84,8 @@ model Movie {
   @@index([mamRank])
   @@index([tmdbId])
   @@index([watchProvidersSyncedAt])
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Movie_title_trgm_idx")
+  @@index([originalTitle(ops: raw("gin_trgm_ops"))], type: Gin, map: "Movie_originalTitle_trgm_idx")
 }
 
 /// Where a movie can be watched in one country (TMDB watch providers, data by JustWatch).

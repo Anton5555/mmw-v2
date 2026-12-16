@@ -6,6 +6,7 @@ import { BreadcrumbProvider } from '@/lib/contexts/breadcrumb-context';
 import { FilmSlateProvider } from '@/lib/contexts/film-slate-context';
 import { getCurrentSession } from '@/lib/get-session';
 import { FilmSlateWrapper } from '@/components/shared/film-slate-wrapper';
+import { MovieSearchProvider } from '@/components/movie/movie-search-palette';
 import { MovieSheetHost } from '@/components/movie/movie-sheet-host';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 
@@ -25,6 +26,7 @@ async function AuthenticatedLayoutContent({
   const user = session.user;
 
   return (
+    <MovieSearchProvider>
     <div className="flex min-h-svh min-w-0 flex-col">
       <TopNav
         user={{
@@ -44,6 +46,7 @@ async function AuthenticatedLayoutContent({
         </BreadcrumbProvider>
       </div>
     </div>
+    </MovieSearchProvider>
   );
 }
 

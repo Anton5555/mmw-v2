@@ -9,13 +9,14 @@ import {
   getMamMovieDetailData,
   getYearTopMovieDetailData,
 } from '@/lib/api/movie-detail';
+import { getMoviePrimaryHref } from '@/lib/api/movie-search';
 
 export type MovieSheetKind = 'list' | 'mam' | 'year-top' | 'imdb-lta';
 
 const sheetInputSchema = z.object({
   movieId: z.number().int().positive().max(2_147_483_647), // INT4 max
   kind: z.enum(['list', 'mam', 'year-top', 'imdb-lta']),
-  listId: z.string().optional(),
+  listId: z.string().regex(/^\d+$/).optional(),
 });
 
 export async function getMovieSheetDataAction(
@@ -33,7 +34,7 @@ export async function getMovieSheetDataAction(
   if (!parsed.success) return null;
   const input = parsed.data;
 
-  const [data, seenIds] = await Promise.all([
+  const [contextData, seenIds] = await Promise.all([
     input.kind === 'list'
       ? getListMovieDetailData(input.movieId, input.listId)
       : input.kind === 'year-top' || input.kind === 'imdb-lta'
@@ -41,6 +42,26 @@ export async function getMovieSheetDataAction(
         : getMamMovieDetailData(input.movieId),
     getSeenMovieIds(session.user.id),
   ]);
+  let data = contextData;
+
+  // The page context does not contain this movie (e.g. opened from the global
+  // search on /calendar): load it through the any-movie loader and point
+  // "Abrir página completa" at the movie's own home.
+  let fullPageHref: string | undefined;
+  const outsideContext =
+    input.kind === 'mam'
+      ? !data
+      : input.kind === 'list'
+        ? !data || !('selectedList' in data) || !data.selectedList
+        : false;
+  if (
+    outsideContext &&
+    (input.kind === 'mam' || (input.kind === 'list' && input.listId))
+  ) {
+    if (!data) data = await getYearTopMovieDetailData(input.movieId);
+    if (data)
+      fullPageHref = (await getMoviePrimaryHref(input.movieId)) ?? undefined;
+  }
 
   if (!data) return null;
 
@@ -55,6 +76,7 @@ export async function getMovieSheetDataAction(
     genre,
     watchProviders,
     seen: seenIds.includes(movie.id),
+    fullPageHref,
   };
 }
 
