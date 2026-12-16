@@ -143,7 +143,10 @@ export function BreadcrumbsNav() {
 
           {currentPageLabel && (
             <>
-              {separator}
+              {/* /miembro/[slug] has no path crumbs before the label */}
+              {(breadcrumbItems.length > 0 ||
+                intermediateBreadcrumbs.length > 0) &&
+                separator}
               <BreadcrumbItem className="min-w-0">
                 <BreadcrumbPage className="block truncate py-2.5 text-sm font-medium text-foreground">
                   {currentPageLabel}

@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
   mamFindUnique: vi.fn(),
   yearTopFindMany: vi.fn(),
+  yearTopSeasonFindMany: vi.fn(),
   listFindMany: vi.fn(),
   movieListGroupBy: vi.fn(),
   editionFindMany: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock('@/lib/db', () => ({
     user: { findFirst: mocks.userFindFirst, findUnique: mocks.userFindUnique },
     mamParticipant: { findUnique: mocks.mamFindUnique },
     yearTopParticipant: { findMany: mocks.yearTopFindMany },
+    yearTopSeason: { findMany: mocks.yearTopSeasonFindMany },
     list: { findMany: mocks.listFindMany },
     movieList: { groupBy: mocks.movieListGroupBy },
     oscarEdition: { findMany: mocks.editionFindMany },
@@ -55,6 +57,7 @@ beforeEach(() => {
   mocks.userFindUnique.mockResolvedValue(null);
   mocks.mamFindUnique.mockResolvedValue(null);
   mocks.yearTopFindMany.mockResolvedValue([]);
+  mocks.yearTopSeasonFindMany.mockResolvedValue([]);
   mocks.listFindMany.mockResolvedValue([]);
   mocks.movieListGroupBy.mockResolvedValue([]);
   mocks.editionFindMany.mockResolvedValue([]);
@@ -125,7 +128,9 @@ describe('trivia', () => {
 
 describe('lists', () => {
   it('excludes owned and ownerless lists from "Aportó a"', async () => {
-    mocks.movieListGroupBy.mockResolvedValue([{ listId: 3, _count: { _all: 2 } }]);
+    mocks.movieListGroupBy.mockResolvedValue([
+      { listId: 3, _count: { _all: 2 } },
+    ]);
     mocks.listFindMany
       .mockResolvedValueOnce([{ id: 1, name: 'Mía', status: 'OPEN' }])
       .mockResolvedValueOnce([{ id: 3, name: 'De otro' }]);
@@ -135,7 +140,9 @@ describe('lists', () => {
     expect(where.addedById).toBe('u1');
     expect(JSON.stringify(where.list)).toContain('"not":null');
     expect(JSON.stringify(where.list)).toContain('"not":"u1"');
-    expect(profile.lists.owned).toEqual([{ id: 1, name: 'Mía', status: 'OPEN' }]);
+    expect(profile.lists.owned).toEqual([
+      { id: 1, name: 'Mía', status: 'OPEN' },
+    ]);
     expect(profile.lists.contributed).toEqual([
       { id: 3, name: 'De otro', count: 2 },
     ]);
@@ -211,6 +218,23 @@ describe('oscars', () => {
     });
   });
 
+  it('keeps an inactive edition with a future ceremony open (archive rule)', () => {
+    const [row] = presentOscarRows(
+      [
+        {
+          year: 2027,
+          ceremonyDate: new Date('2027-03-20T00:00:00Z'),
+          isActive: false,
+          score: 2,
+          rank: 1,
+          categoriesWithWinner: 3,
+        },
+      ],
+      new Date('2027-03-10T00:00:00Z')
+    );
+    expect(row).toEqual({ year: 2027, closed: false });
+  });
+
   it('marks no winner when nobody has scored yet', () => {
     const [row] = presentOscarRows(
       [
@@ -260,7 +284,12 @@ describe('mam', () => {
       ],
     });
     const { mam } = await getMemberProfile('u1');
-    expect(mam).toMatchObject({ slug: 'anton', chosen: 17, top: 1, mentions: 1 });
+    expect(mam).toMatchObject({
+      slug: 'anton',
+      chosen: 17,
+      top: 1,
+      mentions: 1,
+    });
     expect(mam!.picks).toHaveLength(12);
     expect(mam!.picks[0].movieId).toBe(2);
     expect(mam!.picks[0].reviewExcerpt!.length).toBeLessThanOrEqual(161);
@@ -280,6 +309,7 @@ describe('year tops', () => {
       year,
       pickType,
       isTopPosition,
+      position: null,
       movie: { id, title: `M${id}`, posterUrl: '/p.jpg' },
     });
     mocks.yearTopFindMany.mockResolvedValue([
@@ -295,9 +325,39 @@ describe('year tops', () => {
     ]);
     const { yearTops } = await getMemberProfile('u1');
     expect(yearTops.map((y) => y.year)).toEqual([2025, 2024]);
-    expect(yearTops[0].groups.map((g) => g.type)).toEqual(['TOP_10', 'WORST_3']);
+    expect(yearTops[0].groups.map((g) => g.type)).toEqual([
+      'TOP_10',
+      'WORST_3',
+    ]);
     expect(yearTops[0].groups[0].picks.map((p) => p.movieId)).toEqual([4, 3]);
     expect(yearTops[0].participantSlug).toBe('anton-yt');
+  });
+
+  it('orders submitted picks by their stored rank', async () => {
+    const movie = (id: number, title: string) => ({ id, title, posterUrl: '' });
+    mocks.yearTopFindMany.mockResolvedValue([
+      {
+        slug: 'anton-yt',
+        picks: [
+          { year: 2026, pickType: 'TOP_10', isTopPosition: false, position: 2, movie: movie(1, 'A') },
+          { year: 2026, pickType: 'TOP_10', isTopPosition: true, position: 1, movie: movie(2, 'B') },
+        ],
+      },
+    ]);
+    const { yearTops } = await getMemberProfile('u1');
+    expect(yearTops[0].groups[0].picks.map((p) => p.movieId)).toEqual([2, 1]);
+  });
+});
+
+describe('year-top picks of an unpublished year are never on a profile', () => {
+  it('leaves years whose season is not PUBLISHED out of the pick query', async () => {
+    mocks.yearTopSeasonFindMany.mockResolvedValue([{ year: 2026 }]);
+    await getMemberProfile('u1');
+    expect(mocks.yearTopSeasonFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { status: { not: 'PUBLISHED' } } })
+    );
+    const args = mocks.yearTopFindMany.mock.calls[0][0];
+    expect(args.select.picks.where).toEqual({ year: { notIn: [2026] } });
   });
 });
 

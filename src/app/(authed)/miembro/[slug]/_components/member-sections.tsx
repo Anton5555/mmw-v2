@@ -3,10 +3,8 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { YearTopPickType } from '@generated/prisma/client';
 import { Badge } from '@/components/ui/badge';
-import {
-  presentOscarRows,
-  type MemberProfile,
-} from '@/lib/api/member-profile';
+import { presentOscarRows, type MemberProfile } from '@/lib/api/member-profile';
+import type { getSeenProgress } from '@/lib/api/movie-seen';
 import { posterSrc } from '@/lib/poster-src';
 
 const YEAR_TOP_LABEL: Record<YearTopPickType, string> = {
@@ -20,6 +18,27 @@ const YEAR_TOP_ROUTE: Record<YearTopPickType, string> = {
   BEST_SEEN: 'best-seen',
   WORST_3: 'worst-3',
 };
+
+export type MemberSeen = Awaited<ReturnType<typeof getSeenProgress>>;
+
+/** Counts only: no movie lists, no comparisons with other members. */
+function SeenBlock({ seen, isOwn }: { seen: MemberSeen; isOwn: boolean }) {
+  // Ties on the dense rank can make the top more than 100 movies (same
+  // wording as the MAM header).
+  const topLabel =
+    seen.mamTop.total === 100 ? 'del top MAM' : 'del top 100 MAM';
+  return (
+    <div className="space-y-1">
+      <p className="text-sm font-medium tabular-nums text-foreground">
+        {isOwn ? 'Viste' : 'Vio'} {seen.mamTop.seen} de las {seen.mamTop.total}{' '}
+        {topLabel}
+      </p>
+      <p className="text-sm tabular-nums text-muted-foreground">
+        {seen.mam.seen} en todo MAM
+      </p>
+    </div>
+  );
+}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -63,10 +82,14 @@ function Poster({
 
 export function MemberSections({
   profile,
+  memberId,
+  seen,
   isOwn,
   now,
 }: {
   profile: MemberProfile;
+  memberId: string;
+  seen: MemberSeen;
   isOwn: boolean;
   now: Date;
 }) {
@@ -74,7 +97,10 @@ export function MemberSections({
   const oscars = presentOscarRows(profile.oscars, now);
   const hasLists = lists.owned.length > 0 || lists.contributed.length > 0;
 
+  const hasSeen = seen.all > 0;
+
   const hasAnything =
+    hasSeen ||
     (mam !== null && (mam.chosen > 0 || mam.mentions > 0)) ||
     yearTops.length > 0 ||
     hasLists ||
@@ -93,10 +119,17 @@ export function MemberSections({
 
   return (
     <>
+      {hasSeen && (
+        <Section title="Vistas">
+          <SeenBlock seen={seen} isOwn={isOwn} />
+        </Section>
+      )}
+
       {mam && (mam.chosen > 0 || mam.mentions > 0) && (
         <Section title="MAM">
           <p className="text-sm text-muted-foreground">
-            {mam.chosen} elegidas · {mam.top} top · {mam.mentions} menciones
+            {mam.chosen} {mam.chosen === 1 ? 'elegida' : 'elegidas'} · {mam.top}{' '}
+            top · {mam.mentions} {mam.mentions === 1 ? 'mención' : 'menciones'}
           </p>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] gap-4">
             {mam.picks.map((pick) => (
@@ -116,8 +149,7 @@ export function MemberSections({
           </div>
           <Link
             href={`/mam/participant/${mam.slug}`}
-            className="inline-block text-sm text-primary hover:underline"
-          >
+            className="inline-block text-sm text-primary hover:underline">
             Ver todas
           </Link>
         </Section>
@@ -175,7 +207,9 @@ export function MemberSections({
               <ul className="space-y-2">
                 {lists.owned.map((list) => (
                   <li key={list.id} className="flex items-center gap-2">
-                    <Link href={`/lists/${list.id}`} className="hover:underline">
+                    <Link
+                      href={`/lists/${list.id}`}
+                      className="hover:underline">
                       {list.name}
                     </Link>
                     {list.status === 'OPEN' && <Badge>Abierta</Badge>}
@@ -193,7 +227,9 @@ export function MemberSections({
               <ul className="space-y-2">
                 {lists.contributed.map((list) => (
                   <li key={list.id} className="flex items-center gap-2">
-                    <Link href={`/lists/${list.id}`} className="hover:underline">
+                    <Link
+                      href={`/lists/${list.id}`}
+                      className="hover:underline">
                       {list.name}
                     </Link>
                     <span className="text-sm text-muted-foreground">
@@ -214,7 +250,9 @@ export function MemberSections({
               <li key={row.year} className="flex items-center gap-2">
                 {row.closed ? (
                   <>
-                    <Link href="/oscars/results" className="hover:underline">
+                    <Link
+                      href={`/oscars/archivo/${row.year}?miembro=${encodeURIComponent(memberId)}`}
+                      className="hover:underline">
                       {row.year} · {row.score}/{row.categoriesWithWinner} ·
                       puesto {row.rank}
                     </Link>
@@ -245,9 +283,7 @@ export function MemberSections({
       )}
 
       {ltaNominations && ltaNominations.length > 0 && (
-        <Section
-          title={`IMDB LTA · ${isOwn ? 'tus' : 'sus'} nominaciones`}
-        >
+        <Section title={`IMDB LTA · ${isOwn ? 'tus' : 'sus'} nominaciones`}>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,6.5rem),1fr))] gap-3">
             {ltaNominations.map((movie) => (
               <Poster

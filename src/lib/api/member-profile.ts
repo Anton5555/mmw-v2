@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from 'next/cache';
 import type { ListStatus, YearTopPickType } from '@generated/prisma/client';
 import { prisma } from '@/lib/db';
 import { getImdbLtaPhase } from '@/lib/api/imdb-lta';
-import { isEditionClosed } from '@/lib/oscars/edition-closed';
+import { isEditionClosed } from '@/lib/api/oscars-archive';
 import { rankScores } from '@/lib/oscars/rank-scores';
 
 /**
@@ -94,6 +94,8 @@ type MemberYearTopGroup = {
     title: string;
     posterUrl: string;
     isTopPosition: boolean;
+    /** Rank inside TOP_10 / WORST_3 for submitted years; null when imported. */
+    position: number | null;
   }[];
 };
 
@@ -127,8 +129,7 @@ export type MemberProfile = {
   trivia: { number: number; movieTitle: string }[];
   /** null = the section is absent (the season is not closed). */
   ltaNominations:
-    | { movieId: number; title: string; posterUrl: string }[]
-    | null;
+    { movieId: number; title: string; posterUrl: string }[] | null;
 };
 
 const YEAR_TOP_TYPE_ORDER: YearTopPickType[] = [
@@ -195,17 +196,27 @@ async function loadMam(userId: string): Promise<MemberProfile['mam']> {
   };
 }
 
-async function loadYearTops(userId: string): Promise<MemberProfile['yearTops']> {
+async function loadYearTops(
+  userId: string
+): Promise<MemberProfile['yearTops']> {
+  // Picks of a year that is not published are never shown to anyone
+  // (BUSINESS_LOGIC "Year tops"), the member's own profile included.
+  const hidden = await prisma.yearTopSeason.findMany({
+    where: { status: { not: 'PUBLISHED' } },
+    select: { year: true },
+  });
   const participants = await prisma.yearTopParticipant.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },
     select: {
       slug: true,
       picks: {
+        where: { year: { notIn: hidden.map((season) => season.year) } },
         select: {
           year: true,
           pickType: true,
           isTopPosition: true,
+          position: true,
           movie: { select: { id: true, title: true, posterUrl: true } },
         },
       },
@@ -214,7 +225,10 @@ async function loadYearTops(userId: string): Promise<MemberProfile['yearTops']> 
 
   const years = new Map<
     number,
-    { participantSlug: string; picks: Map<YearTopPickType, MemberYearTopGroup['picks']> }
+    {
+      participantSlug: string;
+      picks: Map<YearTopPickType, MemberYearTopGroup['picks']>;
+    }
   >();
   for (const participant of participants) {
     for (const pick of participant.picks) {
@@ -229,6 +243,7 @@ async function loadYearTops(userId: string): Promise<MemberProfile['yearTops']> 
         title: pick.movie.title,
         posterUrl: pick.movie.posterUrl,
         isTopPosition: pick.isTopPosition,
+        position: pick.position,
       });
       entry.picks.set(pick.pickType, group);
     }
@@ -247,6 +262,8 @@ async function loadYearTops(userId: string): Promise<MemberProfile['yearTops']> 
             type,
             picks: [...picks].sort(
               (a, b) =>
+                // Submitted years have a stored rank; imported ones only the #1 flag.
+                (a.position ?? Infinity) - (b.position ?? Infinity) ||
                 Number(b.isTopPosition) - Number(a.isTopPosition) ||
                 a.title.localeCompare(b.title, 'es')
             ),
@@ -268,7 +285,9 @@ async function loadLists(userId: string): Promise<MemberProfile['lists']> {
       by: ['listId'],
       where: {
         addedById: userId,
-        list: { AND: [{ ownerId: { not: null } }, { ownerId: { not: userId } }] },
+        list: {
+          AND: [{ ownerId: { not: null } }, { ownerId: { not: userId } }],
+        },
       },
       _count: { _all: true },
     }),
@@ -364,7 +383,16 @@ async function loadLtaNominations(
  */
 export async function getMemberProfile(userId: string): Promise<MemberProfile> {
   'use cache';
-  cacheTag(`member:${userId}`, 'mam', 'oscars', 'lists', 'imdb-lta-phase');
+  cacheTag(
+    `member:${userId}`,
+    'mam',
+    'oscars',
+    'lists',
+    'imdb-lta-phase',
+    // Publishing or opening a Top del Año season changes which years show.
+    'year-tops',
+    'year-tops'
+  );
   cacheLife('hours');
 
   const [mam, yearTops, lists, oscars, trivia, ltaNominations] =

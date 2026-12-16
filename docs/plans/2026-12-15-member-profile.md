@@ -2,6 +2,8 @@
 
 **Status:** approved 2026-12-15, built. **Size: Large** (schema change with a backfill on `user`, touches the Better Auth create hook, and must respect the Estadísticas / LTA visibility rules).
 
+> **Build note (2026-12-16):** the build now uses both dependencies. Closed Oscar rows use `isEditionClosed` from `src/lib/api/oscars-archive.ts` (the local copy was removed) and link to `/oscars/archivo/<year>` (the archive has no per-member param, so the edition page itself). The Vistas section uses `getSeenProgress(userId)` read separately in the page, outside `getMemberProfile`'s cache.
+
 ## Goal
 
 Every member with an account gets a page that gathers what they did across the club: their MAM picks and reviews, their year tops, the lists they own or added movies to, their Oscalos results by edition, their trivia wins, how much of the MAM top they have seen, and, once the IMDB LTA season is closed, the movies they nominated. It never shows IMDB LTA scores, rating counts or rankings.

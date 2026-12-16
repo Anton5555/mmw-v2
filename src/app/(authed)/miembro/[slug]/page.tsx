@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { BreadcrumbLabel } from '@/components/breadcrumb-label';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { getMemberProfile, resolveMemberParam } from '@/lib/api/member-profile';
+import { getSeenProgress } from '@/lib/api/movie-seen';
 import { getCurrentSession } from '@/lib/get-session';
 import { MemberHeader } from './_components/member-header';
 import { MemberSections } from './_components/member-sections';
@@ -40,7 +41,10 @@ async function MemberPageContent({
 
   const { member } = resolution;
   const isOwn = session.user.id === member.id;
-  const profile = await getMemberProfile(member.id);
+  const [profile, seen] = await Promise.all([
+    getMemberProfile(member.id),
+    getSeenProgress(member.id),
+  ]);
 
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -51,7 +55,13 @@ async function MemberPageContent({
           isOwn={isOwn}
           user={isOwn ? session.user : null}
         />
-        <MemberSections profile={profile} isOwn={isOwn} now={new Date()} />
+        <MemberSections
+          profile={profile}
+          memberId={member.id}
+          seen={seen}
+          isOwn={isOwn}
+          now={new Date()}
+        />
       </div>
     </div>
   );
