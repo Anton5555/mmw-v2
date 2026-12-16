@@ -115,6 +115,12 @@ Sources: [Telegram movie trivia bot](8f695428-bcb6-4536-9802-d6a03a42f5d5), [IMD
 - Rejected on the way: a cream header bar, bright cobalt blue, light/paper themes, and a neutral graphite or midnight refinement of the old look.
 - Not done: renaming the `glass-*` components (they are flat zinc cards now), and the gradient and `backdrop-blur` sweep outside the nav. Poster scrims are intentional.
 
+### Seen marks are private; only counts are public
+
+Members mark movies as seen (`MovieSeen`). Other members see counts on a profile, never which movies. Seen tracking is its own table and never reads or writes IMDB LTA data, and MAM picks do not auto-mark (picks come from imports, and auto-marking would make the first progress number feel invented).
+
+Rejected: fully public marks (a member's taste and gaps become a social scoreboard), fully private with no counts (the profile has nothing to show), and per-movie "N miembros la vieron" (in a small club it leaks who saw what by elimination, and nobody asked for a club-wide figure).
+
 ## Engineering
 
 ### Better Auth plus a server VIP gate

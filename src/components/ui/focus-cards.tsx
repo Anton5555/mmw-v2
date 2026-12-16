@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { SeenCheckButton } from '@/components/movie/seen-check-button';
 
 export const Card = ({
   card,
@@ -87,6 +88,8 @@ type Card = {
   href?: string;
   /** Rendered under the poster, outside the link (labels, buttons). */
   footer?: React.ReactNode;
+  /** Seen state of the signed-in member. Leave out to hide the check button. */
+  seen?: boolean;
 };
 
 export function FocusCards({
@@ -106,13 +109,16 @@ export function FocusCards({
       )}
     >
       {cards.map((card, index) => (
-        <div key={card.id} className="min-w-0">
+        <div key={card.id} className="group relative min-w-0">
           <Card
             card={card}
             index={index}
             hovered={hovered}
             setHovered={setHovered}
           />
+          {card.seen !== undefined && (
+            <SeenCheckButton movieId={card.id} seen={card.seen} />
+          )}
           {card.footer}
         </div>
       ))}

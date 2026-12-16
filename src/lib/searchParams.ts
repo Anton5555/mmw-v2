@@ -23,6 +23,7 @@ export const mamMoviesSearchParams = {
   country: parseAsArrayOf(parseAsString).withDefault([]), // array of country codes
   page: parseAsInteger.withDefault(1),
   limit: parseAsInteger.withDefault(30),
+  ocultarVistas: parseAsBoolean.withDefault(false), // hide the movies the member saw
 };
 
 export const loadMamMoviesSearchParams = createLoader(mamMoviesSearchParams);

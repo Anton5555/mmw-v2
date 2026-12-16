@@ -2,6 +2,8 @@ import { getSpecialMentions } from '@/lib/api/mam';
 import { MamMovieCard } from '@/components/mam-movie-card';
 import { MamPagination } from '@/components/mam-pagination';
 import { Film } from 'lucide-react';
+import { getCurrentSession } from '@/lib/get-session';
+import { getSeenMovieIds } from '@/lib/api/movie-seen';
 
 interface SpecialMentionsGridProps {
   searchParams: {
@@ -31,6 +33,11 @@ export async function SpecialMentionsGrid({
     searchParams.director.length > 0
       ? searchParams.director.join(',')
       : undefined;
+
+  const session = await getCurrentSession();
+  const seenSet = new Set(
+    session?.user ? await getSeenMovieIds(session.user.id) : []
+  );
 
   const { movies, pagination } = await getSpecialMentions({
     title: searchParams.title || undefined,
@@ -69,7 +76,12 @@ export async function SpecialMentionsGrid({
       {/* Movie Grid */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 gap-y-5">
         {movies.map((movie) => (
-          <MamMovieCard key={movie.id} movie={movie} rank={movie.rank} />
+          <MamMovieCard
+            key={movie.id}
+            movie={movie}
+            rank={movie.rank}
+            seen={seenSet.has(movie.id)}
+          />
         ))}
       </div>
 

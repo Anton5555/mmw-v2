@@ -8,6 +8,7 @@ import { Film } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getCurrentSession } from '@/lib/get-session';
+import { getSeenMovieIds } from '@/lib/api/movie-seen';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 
 interface MyListPageProps {
@@ -43,7 +44,7 @@ async function MyListPageContent({ searchParams }: MyListPageProps) {
     director.length > 0 ? director.join(',') : undefined;
 
   // Fetch genres, directors, and user's picks in parallel
-  const [genresList, directorsList, countriesList, moviesData] = await Promise.all([
+  const [genresList, directorsList, countriesList, moviesData, seenIds] = await Promise.all([
     getAllGenres(),
     getAllDirectors(),
     getMamCountriesWithMovieCounts(),
@@ -55,7 +56,9 @@ async function MyListPageContent({ searchParams }: MyListPageProps) {
       page,
       limit,
     }),
+    getSeenMovieIds(userId),
   ]);
+  const seenSet = new Set(seenIds);
 
   const { movies, pagination } = moviesData;
 
@@ -115,6 +118,7 @@ async function MyListPageContent({ searchParams }: MyListPageProps) {
                 movie={movie}
                 userPick={userPick}
                 showReview={true}
+                seen={seenSet.has(movie.id)}
               />
             );
           })}

@@ -42,6 +42,7 @@ Server actions still call `auth.api.getSession` (or an equivalent) themselves. L
 | Lists | `/lists`, `/lists/new`, `/lists/[id]`, `/lists/movie/[movieId]` | `src/lib/api/lists.ts` | Creating a list is admin-only. |
 | Year tops | `/year-tops`, `/year-tops/[type]`, `/year-tops/movie/[movieId]` | `src/lib/api/year-top.ts` | Stats cached on `YearTopMovieStats`. |
 | IMDB LTA | `/imdb-lta`, `/lote`, `/rate`, `/ranking`, `/movie/[movieId]`, `/trivia` (host), `/admin`, `/admin/trivia` | `src/lib/api/imdb-lta.ts`, `imdb-lta-batches.ts`, `imdb-lta-trivia.ts`, `imdb-lta-notifications.ts` | Phase is a singleton row, not an env flag. |
+| Seen ("La vi") | marks on movie detail, MAM and list cards; progress on `/mam` and `/lists/[id]` | `src/lib/api/movie-seen.ts`, `src/lib/actions/movies/set-movie-seen.ts`, `src/components/movie/seen-*.tsx` | Private per member; only counts are shown to others. Separate from IMDB LTA. |
 | Oscalos | `/oscars`, `/oscars/predictions`, `/oscars/results`, `/oscars/admin` | `src/lib/api/oscars.ts`, `src/lib/actions/oscars/` | Results can stream after the ceremony starts. |
 | Calendar | `/calendar` | `src/lib/api/events.ts`, `src/lib/api/telegram-events.ts` | Cron: `/api/cron/daily-events`. |
 | Board | `/board` | `src/lib/actions/board/`, `src/lib/hooks/useBoardStream.ts` | **Off.** `BOARD_ENABLED` in `src/lib/config/features.ts` is `false`. Routes, actions, and the API return early. |

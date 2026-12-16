@@ -14,6 +14,7 @@ interface MovieDetailProps {
   rank?: number;
   director?: string;
   genre?: string;
+  seen?: boolean;
   otherLists?: ListType[];
   yearTopSummary?: YearTopSummaryItem[];
   watchProviders?: MovieWatchProvidersView | null;
@@ -26,6 +27,7 @@ export function MovieDetail({
   rank,
   director,
   genre,
+  seen = false,
   otherLists = [],
   yearTopSummary = [],
   watchProviders = null,
@@ -53,6 +55,7 @@ export function MovieDetail({
         rank={rank}
         director={director}
         genre={genre}
+        seen={seen}
         compact={compact}
       />
 

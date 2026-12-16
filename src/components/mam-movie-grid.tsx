@@ -2,6 +2,8 @@ import { getMamMovies } from '@/lib/api/mam';
 import { MamMovieCard } from '@/components/mam-movie-card';
 import { MamPagination } from '@/components/mam-pagination';
 import { Film } from 'lucide-react';
+import { getCurrentSession } from '@/lib/get-session';
+import { getSeenMovieIds } from '@/lib/api/movie-seen';
 import { MamRandomMovieButton } from '@/components/mam/mam-random-movie-button';
 
 interface MovieGridProps {
@@ -14,6 +16,7 @@ interface MovieGridProps {
     country: string[];
     page: number;
     limit: number;
+    ocultarVistas?: boolean;
   };
 }
 
@@ -36,6 +39,12 @@ export async function MamMovieGrid({ searchParams }: MovieGridProps) {
       ? searchParams.country.join(',')
       : undefined;
 
+  const session = await getCurrentSession();
+  const seenIds = session?.user
+    ? await getSeenMovieIds(session.user.id)
+    : [];
+  const seenSet = new Set(seenIds);
+
   const { movies, pagination } = await getMamMovies({
     title: searchParams.title || undefined,
     imdb: searchParams.imdb || undefined,
@@ -45,6 +54,7 @@ export async function MamMovieGrid({ searchParams }: MovieGridProps) {
     country: countryString,
     page: searchParams.page,
     limit: searchParams.limit,
+    excludeMovieIds: searchParams.ocultarVistas ? seenIds : undefined,
   });
 
   if (movies.length === 0) {
@@ -75,7 +85,12 @@ export async function MamMovieGrid({ searchParams }: MovieGridProps) {
       {/* Movie Grid */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 gap-y-5">
         {movies.map((movie) => (
-          <MamMovieCard key={movie.id} movie={movie} rank={movie.rank} />
+          <MamMovieCard
+            key={movie.id}
+            movie={movie}
+            rank={movie.rank}
+            seen={seenSet.has(movie.id)}
+          />
         ))}
       </div>
 

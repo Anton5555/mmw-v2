@@ -6,6 +6,8 @@ import { Film } from 'lucide-react';
 import { BreadcrumbLabel } from '@/components/breadcrumb-label';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { getCurrentSession } from '@/lib/get-session';
+import { getSeenMovieIds } from '@/lib/api/movie-seen';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface ParticipantPageProps {
@@ -41,6 +43,11 @@ export default async function ParticipantPage({
   // Load and validate search parameters
   const { title, imdb, page, limit } = await loadMamMoviesSearchParams(
     searchParams
+  );
+
+  const session = await getCurrentSession();
+  const seenSet = new Set(
+    session?.user ? await getSeenMovieIds(session.user.id) : []
   );
 
   // Fetch movies filtered by this participant
@@ -124,6 +131,7 @@ export default async function ParticipantPage({
                 movie={movie}
                 userPick={userPick}
                 showReview={true}
+                seen={seenSet.has(movie.id)}
               />
             ))}
           </div>

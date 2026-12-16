@@ -67,6 +67,7 @@ model Movie {
   imdbLtaRatings       ImdbLtaRating[]
   imdbLtaBatchMovies   ImdbLtaBatchMovie[]
   imdbLtaSkips         ImdbLtaSkip[]
+  seenBy               MovieSeen[]
   imdbLtaTriviaGames   ImdbLtaTriviaGame[]
   watchProviders       MovieWatchProviders[]
   /// Last time the watch-providers cron refreshed this movie (null = never).
@@ -114,6 +115,19 @@ model MovieList {
   @@unique([movieId, listId])
 }
 
+/// A member marked this movie as seen. Private: only counts are shown to others.
+model MovieSeen {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  movieId   Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, movieId])
+  @@index([movieId])
+}
+
 enum UserRole {
   ADMIN
   USER
@@ -150,6 +164,7 @@ model User {
   watchCountry            String?
   listsOwned              List[]      @relation("ListOwner")
   movieListsAdded         MovieList[] @relation("MovieListAddedBy")
+  moviesSeen              MovieSeen[]
 
   @@map("user")
 }
