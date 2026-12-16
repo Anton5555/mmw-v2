@@ -450,8 +450,9 @@ export function MovieSearch({
 
                 {tmdbStatus === 'done' && visibleTmdbResults.length === 0 && (
                   <p className="px-3 py-3 text-sm text-muted-foreground">
-                    Tampoco la encontramos en TMDB. Pegá el ID de IMDb y apretá
-                    Enter.
+                    {suggestions.length > 0
+                      ? 'TMDB no tiene otras coincidencias. Pegá el ID de IMDb y apretá Enter.'
+                      : 'Tampoco la encontramos en TMDB. Pegá el ID de IMDb y apretá Enter.'}
                   </p>
                 )}
 
