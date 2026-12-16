@@ -58,9 +58,15 @@ export default async function YearTopTypePage({
   const availableYears = await getPublishedYears();
 
   // No ?year= : go to the latest published year, not the (unpublished) current one.
-  const rawYear = (await searchParams).year;
-  if (rawYear === undefined && availableYears.length > 0) {
-    redirect(`/year-tops/${type}?year=${availableYears[0]}`);
+  if ((await searchParams).year === undefined && availableYears.length > 0) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(await searchParams)) {
+      for (const v of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
+        query.append(key, v);
+      }
+    }
+    query.set('year', String(availableYears[0]));
+    redirect(`/year-tops/${type}?${query.toString()}`);
   }
 
   // Load and validate search parameters using nuqs

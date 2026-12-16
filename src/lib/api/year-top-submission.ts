@@ -104,7 +104,7 @@ async function ensureParticipant(
 
 /** Serializes one member's pick writes: concurrent saves wait here, so positions and limits hold. */
 async function lockMember(tx: Prisma.TransactionClient, userId: string) {
-  await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE`;
+  await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR NO KEY UPDATE`;
 }
 
 async function assertOpen(tx: Prisma.TransactionClient, year: number) {
@@ -136,7 +136,11 @@ export async function openSeason({
     throw new ListActionError(`El ${year} ya tiene listas importadas: no se puede abrir`);
   }
   if (latest && year === latest.year) {
-    throw new ListActionError(`El Top del Año ${year} ya está abierto`);
+    throw new ListActionError(
+      latest.status === 'OPEN'
+        ? `El Top del Año ${year} ya está abierto`
+        : `Ya hay una temporada para el ${year}`
+    );
   }
   if (latest && year < latest.year) {
     throw new ListActionError(

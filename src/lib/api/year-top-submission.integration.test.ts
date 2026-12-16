@@ -67,6 +67,14 @@ describe('openSeason guards', () => {
     await expect(openSeason({ year: 2027, closesAt: null })).rejects.toThrow(/ya está abierto/);
     await expect(openSeason({ year: 2028, closesAt: null })).resolves.toBeDefined();
   });
+
+  it('words the same-year refusal by season status', async () => {
+    await openSeason({ year: 2027, closesAt: null });
+    await prisma.yearTopSeason.update({ where: { year: 2027 }, data: { status: 'CLOSED' } });
+    await expect(openSeason({ year: 2027, closesAt: null })).rejects.toThrow(
+      /ya hay una temporada/i
+    );
+  });
 });
 
 describe('concurrent saves', () => {
