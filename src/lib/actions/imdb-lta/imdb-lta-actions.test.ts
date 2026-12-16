@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -152,5 +152,15 @@ describe('updateImdbLtaPhaseAction (admin only)', () => {
     for (const path of ['/imdb-lta', '/imdb-lta/rate', '/imdb-lta/ranking']) {
       expect(revalidatePath).toHaveBeenCalledWith(path);
     }
+  });
+
+  it('expires the recap cache and revalidates the recap page', async () => {
+    mocks.getSession.mockResolvedValue(ADMIN);
+    mocks.api.updateImdbLtaPhase.mockResolvedValue({ id: 1, phase: 'RATING_CLOSED' });
+
+    await updateImdbLtaPhaseAction('RATING_CLOSED');
+
+    expect(updateTag).toHaveBeenCalledWith('imdb-lta-recap');
+    expect(revalidatePath).toHaveBeenCalledWith('/imdb-lta/resumen');
   });
 });

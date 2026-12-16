@@ -157,6 +157,16 @@ The Estadísticas tab (`/imdb-lta/stats`) is visible in `RATING_OPEN` and `RATIN
 - **Never shown:** group averages, group rating counts, rankings, comparisons with the club, or any list of movies ordered by score. A unit test checks that group fields on the input do not change the output.
 - **Bucket order:** buckets are sorted by count, or by chronology for décadas, never by score.
 
+### Resumen de temporada
+
+The Resumen tab (`/imdb-lta/resumen`) exists only in `RATING_CLOSED`. Other phases redirect (`RATING_OPEN` to `/imdb-lta/lote`, the rest to `/imdb-lta`), and `loadSeasonRecap` (`src/lib/api/imdb-lta-recap.ts`) returns null outside `RATING_CLOSED`, so the server refuses even if the tab is hidden. Estadísticas is unchanged and stays personal-only; the recap is the one place that compares you with the club.
+
+- **Club section:** podium and top 10 (same ranking as `/imdb-lta/ranking`: released movies with 5 or more ratings), the 3 most watched (most ratings), the 3 most divisive (highest standard deviation of scores among qualified movies), the 3 most pinned in Quiero ver, and season totals (lotes, released movies, ratings, participants) plus the club average. It is cached with tag `imdb-lta-recap`; changing the phase expires the tag.
+- **Your section:** movies scored, your average vs the club average, your top 3, up to 3 movies where you scored furthest above and 3 furthest below the club average, your nominations with their final rank (or "sin ranking" under 5 ratings), and agreement with the club.
+- **Agreement:** mean absolute difference between your score and the club average, over movies you scored that qualified. Needs 3 or more such movies. Up to 0.8 "Muy alineado", up to 1.3 "Bastante alineado", up to 2 "Con criterio propio", above that "A contramano del club".
+- **Privacy:** the personal section only holds your own scores and club averages, never another member's individual score.
+- **Compartir:** downloads a PNG of your own card in the browser (`html-to-image`). Text only, no posters.
+
 ### Revisar filters
 
 Implemented in `matchesRatingFilter`:
