@@ -1,6 +1,11 @@
 import { cacheLife } from 'next/cache';
 import { prisma } from '@/lib/db';
-import { getMovieById, getMovieDetailsFull } from '@/lib/tmdb';
+import {
+  getImdbIdByTmdbId,
+  getMovieById,
+  getMovieDetailsFull,
+  searchMoviesCached,
+} from '@/lib/tmdb';
 
 /**
  * Get all unique genres for filter dropdowns
@@ -252,4 +257,75 @@ export async function findMovieByImdbId(
     where: { imdbId },
     select: movieCardSelect,
   });
+}
+
+export type TmdbSearchResult = {
+  tmdbId: number;
+  title: string;
+  originalTitle: string;
+  releaseDate: string | null;
+  /** Full w185 URL, or '' when TMDB has no poster. */
+  posterUrl: string;
+};
+
+const MAX_TMDB_RESULTS = 8;
+
+/**
+ * Search TMDB by name (max 8). Nothing is written. The picker hides the ones it
+ * already shows from our database. `null` when TMDB failed.
+ */
+export async function searchTmdbMovies(
+  query: string
+): Promise<TmdbSearchResult[] | null> {
+  const found = await searchMoviesCached(query);
+  if (!found) return null;
+
+  return found
+    .slice(0, MAX_TMDB_RESULTS)
+    .map((m) => ({
+      tmdbId: m.id,
+      title: m.title,
+      originalTitle: m.original_title,
+      releaseDate: m.release_date || null,
+      posterUrl: m.poster_path
+        ? `https://image.tmdb.org/t/p/w185${m.poster_path}`
+        : '',
+    }));
+}
+
+export type ImportTmdbMovieResult =
+  | { ok: true; movie: MovieCardData }
+  | { ok: false; error: string };
+
+/**
+ * Resolve a TMDB search result to a Movie row: reuse the one with that tmdbId,
+ * otherwise import it through its IMDb id (the same path as the IMDb-id lookup).
+ */
+export async function importMovieByTmdbId(
+  tmdbId: number
+): Promise<ImportTmdbMovieResult> {
+  const existing = await prisma.movie.findUnique({
+    where: { tmdbId },
+    select: movieCardSelect,
+  });
+  if (existing) return { ok: true, movie: existing };
+
+  const imdbId = await getImdbIdByTmdbId(tmdbId);
+  if (!imdbId) {
+    return {
+      ok: false,
+      error:
+        'Esta película no tiene ID de IMDb en TMDB, no la podemos agregar.',
+    };
+  }
+
+  try {
+    return { ok: true, movie: await findOrCreateMovieByImdbId(imdbId) };
+  } catch (error) {
+    console.error(`Error importing TMDB movie ${tmdbId}:`, error);
+    return {
+      ok: false,
+      error: 'No pudimos importar la película. Probá de nuevo.',
+    };
+  }
 }

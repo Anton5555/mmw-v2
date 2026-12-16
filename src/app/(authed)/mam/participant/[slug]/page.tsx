@@ -33,31 +33,31 @@ export default async function ParticipantPage({
 }: ParticipantPageProps) {
   const { slug } = await params;
 
-  // Get participant by slug
-  const participant = await getMamParticipantBySlug(slug);
+  // The participant header, the movie list and the member's seen marks do
+  // not depend on each other, so read them in parallel.
+  const participantPromise = getMamParticipantBySlug(slug);
+  const seenIdsPromise = getCurrentSession().then((session) =>
+    session?.user ? getSeenMovieIds(session.user.id) : []
+  );
+  const { title, imdb, page, limit } = await loadMamMoviesSearchParams(
+    searchParams
+  );
+  const [participant, moviesData, seenIds] = await Promise.all([
+    participantPromise,
+    getMamMovies({
+      title,
+      imdb,
+      participants: slug, // Filter by this participant's slug
+      page,
+      limit,
+    }),
+    seenIdsPromise,
+  ]);
+  const seenSet = new Set(seenIds);
 
   if (!participant) {
     notFound();
   }
-
-  // Load and validate search parameters
-  const { title, imdb, page, limit } = await loadMamMoviesSearchParams(
-    searchParams
-  );
-
-  const session = await getCurrentSession();
-  const seenSet = new Set(
-    session?.user ? await getSeenMovieIds(session.user.id) : []
-  );
-
-  // Fetch movies filtered by this participant
-  const moviesData = await getMamMovies({
-    title,
-    imdb,
-    participants: slug, // Filter by this participant's slug
-    page,
-    limit,
-  });
 
   const { movies, pagination } = moviesData;
 

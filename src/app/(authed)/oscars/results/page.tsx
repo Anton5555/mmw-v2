@@ -6,6 +6,8 @@ import {
   getOscarPredictionStats,
 } from '@/lib/api/oscars';
 import { OscarResultsPageClient } from '@/components/oscars/oscar-results-page-client';
+import { hasArchiveLink } from '@/lib/api/oscars-archive';
+import { ArchiveLink } from '@/components/oscars/archive-link';
 import { getCurrentSession } from '@/lib/get-session';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 
@@ -25,6 +27,10 @@ async function OscarsResultsPageContent() {
   }
 
   const edition = await getActiveEdition();
+  const showArchiveLink = await hasArchiveLink(
+    edition?.id ?? null,
+    new Date(),
+  );
 
   if (!edition) {
     return (
@@ -36,6 +42,7 @@ async function OscarsResultsPageContent() {
           <p className="text-muted-foreground">
             No hay ninguna edición de los Oscars disponible en este momento.
           </p>
+          {showArchiveLink && <ArchiveLink />}
         </div>
       </div>
     );
@@ -73,6 +80,11 @@ async function OscarsResultsPageContent() {
               })}
             </p>
           )}
+          {showArchiveLink && (
+  <div className="mt-3">
+    <ArchiveLink />
+  </div>
+)}
         </header>
         <OscarResultsPageClient
           initialLeaderboard={leaderboard}

@@ -25,7 +25,7 @@ export const env = createEnv({
     TELEGRAM_CHAT_ID: z.string(),
     /** Optional override for IMDB LTA batch announcements. Falls back to TELEGRAM_CHAT_ID. */
     TELEGRAM_LTA_CHAT_ID: z.string().optional(),
-    CRON_SECRET: z.string(),
+    CRON_SECRET: z.string().min(1),
     BETTER_AUTH_SECRET: z.string().min(32),
     GOOGLE_CLIENT_ID: z.string(),
     GOOGLE_CLIENT_SECRET: z.string(),

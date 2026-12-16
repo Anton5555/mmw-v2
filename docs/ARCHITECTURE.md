@@ -26,6 +26,12 @@ proxy.ts (cookie present? board off? public routes?)
 
 Server actions still call `auth.api.getSession` (or an equivalent) themselves. Layout auth is not enough.
 
+## Security
+
+- `next.config.ts` sends `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY` and `Permissions-Policy` on every route. There is no CSP yet (Supabase Realtime, TMDB images and Google sign-in need an allowlist) and no HSTS (Vercel sends it).
+- Better Auth rate limiting stores its counters in Postgres (`RateLimit` model, table `rateLimit`) so serverless instances share them. Sign-in, sign-up, `/request-password-reset` and `/reset-password` allow 5 requests per 60 s; `/get-session` is excluded. Every other HTTP call to `/api/auth/*` does a small Postgres read and write; server-side `auth.api` calls are not limited.
+- The cron secret is compared in constant time (`src/lib/utils/cron-auth.ts`).
+
 ## Data access
 
 - Domain reads: `src/lib/api/*`. Several use the Next `'use cache'` directive (MAM, year tops, Oscar edition metadata, events).
@@ -40,10 +46,10 @@ Server actions still call `auth.api.getSession` (or an equivalent) themselves. L
 | Home | `/home` | `src/components/daily-spotlight.tsx`, `src/lib/api/calculate-daily-recommendation.ts` | One `DailyRecommendation` row per Argentina date, stored as UTC midnight of that date. |
 | MAM | `/mam`, `/mam/my-list`, `/mam/participant/[slug]`, `/mam/movie/[movieId]`, `/mam/special-mentions` | `src/lib/api/mam.ts` | Cached league columns on `Movie`. |
 | Lists | `/lists`, `/lists/new`, `/lists/[id]`, `/lists/movie/[movieId]` | `src/lib/api/lists.ts` | Creating a list is admin-only. |
-| Year tops | `/year-tops`, `/year-tops/[type]`, `/year-tops/movie/[movieId]` | `src/lib/api/year-top.ts` | Stats cached on `YearTopMovieStats`. |
+| Year tops | `/year-tops`, `/year-tops/mi-top`, `/year-tops/[type]`, `/year-tops/movie/[movieId]` | `src/lib/api/year-top.ts`, `src/lib/api/year-top-submission.ts`, `src/lib/actions/year-tops/` | Stats cached on `YearTopMovieStats`, computed on publish. `YearTopSeason` gates which years are public. Reads carry the `year-tops` cache tag. |
 | IMDB LTA | `/imdb-lta`, `/lote`, `/rate`, `/ranking`, `/movie/[movieId]`, `/trivia` (host), `/admin`, `/admin/trivia` | `src/lib/api/imdb-lta.ts`, `imdb-lta-batches.ts`, `imdb-lta-trivia.ts`, `imdb-lta-notifications.ts` | Phase is a singleton row, not an env flag. |
 | Seen ("La vi") | marks on movie detail, MAM and list cards; progress on `/mam` and `/lists/[id]` | `src/lib/api/movie-seen.ts`, `src/lib/actions/movies/set-movie-seen.ts`, `src/components/movie/seen-*.tsx` | Private per member; only counts are shown to others. Separate from IMDB LTA. |
-| Oscalos | `/oscars`, `/oscars/predictions`, `/oscars/results`, `/oscars/admin` | `src/lib/api/oscars.ts`, `src/lib/actions/oscars/` | Results can stream after the ceremony starts. |
+| Oscalos | `/oscars`, `/oscars/predictions`, `/oscars/results`, `/oscars/archivo`, `/oscars/archivo/[year]`, `/oscars/admin` | `src/lib/api/oscars.ts`, `src/lib/api/oscars-archive.ts`, `src/lib/actions/oscars/` (`edition-setup.ts` creates, activates and dates editions from pasted JSON; `src/lib/oscars/edition-import.ts` parses it) | Results can stream after the ceremony starts. `pnpm seed:oscars` and `seed:oscars-2` still work but are now optional. |
 | Calendar | `/calendar` | `src/lib/api/events.ts`, `src/lib/api/telegram-events.ts` | Cron: `/api/cron/daily-events`. |
 | Board | `/board` | `src/lib/actions/board/`, `src/lib/hooks/useBoardStream.ts` | **Off.** `BOARD_ENABLED` in `src/lib/config/features.ts` is `false`. Routes, actions, and the API return early. |
 

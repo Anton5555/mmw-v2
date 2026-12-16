@@ -2,7 +2,7 @@
 
 import { auth } from '@/lib/auth';
 import { submitBallotSchema, type SubmitBallotFormValues } from '@/lib/validations/oscars';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { headers } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { sendBallotEmail } from '@/lib/utils/emails';
@@ -67,6 +67,11 @@ export async function submitBallotAction(input: SubmitBallotFormValues) {
     },
   });
 
+  // An edition without nominees cannot be voted (an empty ballot would pass the checks below)
+  if (categories.length === 0) {
+    return { ok: false as const, error: 'Todavía no están las nominaciones' };
+  }
+
   // Validate that all categories have selections
   const categoryIds = new Set(categories.map((c) => c.id.toString()));
   const selectionCategoryIds = new Set(Object.keys(validatedInput.selections));
@@ -128,6 +133,7 @@ export async function submitBallotAction(input: SubmitBallotFormValues) {
 
     revalidatePath('/oscars');
     revalidatePath('/oscars/results');
+    updateTag('oscars');
 
     // Send email with ballot choices (don't block on email errors)
     try {

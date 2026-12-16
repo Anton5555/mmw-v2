@@ -167,7 +167,7 @@ describe('announcing winners', () => {
     expect(board.every((entry) => entry.score === 0 && !entry.isWinner)).toBe(true);
 
     // Category 1 goes to nominee 0: Alice and Bob were right.
-    await expect(setWinnerAs(admin, edition, 0, 0)).resolves.toEqual({ success: true });
+    await expect(setWinnerAs(admin, edition, 0, 0)).resolves.toEqual({ ok: true });
     board = await getOscarLeaderboard(edition.id);
     expect(board.map((e) => [e.userId, e.score, e.rank, e.isWinner])).toEqual([
       [alice.id, 1, 1, true],
@@ -204,14 +204,17 @@ describe('announcing winners', () => {
     const edition = await createOscarEdition();
     await setWinnerAs(admin, edition, 0, 0);
 
-    await expect(setWinnerAs(admin, edition, 0, 1)).rejects.toThrow('Esta categoría ya tiene un ganador asignado');
+    await expect(setWinnerAs(admin, edition, 0, 1)).resolves.toEqual({
+      ok: false,
+      error: 'Esta categoría ya tiene un ganador asignado',
+    });
     await expect(
       setSingleWinnerAction({
         editionId: edition.id,
         categoryId: edition.categories[1].id,
         nomineeId: edition.categories[0].nominees[0].id, // belongs to category 1
       })
-    ).rejects.toThrow('El nominado no pertenece a esta categoría');
+    ).resolves.toEqual({ ok: false, error: 'El nominado no pertenece a esta categoría' });
 
     const categories = await prisma.oscarCategory.findMany({ orderBy: { order: 'asc' } });
     expect(categories.map((c) => c.winnerId)).toEqual([edition.categories[0].nominees[0].id, null]);
@@ -228,7 +231,7 @@ describe('announcing winners', () => {
         categoryId: edition.categories[0].id,
         nomineeId: edition.categories[0].nominees[0].id,
       })
-    ).rejects.toThrow('No tienes permisos');
+    ).resolves.toMatchObject({ ok: false, error: expect.stringContaining('No tienes permisos') });
 
     expect((await prisma.oscarCategory.findMany()).every((c) => c.winnerId === null)).toBe(true);
   });

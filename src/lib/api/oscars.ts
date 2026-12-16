@@ -379,3 +379,38 @@ export async function hasUserVoted(
 
   return ballot !== null;
 }
+
+export type AdminOscarEdition = {
+  id: number;
+  year: number;
+  isActive: boolean;
+  ceremonyDate: Date | null;
+  ballotCount: number;
+  categoryCount: number;
+};
+
+/**
+ * All editions (active or not) with their ballot and category counts, for the admin setup section.
+ * Not cached: the admin needs to see the result of an activation right away.
+ */
+export async function getAdminOscarEditions(): Promise<AdminOscarEdition[]> {
+  const editions = await prisma.oscarEdition.findMany({
+    orderBy: { year: 'desc' },
+    select: {
+      id: true,
+      year: true,
+      isActive: true,
+      ceremonyDate: true,
+      _count: { select: { ballots: true, categories: true } },
+    },
+  });
+
+  return editions.map((e) => ({
+    id: e.id,
+    year: e.year,
+    isActive: e.isActive,
+    ceremonyDate: e.ceremonyDate,
+    ballotCount: e._count.ballots,
+    categoryCount: e._count.categories,
+  }));
+}

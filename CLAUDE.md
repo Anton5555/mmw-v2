@@ -2,7 +2,7 @@
 
 Private film-club app (Next.js App Router, React 19, Prisma 7, Better Auth). UI copy is Spanish. The sidebar is Listas, Calendario, MAM, IMDB LTA, Top del Año, Oscalos, and Sobre la app. The community board exists in code and is turned off.
 
-Read [docs/INDEX.md](docs/INDEX.md) before changing a feature. Product rules live in [docs/BUSINESS_LOGIC.md](docs/BUSINESS_LOGIC.md). Why those rules exist, and what was rejected, lives in [docs/DECISIONS.md](docs/DECISIONS.md).
+Read [docs/INDEX.md](docs/INDEX.md) before changing a feature. Product rules live in [docs/BUSINESS_LOGIC.md](docs/BUSINESS_LOGIC.md). Why those rules exist, and what was rejected, lives in [docs/DECISIONS.md](docs/DECISIONS.md). Decisions made but not built yet are open GitHub issues labelled `decision`, recorded with `/decide` and no PR; the PR that builds one closes it and moves its rule into the docs. The docs describe only what this tree does.
 
 ## How to work in this repo
 
@@ -25,4 +25,5 @@ Read [docs/INDEX.md](docs/INDEX.md) before changing a feature. Product rules liv
 - Sign-up is VIP-gated on the server (`src/lib/vip.ts`), not only in the form. Google cannot create a user on sign-in (`disableImplicitSignUp`).
 - IMDB LTA scores are hidden from members until `RATING_CLOSED`. Admins can see them on `/imdb-lta/admin` during the season.
 - `docs/IMDB_LTA.md` is the original phase plan. Several of its rules were later reversed. Current behavior is in [docs/BUSINESS_LOGIC.md](docs/BUSINESS_LOGIC.md).
+- `Movie.title` is TMDB's default title (usually English): imports go through `/3/find` with no `language`. TMDB name search (`searchMovieByName`) uses `en-US` on purpose so its rows match the saved titles. Changing `language` changes which titles a query matches, not just how they display.
 - Revisar (`/imdb-lta/rate`) has the progress card and your own nominations. Personal stats live on the Estadísticas tab (`/imdb-lta/stats`, `src/lib/api/imdb-lta-dashboard.ts`). It must never show group scores, rating counts or rankings, not even anonymous club totals. See DECISIONS "Estadísticas shows only personal stats".

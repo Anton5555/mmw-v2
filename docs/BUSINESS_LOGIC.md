@@ -36,6 +36,22 @@ Points, applied at import (by `scripts/import-year-top-data.ts`, since removed; 
 
 If a `MamParticipant` slug matches, year-top import reuses that `userId`. **Unverified** beyond the import scripts' own comments and the Jan 2026 import chats: confirm the mapping table in that script (git history) before relying on a specific nickname.
 
+### Year top submissions (from 2026)
+
+Members build their list in the app at `/year-tops/mi-top`: **Top 10** (ranked, 10 max), **Mejor vista** (one movie, optional, any release year) and **Peores** (1 to 3, ranked). The same movie cannot be in Top 10 and Peores; Top 10 and Mejor vista may share one. There is no release-year check.
+
+Each year has a `YearTopSeason` (`OPEN`, `CLOSED`, `PUBLISHED`). Years without a row (2022-2025, imported) count as published. An admin opens a year (optional soft deadline), closes it, reopens it (from `CLOSED` only) and publishes it (from `CLOSED` only). Picks are saved as the member edits, only while `OPEN`; the deadline does not block anyone, only an admin closing does. Rank is stored in `YearTopPick.position` (null for imported picks).
+
+Opening a year is refused when that year already has imported picks (no season row), or when it is not later than the latest season. Publish derives points from the stored rank (`position` 1 of Top 10 or Peores is 2 points); the `isTopPosition` flag only decides for imported picks without a position. One member's pick writes are serialized with a row lock, so two quick saves cannot both take rank 1 or exceed the limits.
+
+Visibility: picks of a year that is not published are never shown to anyone (community pages, available years, participants, movie detail). Publish computes `YearTopMovieStats` for the year in one transaction with the points above. The admin sees only who has a complete list (10 in Top 10), an incomplete one or none, never the picks. No Telegram posts.
+
+**Drag and drop** (while `OPEN`): a member can drag a movie by its grip handle. Top 10 and Peores reorder by drag; a movie from Borrador drops into Top 10, Mejor vista or Peores at the chosen spot. A drag from Top 10 to Peores (or back) moves the pick; into or out of Mejor vista it copies it (a drop on Mejor vista replaces the current one). A full list refuses the drop (nothing is pushed out). A drop on Borrador removes the pick from its list and keeps the movie in Borrador, in one save. The buttons stay the keyboard and touch way and do the same things, except that the X only removes the pick (it does not save the movie in Borrador); drags go through `placePick` (and `movePickToDraft` for a drop on Borrador), which share their checks with the button path (`addPick`, `movePick`, `removePick`).
+
+**Borrador**: each member has a private draft list per year (`YearTopDraft`): any number of movies, unranked, never counted, never shown to anyone else, admins included. A draft movie can be moved into a pick list in one tap; removing it from a pick list leaves it in the draft. Drafts can be edited while the season is `OPEN` or `CLOSED`, and are read-only for their owner after `PUBLISHED`.
+
+A member without a `YearTopParticipant` gets one on first save, linked by `userId`; the slug is their `MamParticipant` slug when free, otherwise one made from their name.
+
 ## User lists
 
 A `List` is a named set of movies (`MovieList`), with optional Letterboxd URL, image, and tags. Creation (`create-list.ts`, `/lists/new`) is limited to `session.user.role === 'admin'`. Lists come in two modes, **Lista abierta** and **Lista completa**, described below. The complete mode pastes IMDb ids and resolves them (TMDB); movie lookups are separate from IMDB LTA nominations.
@@ -48,6 +64,8 @@ An admin creates a list in one of two modes (`/lists/new`), and both require pic
 
 - **Lista abierta**: starts `OPEN`, no movies required (at most one example movie), Letterboxd URL optional (stored as `''`).
 - **Lista completa**: today's IMDb-id paste, created `PUBLISHED`.
+
+The movie picker (`MovieSearch`: Crear lista, the open-list panel, Top del Año) searches our movies by name first. With no match, it searches TMDB by name on its own; with matches, a "¿No está? Buscar en TMDB" row at the end does it on demand. TMDB needs at least 3 characters, and results already shown from our database are hidden. A TMDB result is imported only when picked, and one without an IMDb id can't be added. Pasting an IMDb id and pressing Enter still works. IMDB LTA nominations stay DB-only.
 
 Telegram posts for open lists (announcement, each add, close, approve) are described under [Telegram](#telegram).
 
@@ -94,9 +112,15 @@ One `OscarBallot` per user per edition. A second submit hits the unique constrai
 
 The edition must be `isActive`. If `ceremonyDate` is set, submit closes 3 hours before that instant. The error formats the ceremony in `America/Los_Angeles`.
 
+An edition with no categories cannot be voted: `/oscars` shows "Todavía no están las nominaciones" and `submitBallotAction` returns `{ ok: false, error }`.
+
+Setup (`/oscars/admin`, admin only): the admin pastes JSON in the `data/oscars_2026.json` format, previews it (movies resolved through TMDB, unmatched ones flagged) and saves. A new edition is created **inactive**; **Activar** makes it the only active one (an edition with no categories cannot be activated), so the previous results stay visible until then. Categories and nominees can be replaced (same year, save again) only while the edition has **zero ballots**; after the first ballot they are frozen. The ceremony date stays editable, entered in Argentina time (UTC-3) and stored as UTC. Category order is the JSON order; the category name is kept as written in the JSON and the slug is derived from it. Every edition action calls `updateTag('oscars')`. The `seed:oscars` scripts are now optional.
+
 `/oscars/predictions` aggregates picks before winners exist. `/oscars/results` is the leaderboard. `OscarBallot.score` is written when an admin sets `OscarCategory.winnerId` (`set-winners.ts`). Ties share a rank. Live updates use Supabase Realtime once the ceremony time has passed.
 
 Ballots are not editable. That is intentional, not a missing update action.
+
+Archive: `/oscars/archivo` lists past editions and `/oscars/archivo/[year]` shows one (leaderboard as `score/categoriesWithWinner`, per-category winner and hit count, and each member's ballot with hits and misses via `?miembro=<userId>`). An edition is **closed** when `ceremonyDate` is set and not in the future, or it is inactive with no `ceremonyDate` (`isEditionClosed` in `src/lib/api/oscars-archive.ts`, the only place the rule lives). An inactive edition with a future ceremony date is a draft or paused, so it stays open. Only closed editions that have at least one ballot are in the archive, and per-member picks are shown only for them; an open edition's `/oscars/archivo/[year]` is a 404. An edition with no winners set is listed as "Sin resultados cargados". Any action that creates or changes editions must call `updateTag('oscars')`.
 
 ## IMDB LTA
 

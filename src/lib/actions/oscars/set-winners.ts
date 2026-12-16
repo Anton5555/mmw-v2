@@ -9,21 +9,28 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { headers } from 'next/headers';
 import { prisma } from '@/lib/db';
 
-export async function setSingleWinnerAction(input: SetSingleWinnerFormValues) {
+type SetSingleWinnerResult = { ok: true } | { ok: false; error: string };
+
+export async function setSingleWinnerAction(
+  input: SetSingleWinnerFormValues
+): Promise<SetSingleWinnerResult> {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
 
   if (!session?.user) {
-    throw new Error('No autorizado');
+    return { ok: false, error: 'No autorizado' };
   }
 
   if (session.user.role !== 'admin') {
-    throw new Error('No tienes permisos para realizar esta acción');
+    return { ok: false, error: 'No tienes permisos para realizar esta acción' };
   }
 
-  const { editionId, categoryId, nomineeId } =
-    setSingleWinnerSchema.parse(input);
+  const parsed = setSingleWinnerSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: 'Datos inválidos' };
+  }
+  const { editionId, categoryId, nomineeId } = parsed.data;
 
   const edition = await prisma.oscarEdition.findUnique({
     where: { id: editionId },
@@ -31,7 +38,7 @@ export async function setSingleWinnerAction(input: SetSingleWinnerFormValues) {
   });
 
   if (!edition) {
-    throw new Error('Edición no encontrada');
+    return { ok: false, error: 'Edición no encontrada' };
   }
 
   const category = await prisma.oscarCategory.findFirst({
@@ -40,11 +47,11 @@ export async function setSingleWinnerAction(input: SetSingleWinnerFormValues) {
   });
 
   if (!category) {
-    throw new Error('Categoría no encontrada');
+    return { ok: false, error: 'Categoría no encontrada' };
   }
 
   if (category.winnerId != null) {
-    throw new Error('Esta categoría ya tiene un ganador asignado');
+    return { ok: false, error: 'Esta categoría ya tiene un ganador asignado' };
   }
 
   const nominee = await prisma.oscarNominee.findFirst({
@@ -53,7 +60,7 @@ export async function setSingleWinnerAction(input: SetSingleWinnerFormValues) {
   });
 
   if (!nominee) {
-    throw new Error('El nominado no pertenece a esta categoría');
+    return { ok: false, error: 'El nominado no pertenece a esta categoría' };
   }
 
   try {
@@ -82,9 +89,9 @@ export async function setSingleWinnerAction(input: SetSingleWinnerFormValues) {
     revalidatePath('/oscars/results');
     updateTag('oscars');
 
-    return { success: true };
+    return { ok: true };
   } catch (error) {
     console.error('Error setting winner:', error);
-    throw new Error('Error al guardar el ganador');
+    return { ok: false, error: 'Error al guardar el ganador' };
   }
 }

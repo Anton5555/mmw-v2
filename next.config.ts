@@ -7,6 +7,25 @@ const nextConfig: NextConfig = {
   // Enable Cache Components (new caching model)
   cacheComponents: true,
 
+  async headers() {
+    // No CSP (Supabase Realtime, TMDB images and Google sign-in need a careful
+    // allowlist) and no HSTS (Vercel already sends it).
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()',
+          },
+        ],
+      },
+    ];
+  },
+
   images: {
     // Optimize for movie posters: reduce variants to minimize optimization costs
     // Cache for 31 days (movie posters don't change)

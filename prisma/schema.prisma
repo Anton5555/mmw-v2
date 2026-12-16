@@ -58,6 +58,7 @@ model Movie {
   mamPicks             MamPick[]
   dailyRecommendations DailyRecommendation[]
   yearTopPicks         YearTopPick[]
+  yearTopDrafts        YearTopDraft[]
   yearTopStats         YearTopMovieStats[]
   oscarNominees        OscarNominee[]
   genres               MovieGenre[]
@@ -113,6 +114,7 @@ model MovieList {
   addedAt   DateTime @default(now())
 
   @@unique([movieId, listId])
+  @@index([listId])
 }
 
 /// A member marked this movie as seen. Private: only counts are shown to others.
@@ -152,6 +154,7 @@ model User {
   MamParticipant      MamParticipant?
   BoardPost           BoardPost[]
   yearTopParticipants     YearTopParticipant[]
+  yearTopDrafts           YearTopDraft[]
   oscarBallots            OscarBallot[]
   imdbLtaNominationList   ImdbLtaNominationList?
   imdbLtaNominations      ImdbLtaNomination[]
@@ -182,6 +185,7 @@ model Session {
 
   impersonatedBy String?
 
+  @@index([userId])
   @@map("session")
 }
 
@@ -201,6 +205,7 @@ model Account {
   updatedAt             DateTime
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
   @@map("account")
 }
 
@@ -212,7 +217,18 @@ model Verification {
   createdAt  DateTime?
   updatedAt  DateTime?
 
+  @@index([identifier])
   @@map("verification")
+}
+
+/// Better Auth rate limiter storage (rateLimit.storage = 'database').
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
 }
 
 enum EventType {
@@ -237,6 +253,7 @@ model Event {
   createdBy     String
   createdByUser User      @relation(fields: [createdBy], references: [id])
 
+  @@index([month, day])
   @@map("event")
 }
 
@@ -267,7 +284,6 @@ model MamPick {
 
   @@unique([participantId, movieId])
   @@index([movieId])
-  @@index([participantId])
   @@index([isSpecialMention])
 }
 
@@ -286,8 +302,6 @@ model DailyRecommendation {
   movie       Movie?          @relation(fields: [movieId], references: [id], onDelete: Cascade)
   list        List?           @relation(fields: [listId], references: [id], onDelete: Cascade)
   participant MamParticipant? @relation(fields: [participantId], references: [id], onDelete: Cascade)
-
-  @@index([date])
 }
 
 model BoardPost {
@@ -302,6 +316,12 @@ model BoardPost {
 
   @@index([order]) // For efficient order-based queries
   @@map("BoardPost")
+}
+
+enum YearTopSeasonStatus {
+  OPEN
+  CLOSED
+  PUBLISHED
 }
 
 enum YearTopPickType {
@@ -329,6 +349,8 @@ model YearTopPick {
   year          Int
   pickType      YearTopPickType
   isTopPosition Boolean         @default(false)
+  /// 1-based rank inside TOP_10 and WORST_3. Null for picks imported before submissions existed, and for BEST_SEEN.
+  position      Int?
   createdAt     DateTime        @default(now())
 
   participant YearTopParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
@@ -336,8 +358,33 @@ model YearTopPick {
 
   @@unique([participantId, movieId, year, pickType])
   @@index([movieId])
-  @@index([participantId])
   @@index([year, pickType])
+}
+
+/// One row per year whose lists are submitted in the app. Years without a row (2022-2025, imported) count as published.
+model YearTopSeason {
+  id          Int                     @id @default(autoincrement())
+  year        Int                     @unique
+  status      YearTopSeasonStatus     @default(OPEN)
+  /// Soft deadline: members can keep editing after it until an admin closes the season.
+  closesAt    DateTime?
+  openedAt    DateTime                @default(now())
+  closedAt    DateTime?
+  publishedAt DateTime?
+}
+
+/// A member's private notes for a year: movies they want to remember when they build their lists. Never counted, never shown to others.
+model YearTopDraft {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  year      Int
+  movieId   Int
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year, movieId])
 }
 
 model YearTopMovieStats {
@@ -351,7 +398,6 @@ model YearTopMovieStats {
 
   @@unique([movieId, year, pickType])
   @@index([year, pickType, totalPoints])
-  @@index([movieId])
 }
 
 model OscarEdition {
@@ -445,7 +491,6 @@ model MovieGenre {
   genre   Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
 
   @@unique([movieId, genreId])
-  @@index([movieId])
   @@index([genreId])
 }
 
@@ -466,7 +511,6 @@ model MovieDirector {
   director   Director @relation(fields: [directorId], references: [id], onDelete: Cascade)
 
   @@unique([movieId, directorId])
-  @@index([movieId])
   @@index([directorId])
 }
 
@@ -487,7 +531,6 @@ model MovieCountry {
   country   Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
 
   @@unique([movieId, countryId])
-  @@index([movieId])
   @@index([countryId])
 }
 
@@ -539,7 +582,6 @@ model ImdbLtaNomination {
   @@unique([userId, movieId])
   @@index([movieId])
   @@index([listId])
-  @@index([userId])
 }
 
 model ImdbLtaRating {
@@ -554,7 +596,6 @@ model ImdbLtaRating {
 
   @@unique([userId, movieId])
   @@index([movieId])
-  @@index([userId])
 }
 
 enum ImdbLtaBatchStatus {
@@ -599,7 +640,6 @@ model ImdbLtaSkip {
 
   @@unique([userId, movieId])
   @@index([movieId])
-  @@index([userId])
 }
 
 /// Idempotency keys for Telegram notifications: LTA (want-to-watch, batch all-rated, bonus window) and lists (list-open:<id>, list-close:<id>:<closedAt>, list-approve:<id>).

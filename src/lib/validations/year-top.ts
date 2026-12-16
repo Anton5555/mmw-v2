@@ -95,3 +95,47 @@ const yearTopSummaryItemSchema = z.object({
 });
 
 export type YearTopSummaryItem = z.infer<typeof yearTopSummaryItemSchema>;
+
+// Submissions (members build their own list while a season is open)
+const yearSchema = z.number().int().min(2000).max(2100);
+const submissionPickTypeSchema = z.enum(['TOP_10', 'BEST_SEEN', 'WORST_3']);
+
+export const seasonYearInputSchema = z.object({ year: yearSchema });
+export type SeasonYearInput = z.infer<typeof seasonYearInputSchema>;
+
+export const openSeasonInputSchema = z.object({
+  year: yearSchema,
+  closesAt: z.coerce.date().nullable().optional(),
+});
+export type OpenSeasonInput = z.input<typeof openSeasonInputSchema>;
+
+export const seasonDeadlineInputSchema = z.object({
+  year: yearSchema,
+  closesAt: z.coerce.date().nullable(),
+});
+export type SeasonDeadlineInput = z.input<typeof seasonDeadlineInputSchema>;
+
+export const yearTopPickInputSchema = z.object({
+  year: yearSchema,
+  movieId: z.number().int().positive(),
+  pickType: submissionPickTypeSchema,
+});
+export type YearTopPickInput = z.infer<typeof yearTopPickInputSchema>;
+
+export const yearTopMovePickInputSchema = yearTopPickInputSchema.extend({
+  direction: z.enum(['up', 'down']),
+});
+export type YearTopMovePickInput = z.infer<typeof yearTopMovePickInputSchema>;
+
+/** `position` is ignored for BEST_SEEN. `from` is the list a drag started in (omitted for Borrador). */
+export const yearTopPlacePickInputSchema = yearTopPickInputSchema.extend({
+  position: z.number().int().min(1).max(10),
+  from: submissionPickTypeSchema.optional(),
+});
+export type YearTopPlacePickInput = z.infer<typeof yearTopPlacePickInputSchema>;
+
+export const yearTopDraftInputSchema = z.object({
+  year: yearSchema,
+  movieId: z.number().int().positive(),
+});
+export type YearTopDraftInput = z.infer<typeof yearTopDraftInputSchema>;

@@ -1,6 +1,6 @@
 # Decisions
 
-Each item is a choice that should not be relitigated by accident. **Verified** means this tree still implements it. Sources are chat titles plus ids; they are pointers, not transcripts.
+Each item is a choice that should not be relitigated by accident. This file holds decisions that are built; ones decided but not built yet are open GitHub issues labelled `decision` (see [INDEX.md](INDEX.md)). An entry that came from such an issue cites its number. **Verified** means this tree still implements it. Sources are chat titles plus ids; they are pointers, not transcripts.
 
 ## Product
 
@@ -83,7 +83,11 @@ Sources: [Telegram movie trivia bot](8f695428-bcb6-4536-9802-d6a03a42f5d5), [IMD
 
 ### Oscar ballots are one-shot
 
-**Verified.** Unique `(user, edition)` and no update path. Closing 3 hours before the ceremony (Los Angeles clock in the message) is so late votes cannot trail public information.
+**Verified.** Unique `(user, edition)` and no update path. Closing 3 hours before the ceremony (Los Angeles clock in the message) is so late votes cannot trail public information. Other members' picks are shown only once the edition is closed (`isEditionClosed`), so late voters cannot copy them.
+
+### New Oscar editions start inactive
+
+**Verified.** Setup creates an edition with `isActive: false`; only Activar switches it, so last year's results stay up until the admin is ready. Category names stay as written in the source JSON (English, like 2026). Replacing a year with an empty ceremony date keeps the stored date, and the date of an active edition with ballots cannot be cleared, because no date removes the 3-hour cutoff.
 
 ### Collaborative lists
 
@@ -94,6 +98,18 @@ Sources: [Telegram movie trivia bot](8f695428-bcb6-4536-9802-d6a03a42f5d5), [IMD
 ### Daily recommendation is keyed by the Argentina date and create-only
 
 `DailyRecommendation` has one row per `America/Argentina/Buenos_Aires` date, stored as UTC midnight of that date, and the cron only creates rows (today and tomorrow), never overwrites. Why: the UTC key made home empty from 21:00 ART, and the old upsert let a re-run change a pick members had already seen. If today's row is still missing, home falls back to the latest earlier row.
+
+### Year-top picks stay hidden until an admin publishes
+
+Members save their Top 10, Mejor vista and Peores straight into `YearTopPick` as they edit (so nothing is lost), but a year with a season that is not `PUBLISHED` is filtered out of every community read and the available-years lists. `YearTopMovieStats` is computed only on publish. The alternative, a separate staging table copied on publish, was rejected as a second source of truth for the same rows. Drafts (Borrador) are private notes: not even admins read them.
+
+### Movie picker falls back to TMDB name search
+
+**Verified.** Members had to look up an IMDb id to add a movie we did not have yet. The picker (`MovieSearch`) now also searches TMDB by name, but only when our database finds nothing or when the member clicks "¿No está? Buscar en TMDB". The TMDB search is cached for a few minutes by query, needs 3 characters and returns at most 8 results. Nothing is written until a result is picked; the import is the same as the IMDb-id one. A TMDB result without an IMDb id cannot be added, because `Movie.imdbId` is required. The TMDB search runs in English (`language=en-US`), because members search foreign movies by their English title ("The Godfather") and Spanish-language movies by their original title, which TMDB matches in any language. A Spanish translation of a foreign title ("El padrino") does not match. TMDB rows then show the same English title and original title that the imported movie is saved with. IMDB LTA nominations and nominación extra stay DB-only.
+
+### Mi Top drag and drop is an extra, the buttons stay
+
+Reordering and filling the lists by drag (`@atlaskit/pragmatic-drag-and-drop`, same library as the board) is added on top of the arrow, X and list buttons, which remain the keyboard, screen-reader and touch path. Drag starts only from a grip handle, so swiping a row still scrolls on a phone and buttons never start a drag. Rejected: whole-row drag (breaks scrolling and buttons), and pushing the last pick out of a full list on drop (silently loses a pick; a full list refuses instead). Keyboard drag and drop is out of scope because the buttons cover it.
 
 ### Board stays in the tree but off
 

@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
@@ -89,6 +89,15 @@ describe('submitBallotAction — guards', () => {
   });
 });
 
+describe('submitBallotAction — empty edition', () => {
+  it('refuses an edition with no categories, returning the error', async () => {
+    mocks.prisma.oscarCategory.findMany.mockResolvedValue([]);
+    const result = await submitBallotAction({ editionId: 7, selections: {} });
+    expect(result).toEqual({ ok: false, error: 'Todavía no están las nominaciones' });
+    expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+  });
+});
+
 describe('submitBallotAction — ceremony cutoff (3h before)', () => {
   const ceremonyIn = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000);
 
@@ -163,6 +172,7 @@ describe('submitBallotAction — saving', () => {
     });
     expect(revalidatePath).toHaveBeenCalledWith('/oscars');
     expect(revalidatePath).toHaveBeenCalledWith('/oscars/results');
+    expect(updateTag).toHaveBeenCalledWith('oscars');
   });
 
   it('emails the picks to the user', async () => {
@@ -192,11 +202,13 @@ describe('submitBallotAction — saving', () => {
       'Ya has enviado Los Oscalos para esta edición'
     );
     expect(revalidatePath).not.toHaveBeenCalled();
+    expect(updateTag).not.toHaveBeenCalled();
     expect(mocks.sendBallotEmail).not.toHaveBeenCalled();
   });
 
   it('rethrows unexpected database errors', async () => {
     mocks.prisma.$transaction.mockRejectedValue(new Error('db down'));
     await expect(submitBallotAction(input)).rejects.toThrow('db down');
+    expect(updateTag).not.toHaveBeenCalled();
   });
 });
