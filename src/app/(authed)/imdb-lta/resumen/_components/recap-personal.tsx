@@ -139,6 +139,7 @@ export function RecapPersonal({
         clubAverage={personal.clubAverage}
         agreementPhrase={personal.agreement?.phrase ?? null}
         top3={personal.top3.map((t) => ({
+          id: t.movie.id,
           title: t.movie.title,
           score: t.score,
         }))}

@@ -9,6 +9,7 @@ const { getImdbLtaPhase, listOfficialRanking, prismaMock } = vi.hoisted(() => ({
     imdbLtaSkip: { groupBy: vi.fn() },
     imdbLtaNomination: { findMany: vi.fn() },
     imdbLtaBatch: { count: vi.fn() },
+    movie: { findMany: vi.fn() },
   },
 }));
 
@@ -19,6 +20,7 @@ vi.mock('@/lib/api/imdb-lta-batches', () => ({
   loadMovieBatchStates: vi.fn(async () => new Map()),
 }));
 
+import { loadMovieBatchStates } from '@/lib/api/imdb-lta-batches';
 import {
   agreementPhrase,
   loadSeasonRecap,
@@ -62,6 +64,73 @@ describe('loadSeasonRecap', () => {
     expect(listOfficialRanking).not.toHaveBeenCalled();
     expect(prismaMock.imdbLtaRating.findMany).not.toHaveBeenCalled();
     expect(prismaMock.imdbLtaNomination.findMany).not.toHaveBeenCalled();
+  });
+
+  it('only counts released movies, in the club totals and in the personal section', async () => {
+    getImdbLtaPhase.mockResolvedValue(ImdbLtaPhase.RATING_CLOSED);
+    // 1 and 2 are released; 3 is still open and 4 is locked.
+    vi.mocked(loadMovieBatchStates).mockResolvedValue(
+      new Map([
+        [1, 'released'],
+        [2, 'released'],
+        [3, 'open'],
+        [4, 'locked'],
+      ]) as Awaited<ReturnType<typeof loadMovieBatchStates>>
+    );
+    listOfficialRanking.mockResolvedValue({
+      movies: [m(1, 7), m(2, 6)],
+    });
+    const allRatings = [
+      { userId: 'u1', movieId: 1, score: 8 },
+      { userId: 'u1', movieId: 2, score: 6 },
+      { userId: 'u1', movieId: 3, score: 10 },
+      { userId: 'u1', movieId: 4, score: 10 },
+      { userId: 'u2', movieId: 1, score: 6 },
+      { userId: 'u3', movieId: 3, score: 2 },
+      { userId: 'u3', movieId: 4, score: 2 },
+    ];
+    prismaMock.imdbLtaRating.findMany.mockImplementation(
+      async (args?: { where?: { userId?: string } }) =>
+        args?.where?.userId
+          ? allRatings.filter((r) => r.userId === args.where?.userId)
+          : allRatings
+    );
+    prismaMock.imdbLtaSkip.groupBy.mockResolvedValue([
+      { movieId: 1, _count: { _all: 2 } },
+      { movieId: 3, _count: { _all: 5 } },
+      { movieId: 4, _count: { _all: 3 } },
+    ]);
+    prismaMock.imdbLtaBatch.count.mockResolvedValue(2);
+    prismaMock.imdbLtaNomination.findMany.mockResolvedValue([
+      { movieId: 2 },
+      { movieId: 3 },
+      { movieId: 4 },
+    ]);
+    prismaMock.movie.findMany.mockImplementation(
+      async (args: { where: { id: { in: number[] } } }) =>
+        args.where.id.in.map((id) => ({
+          id,
+          title: `Movie ${id}`,
+          originalTitle: `Movie ${id}`,
+          posterUrl: '',
+        }))
+    );
+
+    const recap = await loadSeasonRecap('u1');
+    expect(recap).not.toBeNull();
+    const { club, personal } = recap!;
+
+    expect(club.totals).toEqual({ lotes: 2, movies: 2, ratings: 3, raters: 2 });
+    expect(club.seasonAverage).toBe(6.7);
+    expect(club.mostWatched.map((x) => x.id)).toEqual([1, 2]);
+    expect(club.mostDivisive.map((x) => x.movie.id)).toEqual([1, 2]);
+    expect(club.mostWanted.map((x) => x.movie.id)).toEqual([1]);
+    expect(club.mostWanted[0].count).toBe(2);
+
+    expect(personal.scoredCount).toBe(2);
+    expect(personal.myAverage).toBe(7);
+    expect(personal.top3.map((t) => t.movie.id)).toEqual([1, 2]);
+    expect(personal.nominations.map((n) => n.movie.id)).toEqual([2]);
   });
 });
 

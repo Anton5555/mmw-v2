@@ -12,7 +12,7 @@ type RecapShareCardProps = {
   myAverage: number | null;
   clubAverage: number | null;
   agreementPhrase: string | null;
-  top3: { title: string; score: number }[];
+  top3: { id: number; title: string; score: number }[];
 };
 
 /**
@@ -92,7 +92,7 @@ export function RecapShareCard({
         {top3.length > 0 && (
           <ol className="space-y-1 text-sm text-zinc-200">
             {top3.map((t, index) => (
-              <li key={t.title} className="flex gap-2">
+              <li key={t.id} className="flex gap-2">
                 <span className="font-black italic text-yellow-500">
                   #{index + 1}
                 </span>
