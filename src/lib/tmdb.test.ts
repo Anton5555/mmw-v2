@@ -94,7 +94,7 @@ describe('searchMovieByName', () => {
     expect(url.pathname).toBe('/3/search/movie');
     expect(url.searchParams.get('query')).toBe('Amélie & co');
     expect(url.searchParams.get('year')).toBe('2001');
-    expect(url.searchParams.get('language')).toBe('es-ES');
+    expect(url.searchParams.get('language')).toBe('en-US');
   });
 
   it('omits the year when not provided', async () => {

@@ -12,7 +12,7 @@ In the shared movie picker (`MovieSearch`), a member can find a movie we don't h
 - **User (after review):** only TMDB results already shown as DB rows are hidden (in the picker, by `tmdbId`). Other movies we have still show under "De TMDB", because stored titles are TMDB's default (English) title and the DB search can miss a Spanish query; picking one resolves to the existing row (by `tmdbId`, then `imdbId`), so no duplicate is created. Failed TMDB searches are not cached, and the "Buscar en TMDB" row doubles as retry after an error.
 - **Assumed:** a TMDB result without an IMDb id can't be imported (our `Movie.imdbId` is required). It is found out on pick and returns `{ ok: false, error: 'Esta película no tiene ID de IMDb en TMDB, no la podemos agregar.' }`.
 - **Assumed:** no extra per-user rate limiting. Both actions require a session, the client debounces, and the TMDB search result is cached by query for a few minutes (`"use cache"` + `cacheLife('minutes')`). TMDB's free tier has no daily quota.
-- **Assumed:** at most 8 TMDB results, in TMDB's order (popularity relevance), titles in Spanish (`language=es-ES`, as `searchMovieByName` already does).
+- **Assumed:** at most 8 TMDB results, in TMDB's order (popularity relevance), titles in English (`language=en-US`; changed from `es-ES` after testing: members search foreign movies by English title and Spanish-language ones by original title).
 - **Assumed copy (Spanish):**
   - loading: "No está en nuestra base, buscando en TMDB…"
   - section header: "De TMDB"

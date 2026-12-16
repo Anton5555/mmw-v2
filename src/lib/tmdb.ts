@@ -164,7 +164,7 @@ export async function searchMovieByName(
   year?: number
 ): Promise<TMDBMovieSearchResult[] | null> {
   try {
-    let url = `https://api.themoviedb.org/3/search/movie?api_key=${env.TMDB_API_KEY}&query=${encodeURIComponent(query)}&language=es-ES`;
+    let url = `https://api.themoviedb.org/3/search/movie?api_key=${env.TMDB_API_KEY}&query=${encodeURIComponent(query)}&language=en-US`;
     if (year) {
       url += `&year=${year}`;
     }
