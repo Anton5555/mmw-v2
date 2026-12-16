@@ -46,7 +46,7 @@ Server actions still call `auth.api.getSession` (or an equivalent) themselves. L
 | Home | `/home` | `src/components/daily-spotlight.tsx`, `src/lib/api/calculate-daily-recommendation.ts` | One `DailyRecommendation` row per Argentina date, stored as UTC midnight of that date. |
 | MAM | `/mam`, `/mam/my-list`, `/mam/participant/[slug]`, `/mam/movie/[movieId]`, `/mam/special-mentions` | `src/lib/api/mam.ts` | Cached league columns on `Movie`. |
 | Lists | `/lists`, `/lists/new`, `/lists/[id]`, `/lists/movie/[movieId]` | `src/lib/api/lists.ts` | Creating a list is admin-only. |
-| Year tops | `/year-tops`, `/year-tops/[type]`, `/year-tops/movie/[movieId]` | `src/lib/api/year-top.ts` | Stats cached on `YearTopMovieStats`. |
+| Year tops | `/year-tops`, `/year-tops/mi-top`, `/year-tops/[type]`, `/year-tops/movie/[movieId]` | `src/lib/api/year-top.ts`, `src/lib/api/year-top-submission.ts`, `src/lib/actions/year-tops/` | Stats cached on `YearTopMovieStats`, computed on publish. `YearTopSeason` gates which years are public. Reads carry the `year-tops` cache tag. |
 | IMDB LTA | `/imdb-lta`, `/lote`, `/rate`, `/ranking`, `/movie/[movieId]`, `/trivia` (host), `/admin`, `/admin/trivia` | `src/lib/api/imdb-lta.ts`, `imdb-lta-batches.ts`, `imdb-lta-trivia.ts`, `imdb-lta-notifications.ts` | Phase is a singleton row, not an env flag. |
 | Oscalos | `/oscars`, `/oscars/predictions`, `/oscars/results`, `/oscars/admin` | `src/lib/api/oscars.ts`, `src/lib/actions/oscars/` | Results can stream after the ceremony starts. |
 | Calendar | `/calendar` | `src/lib/api/events.ts`, `src/lib/api/telegram-events.ts` | Cron: `/api/cron/daily-events`. |

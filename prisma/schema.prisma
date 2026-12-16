@@ -58,6 +58,7 @@ model Movie {
   mamPicks             MamPick[]
   dailyRecommendations DailyRecommendation[]
   yearTopPicks         YearTopPick[]
+  yearTopDrafts        YearTopDraft[]
   yearTopStats         YearTopMovieStats[]
   oscarNominees        OscarNominee[]
   genres               MovieGenre[]
@@ -139,6 +140,7 @@ model User {
   MamParticipant      MamParticipant?
   BoardPost           BoardPost[]
   yearTopParticipants     YearTopParticipant[]
+  yearTopDrafts           YearTopDraft[]
   oscarBallots            OscarBallot[]
   imdbLtaNominationList   ImdbLtaNominationList?
   imdbLtaNominations      ImdbLtaNomination[]
@@ -301,6 +303,12 @@ model BoardPost {
   @@map("BoardPost")
 }
 
+enum YearTopSeasonStatus {
+  OPEN
+  CLOSED
+  PUBLISHED
+}
+
 enum YearTopPickType {
   TOP_10
   BEST_SEEN
@@ -326,6 +334,8 @@ model YearTopPick {
   year          Int
   pickType      YearTopPickType
   isTopPosition Boolean         @default(false)
+  /// 1-based rank inside TOP_10 and WORST_3. Null for picks imported before submissions existed, and for BEST_SEEN.
+  position      Int?
   createdAt     DateTime        @default(now())
 
   participant YearTopParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
@@ -334,6 +344,33 @@ model YearTopPick {
   @@unique([participantId, movieId, year, pickType])
   @@index([movieId])
   @@index([year, pickType])
+}
+
+/// One row per year whose lists are submitted in the app. Years without a row (2022-2025, imported) count as published.
+model YearTopSeason {
+  id          Int                     @id @default(autoincrement())
+  year        Int                     @unique
+  status      YearTopSeasonStatus     @default(OPEN)
+  /// Soft deadline: members can keep editing after it until an admin closes the season.
+  closesAt    DateTime?
+  openedAt    DateTime                @default(now())
+  closedAt    DateTime?
+  publishedAt DateTime?
+}
+
+/// A member's private notes for a year: movies they want to remember when they build their lists. Never counted, never shown to others.
+model YearTopDraft {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  year      Int
+  movieId   Int
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, year, movieId])
+  @@index([userId, year])
 }
 
 model YearTopMovieStats {

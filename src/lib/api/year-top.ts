@@ -1,3 +1,4 @@
+import { cacheTag } from 'next/cache';
 import { prisma } from '@/lib/db';
 import {
   yearTopMovieQuerySchema,
@@ -7,11 +8,43 @@ import {
 import { Prisma, YearTopPickType } from '@generated/prisma/client';
 
 /**
+ * A year is public when it has no season row (imported years: 2022-2025) or
+ * its season is PUBLISHED. Picks of an open or closed season stay private.
+ */
+async function isYearPublished(year: number): Promise<boolean> {
+  const season = await prisma.yearTopSeason.findUnique({
+    where: { year },
+    select: { status: true },
+  });
+  return !season || season.status === 'PUBLISHED';
+}
+
+/** Years that have picks and are public, newest first. */
+export async function getPublishedYears(): Promise<number[]> {
+  'use cache';
+  cacheTag('year-tops');
+
+  const hidden = await prisma.yearTopSeason.findMany({
+    where: { status: { not: 'PUBLISHED' } },
+    select: { year: true },
+  });
+  const years = await prisma.yearTopPick.findMany({
+    where: { year: { notIn: hidden.map((s) => s.year) } },
+    select: { year: true },
+    distinct: ['year'],
+    orderBy: { year: 'desc' },
+  });
+  return years.map((y) => y.year);
+}
+
+/**
  * Get all YearTop participants for a specific year
  * Returns participants who have picks in the given year
  */
 export async function getYearTopParticipants(year: number) {
   'use cache';
+  cacheTag('year-tops');
+  if (!(await isYearPublished(year))) return [];
   // Get distinct participant IDs that have picks in this year
   const participantIds = await prisma.yearTopPick.findMany({
     where: {
@@ -52,11 +85,27 @@ export async function getYearTopParticipants(year: number) {
  */
 export async function getYearTopMovies(query: YearTopMovieQuery) {
   'use cache';
+  cacheTag('year-tops');
   try {
     // Validate the query parameters
     const validatedQuery = yearTopMovieQuerySchema.parse(query);
 
     const { year, pickType, title, imdb, participants, page, limit } = validatedQuery;
+
+    // Picks of an unpublished year must not leak (the Duales view reads picks directly).
+    if (!(await isYearPublished(year))) {
+      return {
+        movies: [] as YearTopMovieWithPicks[],
+        pagination: {
+          page,
+          limit,
+          totalCount: 0,
+          totalPages: 0,
+          hasNextPage: false,
+          hasPrevPage: false,
+        },
+      };
+    }
 
     const skip = (page - 1) * limit;
 
@@ -350,9 +399,6 @@ export async function getYearTopMovies(query: YearTopMovieQuery) {
       },
     };
   } catch (error) {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/2e18f9f4-c531-49f1-a287-81c7c4a40995',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'year-top.ts:185',message:'getYearTopMovies error',data:{error:error instanceof Error?error.message:String(error),stack:error instanceof Error?error.stack:undefined},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
-    // #endregion
     console.error('Error in getYearTopMovies:', error);
     throw error;
   }

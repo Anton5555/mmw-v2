@@ -95,6 +95,10 @@ Sources: [Telegram movie trivia bot](8f695428-bcb6-4536-9802-d6a03a42f5d5), [IMD
 
 `DailyRecommendation` has one row per `America/Argentina/Buenos_Aires` date, stored as UTC midnight of that date, and the cron only creates rows (today and tomorrow), never overwrites. Why: the UTC key made home empty from 21:00 ART, and the old upsert let a re-run change a pick members had already seen. If today's row is still missing, home falls back to the latest earlier row.
 
+### Year-top picks stay hidden until an admin publishes
+
+Members save their Top 10, Mejor vista and Peores straight into `YearTopPick` as they edit (so nothing is lost), but a year with a season that is not `PUBLISHED` is filtered out of every community read and the available-years lists. `YearTopMovieStats` is computed only on publish. The alternative, a separate staging table copied on publish, was rejected as a second source of truth for the same rows. Drafts (Borrador) are private notes: not even admins read them.
+
 ### Board stays in the tree but off
 
 **Verified.** `BOARD_ENABLED = false` rather than deleting the feature. Sidebar, proxy, actions, and `/api/board` all honor the flag.

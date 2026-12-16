@@ -65,7 +65,7 @@ export function YearTopsHero({ availableYears }: YearTopsHeroProps) {
           href={`/year-tops/top-10?year=${selectedYear}`}
           desc="Las mejores de la cosecha."
         />
-        {selectedYear === 2025 && (
+        {selectedYear >= 2025 && (
           <ArchiveCard
             title="Mejor vista"
             href={`/year-tops/best-seen?year=${selectedYear}`}
