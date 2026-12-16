@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { TabNav } from '@/components/shared/tab-nav';
-import { notFound } from 'next/navigation';
-import { getYearTopParticipants } from '@/lib/api/year-top';
+import { notFound, redirect } from 'next/navigation';
+import { getPublishedYears, getYearTopParticipants } from '@/lib/api/year-top';
 import { loadYearTopSearchParams } from '@/lib/searchParams';
 import { YearTopMovieFilters } from '@/components/year-top-movie-filters';
 import { YearTopMovieGrid } from '@/components/year-top-movie-grid';
@@ -9,7 +9,6 @@ import { YearTopMovieGridWrapper } from '@/components/year-top-movie-grid-wrappe
 import { YearTopSkeletonGrid } from '@/components/year-top-skeleton-grid';
 import { YearTopParticipantNav } from '@/components/year-tops/participant-nav';
 import { YearTopParticipantHeader } from '@/components/year-tops/participant-header';
-import { prisma } from '@/lib/db';
 import { YearTopPickType } from '@generated/prisma/client';
 
 interface YearTopTypePageProps {
@@ -55,11 +54,26 @@ export default async function YearTopTypePage({
 
   const typeConfig = TYPE_CONFIG[type as ValidType];
 
+  // Only public years (an open or closed season keeps its picks private)
+  const availableYears = await getPublishedYears();
+
+  // No ?year= : go to the latest published year, not the (unpublished) current one.
+  if ((await searchParams).year === undefined && availableYears.length > 0) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(await searchParams)) {
+      for (const v of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
+        query.append(key, v);
+      }
+    }
+    query.set('year', String(availableYears[0]));
+    redirect(`/year-tops/${type}?${query.toString()}`);
+  }
+
   // Load and validate search parameters using nuqs
   const loadedParams = await loadYearTopSearchParams(searchParams);
 
-  // best-seen is only available for 2025
-  if (type === 'best-seen' && loadedParams.year !== 2025) {
+  // best-seen exists from 2025 on
+  if (type === 'best-seen' && loadedParams.year < 2025) {
     notFound();
   }
 
@@ -69,18 +83,6 @@ export default async function YearTopTypePage({
     ...loadedParams,
     pickType: typeConfig.pickType,
   };
-
-  // Get available years from picks (since year was removed from YearTopParticipant)
-  const years = await prisma.yearTopPick.findMany({
-    select: {
-      year: true,
-    },
-    distinct: ['year'],
-    orderBy: {
-      year: 'desc',
-    },
-  });
-  const availableYears = years.map((y) => y.year);
 
   // Fetch static data (participants list)
   const participantsList = await getYearTopParticipants(validatedParams.year);
@@ -124,7 +126,7 @@ export default async function YearTopTypePage({
             label={`Listas de ${validatedParams.year}`}
             items={[
               { href: `/year-tops/top-10?year=${validatedParams.year}`, label: 'Top del Año', active: type === 'top-10' },
-              ...(validatedParams.year === 2025
+              ...(validatedParams.year >= 2025
                 ? [{ href: `/year-tops/best-seen?year=${validatedParams.year}`, label: 'Mejor vista', active: type === 'best-seen' }]
                 : []),
               { href: `/year-tops/worst-3?year=${validatedParams.year}`, label: 'Porongas del Año', active: type === 'worst-3' },
