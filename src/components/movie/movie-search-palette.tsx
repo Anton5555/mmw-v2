@@ -4,10 +4,11 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Command as CommandPrimitive } from 'cmdk';
-import { Loader2, Search } from 'lucide-react';
+import { ArrowUpRight, List, Loader2, Search } from 'lucide-react';
 import {
   Command,
   CommandEmpty,
+  CommandGroup,
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
@@ -18,14 +19,25 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
+  getPaletteContextAction,
+  type PaletteContextResult,
+} from '@/lib/actions/movies/palette-context';
+import {
   getMoviePrimaryHrefAction,
   searchMoviesAction,
 } from '@/lib/actions/movies/search-movies';
 import type { MovieSearchResult } from '@/lib/api/movie-search';
+import {
+  buildCommands,
+  filterCommands,
+  filterLists,
+} from '@/lib/palette-commands';
 import { useOpenMovieSheet } from './movie-sheet-host';
 
 const MIN_LENGTH = 2;
 const DEBOUNCE_MS = 200;
+
+type PaletteContext = Extract<PaletteContextResult, { ok: true }>;
 
 const MovieSearchContext = createContext<{ open: () => void } | null>(null);
 
@@ -39,7 +51,7 @@ function displayTitle(m: MovieSearchResult) {
   return m.originalLanguage === 'es' ? m.originalTitle : m.title;
 }
 
-function isMac() {
+export function isMac() {
   return (
     typeof navigator !== 'undefined' &&
     /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent)
@@ -47,7 +59,13 @@ function isMac() {
 }
 
 /** Lives inside the dialog content, so it unmounts (and resets) however the dialog closes. */
-function PaletteBody({ close }: { close: () => void }) {
+function PaletteBody({
+  close,
+  context,
+}: {
+  close: () => void;
+  context: PaletteContext | null;
+}) {
   const router = useRouter();
   const openMovie = useOpenMovieSheet();
   const [query, setQuery] = useState('');
@@ -61,6 +79,14 @@ function PaletteBody({ close }: { close: () => void }) {
   const trimmed = query.trim();
   const tooShort = trimmed.length < MIN_LENGTH;
 
+  // Commands and lists are filtered here; movies come from the server.
+  const allCommands = buildCommands({
+    hasMamParticipant: context?.hasMamParticipant ?? false,
+    ltaRatingOpen: context?.ltaRatingOpen ?? false,
+  });
+  const commands = trimmed ? filterCommands(allCommands, trimmed) : allCommands;
+  const lists = trimmed && context ? filterLists(context.lists, trimmed) : [];
+
   useEffect(() => {
     latest.current = trimmed;
     // Too short: any in-flight response is dropped (latest no longer matches).
@@ -73,9 +99,6 @@ function PaletteBody({ close }: { close: () => void }) {
           if (latest.current !== trimmed) return; // out-of-order response
           if (res.ok) {
             setResults(res.results);
-            // New results replace the list: highlight the first one so Enter
-            // opens it (a stale value from the previous list matches nothing).
-            setSelected(res.results[0] ? String(res.results[0].id) : '');
             setError(false);
           } else {
             setError(true);
@@ -91,11 +114,16 @@ function PaletteBody({ close }: { close: () => void }) {
         });
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [trimmed]);
+  }, [trimmed, latest]);
 
-  const select = (id: number) => {
+  const selectMovie = (id: number) => {
     close();
     openMovie(id);
+  };
+
+  const go = (href: string) => {
+    close();
+    router.push(href);
   };
 
   const goToPage = async (id: number) => {
@@ -105,60 +133,119 @@ function PaletteBody({ close }: { close: () => void }) {
     else openMovie(id);
   };
 
-  const visible = tooShort ? [] : results;
+  const movies = tooShort ? [] : results;
+  const values = [
+    ...commands.map((c) => `cmd:${c.id}`),
+    ...lists.map((l) => `list:${l.id}`),
+    ...movies.map((m) => `movie:${m.id}`),
+  ];
+  // A stale highlight (its row is gone) falls back to the first row.
+  const current = values.includes(selected) ? selected : (values[0] ?? '');
+
+  const openCurrent = () => {
+    const sep = current.indexOf(':');
+    const kind = current.slice(0, sep);
+    const key = current.slice(sep + 1);
+    if (kind === 'movie') void goToPage(Number(key));
+    else if (kind === 'cmd') {
+      const c = commands.find((x) => x.id === key);
+      if (c) go(c.href);
+    } else if (kind === 'list') go(`/lists/${key}`);
+  };
+
+  const moviesSettled =
+    tooShort || (!loading && !error && settledQuery === trimmed);
   const showEmpty =
-    !tooShort && !loading && !error && settledQuery === trimmed && !results.length;
-  const mod = isMac() ? '⌘' : 'Ctrl';
+    trimmed.length > 0 &&
+    !commands.length &&
+    !lists.length &&
+    !movies.length &&
+    !error &&
+    moviesSettled;
 
   return (
-        <Command
-          shouldFilter={false}
-          value={selected}
-          onValueChange={setSelected}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && selected) {
-              e.preventDefault();
-              void goToPage(Number(selected));
-            }
+    <Command
+      shouldFilter={false}
+      value={current}
+      onValueChange={setSelected}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && current) {
+          e.preventDefault();
+          openCurrent();
+        }
+      }}
+      className="**:[[cmdk-input]]:h-12"
+    >
+      <div className="flex items-center border-b pl-3 pr-12" cmdk-input-wrapper="">
+        <Search className="mr-2 size-4 shrink-0 opacity-50" />
+        <CommandPrimitive.Input
+          value={query}
+          onValueChange={(v) => {
+            setQuery(v);
+            setSelected('');
           }}
-          className="**:[[cmdk-input]]:h-12"
-        >
-          <div className="flex items-center border-b pl-3 pr-12" cmdk-input-wrapper="">
-            <Search className="mr-2 size-4 shrink-0 opacity-50" />
-            <CommandPrimitive.Input
-              value={query}
-              onValueChange={setQuery}
-              placeholder="Buscá una película por título o ID de IMDb"
-              className="flex h-11 w-full bg-transparent py-3 text-sm outline-hidden placeholder:text-muted-foreground"
-            />
-            {loading && !tooShort && (
-              <Loader2
-                className="size-4 shrink-0 animate-spin opacity-60"
-                aria-label="Buscando"
-              />
-            )}
-          </div>
-          <CommandList className="max-h-[360px]">
-            {tooShort && (
-              <p className="py-6 text-center text-sm text-muted-foreground">
-                Escribí al menos 2 letras.
-              </p>
-            )}
+          placeholder="Buscá una película, lista o sección"
+          className="flex h-11 w-full bg-transparent py-3 text-sm outline-hidden placeholder:text-muted-foreground"
+        />
+        {loading && !tooShort && (
+          <Loader2
+            className="size-4 shrink-0 animate-spin opacity-60"
+            aria-label="Buscando"
+          />
+        )}
+      </div>
+      <CommandList className="max-h-[360px]">
+        {showEmpty && (
+          <CommandEmpty>
+            <p>No encontramos nada.</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Buscamos solo entre las películas que ya están en la app.
+            </p>
+          </CommandEmpty>
+        )}
+        {commands.length > 0 && (
+          <CommandGroup heading="Ir a">
+            {commands.map((c) => (
+              <CommandItem
+                key={c.id}
+                value={`cmd:${c.id}`}
+                onSelect={() => go(c.href)}
+                className="gap-3 px-3 py-2"
+              >
+                <ArrowUpRight className="size-4 shrink-0 opacity-60" />
+                <span className="min-w-0 flex-1 truncate">{c.label}</span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {lists.length > 0 && (
+          <CommandGroup heading="Listas">
+            {lists.map((l) => (
+              <CommandItem
+                key={l.id}
+                value={`list:${l.id}`}
+                onSelect={() => go(`/lists/${l.id}`)}
+                className="gap-3 px-3 py-2"
+              >
+                <List className="size-4 shrink-0 opacity-60" />
+                <span className="min-w-0 flex-1 truncate">{l.name}</span>
+                {l.status === 'OPEN' && (
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    Abierta
+                  </span>
+                )}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {(movies.length > 0 || (error && !tooShort)) && (
+          <CommandGroup heading="Películas">
             {error && !tooShort && (
-              <p className="py-6 text-center text-sm text-muted-foreground">
+              <p className="py-4 text-center text-sm text-muted-foreground">
                 No se pudo buscar. Probá de nuevo.
               </p>
             )}
-            {showEmpty && (
-              <CommandEmpty>
-                <p>No encontramos esa película.</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Buscamos solo entre las películas que ya están en la app.
-                </p>
-              </CommandEmpty>
-            )}
-            {visible.map((m) => {
-              const year = m.year;
+            {movies.map((m) => {
               const tag = m.mamRank
                 ? `MAM #${m.mamRank}`
                 : m.inPublishedList
@@ -167,8 +254,8 @@ function PaletteBody({ close }: { close: () => void }) {
               return (
                 <CommandItem
                   key={m.id}
-                  value={String(m.id)}
-                  onSelect={() => select(m.id)}
+                  value={`movie:${m.id}`}
+                  onSelect={() => selectMovie(m.id)}
                   className="gap-3 px-3 py-2"
                 >
                   <Image
@@ -184,7 +271,7 @@ function PaletteBody({ close }: { close: () => void }) {
                       {displayTitle(m)}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      {year}
+                      {m.year}
                     </span>
                   </span>
                   {tag && (
@@ -195,11 +282,13 @@ function PaletteBody({ close }: { close: () => void }) {
                 </CommandItem>
               );
             })}
-          </CommandList>
-          <div className="hidden border-t px-3 py-2 text-xs text-muted-foreground md:block">
-            {`Enter abre la ficha · ${mod}+Enter abre la página`}
-          </div>
-        </Command>
+          </CommandGroup>
+        )}
+      </CommandList>
+      <div className="hidden border-t px-3 py-2 text-xs text-muted-foreground md:block">
+        Enter abre · ⌘/Ctrl+Enter abre la página de la película
+      </div>
+    </Command>
   );
 }
 
@@ -210,14 +299,29 @@ function Palette({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const [context, setContext] = useState<PaletteContext | null>(null);
+  const requested = useRef(false);
+
+  // Loaded once, on the first open of the page load. A failure only hides
+  // lists and the conditional commands.
+  useEffect(() => {
+    if (!open || requested.current) return;
+    requested.current = true;
+    getPaletteContextAction()
+      .then((res) => {
+        if (res.ok) setContext(res);
+      })
+      .catch(() => {});
+  }, [open]);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="overflow-hidden p-0 shadow-lg sm:p-0">
-        <DialogTitle className="sr-only">Buscar película</DialogTitle>
+        <DialogTitle className="sr-only">Buscar o ir a…</DialogTitle>
         <DialogDescription className="sr-only">
-          Buscá una película por título o ID de IMDb
+          Buscá una película, lista o sección
         </DialogDescription>
-        <PaletteBody close={() => onOpenChange(false)} />
+        <PaletteBody close={() => onOpenChange(false)} context={context} />
       </DialogContent>
     </Dialog>
   );

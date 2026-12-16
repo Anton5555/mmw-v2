@@ -252,11 +252,13 @@ Admin builds a game in `/imdb-lta/admin/trivia`: still frames cropped with `shar
 
 When starting a draft, the admin can pick a member to host it (**Quién conduce**, default "Solo admins"). The host is stored on the game (`hostUserId`) and is not a role. While that game is `ACTIVE`, the host sees it at `/imdb-lta/trivia` (a Trivia tab appears in their IMDB LTA nav): title, next-crop preview, and the reveal / resolve / no-winner buttons. The host cannot create, reroll, discard or start games, and cannot be picked as the winner. Once the game is `SOLVED` or `ABANDONED` the host loses all of it; nothing has to be revoked by hand. Admins keep full control of a hosted game. The check lives in `canRunTriviaGame` (`src/lib/api/imdb-lta-trivia.ts`) and is applied by the API functions and the frame route.
 
-## Búsqueda de películas
+## Búsqueda y atajos (Ctrl+K)
 
-- Ctrl+K / Cmd+K (or the magnifier in the top bar) opens a palette on every signed-in page. It searches only `Movie` rows already in the app (MAM, lists, year tops, IMDB LTA, Oscar nominees); it never calls TMDB and never imports.
+- Ctrl+K / Cmd+K opens a palette on every signed-in page. In the top bar it is a "Buscar…" pill with a `Ctrl K` / `⌘K` badge from `lg` up, and a magnifier icon below. It searches only `Movie` rows already in the app (MAM, lists, year tops, IMDB LTA, Oscar nominees); it never calls TMDB and never imports.
 - Matches title, original title (substring, accent and one-typo tolerant) or an exact IMDb id. Minimum 2 characters, 10 results.
 - Results carry poster, title, year and one tag (`MAM #n` or `En listas`). They never carry IMDB LTA data: no scores, counts, ranks or nomination tags.
+- With nothing typed the palette lists shortcuts ("Ir a"): Mis picks del MAM (only for a MAM participant), Lote actual de IMDB LTA (only while the phase is `RATING_OPEN`, when there is a batch to rate), Revisar (IMDB LTA), Mi Top del Año, Mis predicciones (Oscalos), then every sidebar section. Typing filters them (accent and case insensitive, from 1 character) and adds "Listas" and "Películas". Lists are every list the `/lists` index shows, whatever its status; `OPEN` ones carry an "Abierta" tag. Admin pages are not listed.
+- The palette context (`getPaletteContextAction`) carries list id, name and status, whether the user is a MAM participant, and whether the IMDB LTA phase is `RATING_OPEN`. Phase only: no scores, counts or batch movies.
 - Opening a result shows the shared movie sheet. When the sheet is opened on a page whose context is MAM or a list (pages with no context of their own, such as `/home`, `/calendar` and `/oscars`, use the MAM kind) and the movie does not belong to that context, "Abrir página completa" goes to its primary home: MAM (if it has picks), first published list, year tops, IMDB LTA, else `/year-tops/movie/[id]`. `/year-tops` and `/imdb-lta` pages keep their own route, since both accept any movie. A movie whose only home is an IMDB LTA nomination links to `/imdb-lta/movie/[id]`; that reveals pool membership only, never scores or counts. Ctrl/Cmd+Enter goes to that page directly.
 
 ## Perfil de miembro
