@@ -7,6 +7,8 @@ import {
   listAdminNominationSnapshot,
   listOfficialRanking,
   listRateableCandidates,
+  markNotSeen,
+  markWantToWatch,
   removeNomination,
   submitNominations,
   submitRating,
@@ -231,6 +233,76 @@ describe('ratings', () => {
     // Submitting again updates the rating, so a double-click must succeed twice, not error.
     expect(results.filter((r) => r.status === 'rejected')).toEqual([]);
     expect(await prisma.imdbLtaRating.count()).toBe(1);
+  });
+
+  describe('markWantToWatch', () => {
+    it('creates the skip already pinned, so it lands on Quiero ver and not No vistas', async () => {
+      const [nominator, rater] = await createUsers(2);
+      const movie = await createMovie();
+      await nominate(nominator.id, [movie.id]);
+      await closeBatch([movie.id]);
+
+      await expect(markWantToWatch(rater.id, movie.id)).resolves.toEqual({
+        movieId: movie.id,
+        skipped: true,
+        wantToWatch: true,
+      });
+
+      const skip = await prisma.imdbLtaSkip.findUniqueOrThrow({
+        where: { userId_movieId: { userId: rater.id, movieId: movie.id } },
+      });
+      expect(skip.pinnedAt).toEqual(new Date('2026-10-01T12:00:00-03:00'));
+
+      const wantToWatch = await listRateableCandidates(rater.id, { filter: 'want_to_watch' });
+      const notSeen = await listRateableCandidates(rater.id, { filter: 'not_seen' });
+      expect(wantToWatch.movies.map((m) => m.id)).toEqual([movie.id]);
+      expect(notSeen.movies).toEqual([]);
+    });
+
+    it('pins an existing no-vista instead of failing', async () => {
+      const [nominator, rater] = await createUsers(2);
+      const movie = await createMovie();
+      await nominate(nominator.id, [movie.id]);
+      await closeBatch([movie.id]);
+      await markNotSeen(rater.id, movie.id);
+
+      await markWantToWatch(rater.id, movie.id);
+
+      expect(await prisma.imdbLtaSkip.count()).toBe(1);
+      const skip = await prisma.imdbLtaSkip.findFirstOrThrow();
+      expect(skip.pinnedAt).not.toBeNull();
+    });
+
+    it('refuses a movie whose lote has not come out yet', async () => {
+      const [nominator, rater] = await createUsers(2);
+      const movie = await createMovie();
+      await nominate(nominator.id, [movie.id]);
+
+      await expect(markWantToWatch(rater.id, movie.id)).rejects.toThrow('todavía no salió en un lote');
+      expect(await prisma.imdbLtaSkip.count()).toBe(0);
+    });
+
+    it('refuses a movie the user already scored', async () => {
+      const [nominator, rater] = await createUsers(2);
+      const movie = await createMovie();
+      await nominate(nominator.id, [movie.id]);
+      await closeBatch([movie.id]);
+      await submitRating(rater.id, movie.id, 7);
+
+      await expect(markWantToWatch(rater.id, movie.id)).rejects.toThrow('Ya puntuaste esta película');
+      expect(await prisma.imdbLtaSkip.count()).toBe(0);
+    });
+
+    it('is closed once the rating phase ends', async () => {
+      const [nominator, rater] = await createUsers(2);
+      const movie = await createMovie();
+      await nominate(nominator.id, [movie.id]);
+      await closeBatch([movie.id]);
+      await updateImdbLtaPhase('RATING_CLOSED');
+
+      await expect(markWantToWatch(rater.id, movie.id)).rejects.toThrow(/puntajes están cerrados/);
+      expect(await prisma.imdbLtaSkip.count()).toBe(0);
+    });
   });
 
   it('lets anyone rate a nominated movie, including the sole nominator', async () => {

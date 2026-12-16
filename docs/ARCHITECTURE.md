@@ -64,7 +64,7 @@ Phases on `ImdbLtaConfig` (id = 1): `NOMINATION_OPEN` â†’ `NOMINATION_CLOSED` â†
 
 During rating, movies move through batches of 10 (`ImdbLtaBatch` / `ImdbLtaBatchMovie`): locked (not yet in a closed or open batch), open (current lote), released (batch closed). Ranking and the public Revisar "Por votar" list only use released movies. The open lote is scored on `/imdb-lta/lote`.
 
-Skips are `ImdbLtaSkip`. `pinnedAt` means "Quiero ver". A score deletes the skip, so the pin goes with it.
+Skips are `ImdbLtaSkip`. `pinnedAt` means "Quiero ver". It is set either by pinning an existing skip (`setWantToWatch`) or by the lote deck's Quiero ver button, which creates the skip already pinned (`markWantToWatch`). A score deletes the skip, so the pin goes with it.
 
 Trivia is an admin-operated game (`ImdbLtaTriviaGame`), not a cron. One active game is enforced in the trivia API. An admin can hand the running of one game to a member (`hostUserId`); see BUSINESS_LOGIC "Trivia".
 

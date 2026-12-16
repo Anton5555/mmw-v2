@@ -8,6 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { EASE_OUT } from '@/lib/motion';
 import {
   CheckCircle2,
+  Bookmark,
   ExternalLink,
   EyeOff,
   Film,
@@ -19,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { submitRatingAction } from '@/lib/actions/imdb-lta/submit-rating';
 import { markNotSeenAction } from '@/lib/actions/imdb-lta/mark-not-seen';
+import { markWantToWatchAction } from '@/lib/actions/imdb-lta/mark-want-to-watch';
 import type { BatchParticipant, BatchParticipation } from '@/lib/api/imdb-lta';
 import { posterSrc } from '@/lib/poster-src';
 
@@ -353,6 +355,23 @@ export function BatchDeckClient({
     );
   };
 
+  const handleWantToWatch = () => {
+    if (!current || !isRatingOpen || busy) return;
+    const movie = current;
+    setPendingScore(-2);
+    fling(
+      'down',
+      movie,
+      () => advance(movie.id, true),
+      async () => {
+        await markWantToWatchAction(movie.id);
+        toast.message('Agregada a Quiero ver', {
+          description: 'Queda en Tus puntajes → Quiero ver.',
+        });
+      }
+    );
+  };
+
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (!current || !isRatingOpen || busy) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -376,6 +395,9 @@ export function BatchDeckClient({
     } else if (event.key.toLowerCase() === 'n') {
       event.preventDefault();
       handleNotSeen();
+    } else if (event.key.toLowerCase() === 'q') {
+      event.preventDefault();
+      handleWantToWatch();
     } else if (event.key === 'ArrowRight') {
       event.preventDefault();
       handleSkip();
@@ -497,6 +519,7 @@ export function BatchDeckClient({
                 remaining={remaining}
                 onScore={handleScore}
                 onNotSeen={handleNotSeen}
+                onWantToWatch={handleWantToWatch}
                 onSkip={handleSkip}
               />
             </motion.div>
@@ -517,6 +540,7 @@ export function BatchDeckClient({
             Teclado: <kbd className="font-mono text-zinc-400">0–9</kbd> ·{' '}
             <kbd className="font-mono text-zinc-400">=</kbd> es 10 ·{' '}
             <kbd className="font-mono text-zinc-400">N</kbd> no la vi ·{' '}
+            <kbd className="font-mono text-zinc-400">Q</kbd> quiero ver ·{' '}
             <kbd className="font-mono text-zinc-400">→</kbd> pasar
           </span>
         </div>
@@ -533,6 +557,7 @@ function DeckCard({
   remaining,
   onScore,
   onNotSeen,
+  onWantToWatch,
   onSkip,
 }: {
   movie: BatchDeckMovie;
@@ -542,6 +567,7 @@ function DeckCard({
   remaining: number;
   onScore: (score: number) => void;
   onNotSeen: () => void;
+  onWantToWatch: () => void;
   onSkip: () => void;
 }) {
   const src = posterSrc(movie.posterUrl);
@@ -692,6 +718,20 @@ function DeckCard({
               <EyeOff className="mr-2 h-4 w-4" />
             )}
             No la vi
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 flex-1 border-white/15 bg-zinc-900/70 text-zinc-200 hover:bg-zinc-800"
+            disabled={!isRatingOpen || busy}
+            onClick={onWantToWatch}
+          >
+            {busy && pendingScore === -2 ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Bookmark className="mr-2 h-4 w-4" />
+            )}
+            Quiero ver
           </Button>
           {remaining > 1 && (
             <Button
