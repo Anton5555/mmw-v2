@@ -2,7 +2,7 @@
 
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { updateImdbLtaPhase } from '@/lib/api/imdb-lta';
 import { updateImdbLtaPhaseSchema } from '@/lib/validations/imdb-lta';
 import type { ImdbLtaPhaseValue } from '@/lib/validations/imdb-lta';
@@ -27,5 +27,8 @@ export async function updateImdbLtaPhaseAction(phase: ImdbLtaPhaseValue) {
   revalidatePath('/imdb-lta/lote');
   revalidatePath('/imdb-lta/rate');
   revalidatePath('/imdb-lta/ranking');
+  revalidatePath('/imdb-lta/resumen');
+  // The recap's club section is cached; a phase change (e.g. reopening ratings) must drop it.
+  updateTag('imdb-lta-recap');
   return result;
 }

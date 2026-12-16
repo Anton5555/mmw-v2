@@ -50,6 +50,12 @@ const TABS: Array<{
     visible: (phase) => phase === ImdbLtaPhase.RATING_CLOSED,
   },
   {
+    href: '/imdb-lta/resumen',
+    label: 'Resumen',
+    // Compares with the club, so only once the season is closed.
+    visible: (phase) => phase === ImdbLtaPhase.RATING_CLOSED,
+  },
+  {
     href: '/imdb-lta/trivia',
     label: 'Trivia',
     // Only while this member hosts the ACTIVE game. Admins use the admin tab.
