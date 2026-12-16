@@ -63,7 +63,7 @@ describe('availabilityWhere', () => {
     });
   });
 
-  it('with services picked, flatrate counts only on those services; free and ads count on any provider', () => {
+  it('with services picked, only those providers count, including free and ads', () => {
     const where = availabilityWhere({
       country: 'AR',
       providerIds: [8, 337],
@@ -71,10 +71,8 @@ describe('availabilityWhere', () => {
     });
     expect(offerFilter(where)).toEqual({
       country: 'AR',
-      OR: [
-        { kind: 'FLATRATE', providerId: { in: [8, 337] } },
-        { kind: { in: ['FREE', 'ADS'] } },
-      ],
+      providerId: { in: [8, 337] },
+      kind: { in: ['FLATRATE', 'FREE', 'ADS'] },
     });
   });
 });

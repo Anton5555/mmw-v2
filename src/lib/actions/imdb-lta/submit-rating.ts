@@ -3,7 +3,7 @@
 import { after } from 'next/server';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { submitRating } from '@/lib/api/imdb-lta';
 import { notifyBatchAllRatedIfDone } from '@/lib/api/imdb-lta-notifications';
 import { submitRatingSchema } from '@/lib/validations/imdb-lta';
@@ -34,6 +34,8 @@ export async function submitRatingAction(movieId: number, score: number) {
     })
   );
 
+  // A rated movie counts as seen on ¿Qué veo hoy?.
+  updateTag(`seen:${userId}`);
   revalidatePath('/imdb-lta');
   revalidatePath('/imdb-lta/lote');
   revalidatePath('/imdb-lta/rate');
