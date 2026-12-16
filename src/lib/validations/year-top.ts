@@ -127,6 +127,13 @@ export const yearTopMovePickInputSchema = yearTopPickInputSchema.extend({
 });
 export type YearTopMovePickInput = z.infer<typeof yearTopMovePickInputSchema>;
 
+/** `position` is ignored for BEST_SEEN. `from` is the list a drag started in (omitted for Borrador). */
+export const yearTopPlacePickInputSchema = yearTopPickInputSchema.extend({
+  position: z.number().int().min(1).max(10),
+  from: submissionPickTypeSchema.optional(),
+});
+export type YearTopPlacePickInput = z.infer<typeof yearTopPlacePickInputSchema>;
+
 export const yearTopDraftInputSchema = z.object({
   year: yearSchema,
   movieId: z.number().int().positive(),

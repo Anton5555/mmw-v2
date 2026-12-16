@@ -13,7 +13,9 @@ import {
   getMyYearTop,
   listSubmissionStatus,
   movePick,
+  movePickToDraft,
   openSeason,
+  placePick,
   publishSeason,
   removeDraft,
   removePick,
@@ -191,6 +193,231 @@ describe('addPick', () => {
     await openSeason({ year: YEAR, closesAt: null });
     await addPick(pick(user.id, movie.id, 'TOP_10'));
     await expect(addPick(pick(user.id, movie.id, 'TOP_10'))).rejects.toThrow(/ya está/i);
+  });
+});
+
+describe('placePick', () => {
+  type Kind = 'TOP_10' | 'BEST_SEEN' | 'WORST_3';
+  const place = (
+    userId: string,
+    movieId: number,
+    pickType: Kind,
+    position: number,
+    from?: Kind
+  ) => placePick({ ...pick(userId, movieId, pickType), position, from });
+
+  const rows = async (pickType: Kind) =>
+    (
+      await prisma.yearTopPick.findMany({
+        where: { pickType },
+        orderBy: { position: 'asc' },
+      })
+    ).map((r) => [r.movieId, r.position, r.isTopPosition]);
+
+  it('inserts a draft movie at the drop position and renumbers, rank 1 scores double', async () => {
+    const user = await member();
+    const [a, b, c] = await createMovies(3);
+    await openSeason({ year: YEAR, closesAt: null });
+    await addPick(pick(user.id, a.id, 'TOP_10'));
+    await addPick(pick(user.id, b.id, 'TOP_10'));
+
+    await place(user.id, c.id, 'TOP_10', 1);
+    expect(await rows('TOP_10')).toEqual([
+      [c.id, 1, true],
+      [a.id, 2, false],
+      [b.id, 3, false],
+    ]);
+  });
+
+  it('reorders a movie already in the list to the drop position', async () => {
+    const user = await member();
+    const [a, b, c] = await createMovies(3);
+    await openSeason({ year: YEAR, closesAt: null });
+    for (const m of [a, b, c]) await addPick(pick(user.id, m.id, 'TOP_10'));
+
+    await place(user.id, c.id, 'TOP_10', 1, 'TOP_10');
+    expect((await getMyYearTop(user.id, YEAR)).top10.map((m) => m.id)).toEqual([c.id, a.id, b.id]);
+    await place(user.id, c.id, 'TOP_10', 3);
+    expect(await rows('TOP_10')).toEqual([
+      [a.id, 1, true],
+      [b.id, 2, false],
+      [c.id, 3, false],
+    ]);
+  });
+
+  it('clamps a position past the end to the last place', async () => {
+    const user = await member();
+    const [a, b, c] = await createMovies(3);
+    await openSeason({ year: YEAR, closesAt: null });
+    await addPick(pick(user.id, a.id, 'TOP_10'));
+    await addPick(pick(user.id, b.id, 'TOP_10'));
+
+    await place(user.id, c.id, 'TOP_10', 10);
+    expect(await rows('TOP_10')).toEqual([
+      [a.id, 1, true],
+      [b.id, 2, false],
+      [c.id, 3, false],
+    ]);
+    await place(user.id, a.id, 'TOP_10', 10);
+    expect((await rows('TOP_10')).map((r) => r[0])).toEqual([b.id, c.id, a.id]);
+  });
+
+  it('moves a pick from Top 10 to Peores in one save and renumbers both lists', async () => {
+    const user = await member();
+    const [a, b, c, w] = await createMovies(4);
+    await openSeason({ year: YEAR, closesAt: null });
+    for (const m of [a, b, c]) await addPick(pick(user.id, m.id, 'TOP_10'));
+    await addPick(pick(user.id, w.id, 'WORST_3'));
+
+    await place(user.id, a.id, 'WORST_3', 1, 'TOP_10');
+    expect(await rows('TOP_10')).toEqual([
+      [b.id, 1, true],
+      [c.id, 2, false],
+    ]);
+    expect(await rows('WORST_3')).toEqual([
+      [a.id, 1, true],
+      [w.id, 2, false],
+    ]);
+  });
+
+  it('moves a pick from Peores to Top 10', async () => {
+    const user = await member();
+    const [a, w1, w2] = await createMovies(3);
+    await openSeason({ year: YEAR, closesAt: null });
+    await addPick(pick(user.id, a.id, 'TOP_10'));
+    await addPick(pick(user.id, w1.id, 'WORST_3'));
+    await addPick(pick(user.id, w2.id, 'WORST_3'));
+
+    await place(user.id, w1.id, 'TOP_10', 2, 'WORST_3');
+    expect(await rows('TOP_10')).toEqual([
+      [a.id, 1, true],
+      [w1.id, 2, false],
+    ]);
+    expect(await rows('WORST_3')).toEqual([[w2.id, 1, true]]);
+  });
+
+  it('refuses a drop on a full Top 10 or Peores, also for a move, and changes nothing', async () => {
+    const user = await member();
+    const movies = await createMovies(15);
+    await openSeason({ year: YEAR, closesAt: null });
+    for (const m of movies.slice(0, 10)) await addPick(pick(user.id, m.id, 'TOP_10'));
+    for (const m of movies.slice(10, 13)) await addPick(pick(user.id, m.id, 'WORST_3'));
+    const before = await prisma.yearTopPick.findMany({ orderBy: { id: 'asc' } });
+
+    // Draft movie into a full Top 10 and a full Peores.
+    await expect(place(user.id, movies[13].id, 'TOP_10', 1)).rejects.toThrow(/10/);
+    await expect(place(user.id, movies[13].id, 'WORST_3', 1)).rejects.toThrow(/3/);
+    // Moves into a full list.
+    await expect(place(user.id, movies[10].id, 'TOP_10', 1, 'WORST_3')).rejects.toThrow(/10/);
+    await expect(place(user.id, movies[0].id, 'WORST_3', 1, 'TOP_10')).rejects.toThrow(/3/);
+    // Copy into a full list from Mejor vista.
+    await addPick(pick(user.id, movies[14].id, 'BEST_SEEN'));
+    await expect(place(user.id, movies[14].id, 'TOP_10', 1, 'BEST_SEEN')).rejects.toThrow(/10/);
+
+    const bestSeen = before.length + 1;
+    const after = await prisma.yearTopPick.findMany({ orderBy: { id: 'asc' } });
+    expect(after).toHaveLength(bestSeen);
+    expect(after.slice(0, before.length)).toEqual(before);
+  });
+
+  it('refuses a Borrador movie in Top 10 when it is in Peores, and the reverse', async () => {
+    const user = await member();
+    const [a, b, c] = await createMovies(3);
+    await openSeason({ year: YEAR, closesAt: null });
+    await addPick(pick(user.id, a.id, 'WORST_3'));
+    await addPick(pick(user.id, b.id, 'TOP_10'));
+
+    await expect(place(user.id, a.id, 'TOP_10', 1)).rejects.toThrow(/Peores/);
+    await expect(place(user.id, b.id, 'WORST_3', 1)).rejects.toThrow(/Top 10/);
+    // A move from a list the movie is not in is refused too.
+    await expect(place(user.id, a.id, 'TOP_10', 1, 'TOP_10')).rejects.toThrow(/Peores/);
+    await expect(place(user.id, c.id, 'WORST_3', 1, 'TOP_10')).rejects.toThrow(
+      /no está en tu lista/i
+    );
+    expect(await rows('TOP_10')).toEqual([[b.id, 1, true]]);
+    expect(await rows('WORST_3')).toEqual([[a.id, 1, true]]);
+  });
+
+  it('copies a pick into Mejor vista, replacing the old one and keeping the source', async () => {
+    const user = await member();
+    const [a, b] = await createMovies(2);
+    await openSeason({ year: YEAR, closesAt: null });
+    await addPick(pick(user.id, a.id, 'TOP_10'));
+    await addPick(pick(user.id, b.id, 'BEST_SEEN'));
+
+    await place(user.id, a.id, 'BEST_SEEN', 1, 'TOP_10');
+    const mine = await getMyYearTop(user.id, YEAR);
+    expect(mine.bestSeen?.id).toBe(a.id);
+    expect(mine.top10.map((m) => m.id)).toEqual([a.id]);
+    expect(await prisma.yearTopPick.count({ where: { pickType: 'BEST_SEEN' } })).toBe(1);
+  });
+
+  it('refuses when the season is not OPEN', async () => {
+    const [user, movie] = [await member(), await createMovie()];
+    await expect(place(user.id, movie.id, 'TOP_10', 1)).rejects.toThrow(/no está abierto/i);
+
+    await openSeason({ year: YEAR, closesAt: null });
+    await addPick(pick(user.id, movie.id, 'TOP_10'));
+    await setSeasonStatus({ year: YEAR, from: 'OPEN', to: 'CLOSED' });
+    await expect(place(user.id, movie.id, 'WORST_3', 1, 'TOP_10')).rejects.toThrow(
+      /no está abierto/i
+    );
+    expect(await rows('TOP_10')).toEqual([[movie.id, 1, true]]);
+  });
+});
+
+describe('movePickToDraft', () => {
+  it('a drop on Borrador removes the pick and saves it as a draft, also for a pick never drafted', async () => {
+    const user = await member();
+    const [a, b] = await createMovies(2);
+    await openSeason({ year: YEAR, closesAt: null });
+    await addPick(pick(user.id, a.id, 'TOP_10'));
+    await addPick(pick(user.id, b.id, 'TOP_10'));
+
+    await movePickToDraft(pick(user.id, a.id, 'TOP_10'));
+    const mine = await getMyYearTop(user.id, YEAR);
+    expect(mine.top10.map((m) => m.id)).toEqual([b.id]);
+    expect(mine.drafts.map((m) => m.id)).toEqual([a.id]);
+  });
+
+  it('is idempotent when the movie is already a draft', async () => {
+    const [user, movie] = [await member(), await createMovie()];
+    await openSeason({ year: YEAR, closesAt: null });
+    await addDraft({ userId: user.id, year: YEAR, movieId: movie.id });
+    await addPick(pick(user.id, movie.id, 'BEST_SEEN'));
+
+    await movePickToDraft(pick(user.id, movie.id, 'BEST_SEEN'));
+    expect(await prisma.yearTopDraft.count()).toBe(1);
+    expect(await prisma.yearTopPick.count()).toBe(0);
+  });
+
+  it('renumbers the source list and promotes the new rank 1', async () => {
+    const user = await member();
+    const [a, b, c] = await createMovies(3);
+    await openSeason({ year: YEAR, closesAt: null });
+    for (const m of [a, b, c]) await addPick(pick(user.id, m.id, 'WORST_3'));
+
+    await movePickToDraft(pick(user.id, a.id, 'WORST_3'));
+    const rows = await prisma.yearTopPick.findMany({ orderBy: { position: 'asc' } });
+    expect(rows.map((r) => [r.movieId, r.position, r.isTopPosition])).toEqual([
+      [b.id, 1, true],
+      [c.id, 2, false],
+    ]);
+  });
+
+  it('refuses a pick that is not in the list, and a season that is not OPEN, saving no draft', async () => {
+    const [user, movie] = [await member(), await createMovie()];
+    await openSeason({ year: YEAR, closesAt: null });
+    await expect(movePickToDraft(pick(user.id, movie.id, 'TOP_10'))).rejects.toThrow(
+      /no está en tu lista/i
+    );
+    await addPick(pick(user.id, movie.id, 'TOP_10'));
+    await setSeasonStatus({ year: YEAR, from: 'OPEN', to: 'CLOSED' });
+    await expect(movePickToDraft(pick(user.id, movie.id, 'TOP_10'))).rejects.toThrow(
+      /no está abierto/i
+    );
+    expect(await prisma.yearTopDraft.count()).toBe(0);
+    expect(await prisma.yearTopPick.count()).toBe(1);
   });
 });
 
