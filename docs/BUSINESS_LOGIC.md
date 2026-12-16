@@ -65,6 +65,8 @@ An admin creates a list in one of two modes (`/lists/new`), and both require pic
 - **Lista abierta**: starts `OPEN`, no movies required (at most one example movie), Letterboxd URL optional (stored as `''`).
 - **Lista completa**: today's IMDb-id paste, created `PUBLISHED`.
 
+The movie picker (`MovieSearch`: Crear lista, the open-list panel, Top del Año) searches our movies by name first. With no match, it searches TMDB by name on its own; with matches, a "¿No está? Buscar en TMDB" row at the end does it on demand. TMDB needs at least 3 characters, and results already shown from our database are hidden. A TMDB result is imported only when picked, and one without an IMDb id can't be added. Pasting an IMDb id and pressing Enter still works. IMDB LTA nominations stay DB-only.
+
 Telegram posts for open lists (announcement, each add, close, approve) are described under [Telegram](#telegram).
 
 Who can do what (`src/lib/lists/permissions.ts`, checked in every action):
