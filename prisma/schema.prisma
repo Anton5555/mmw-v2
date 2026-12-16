@@ -370,7 +370,6 @@ model YearTopDraft {
   movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
 
   @@unique([userId, year, movieId])
-  @@index([userId, year])
 }
 
 model YearTopMovieStats {

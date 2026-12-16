@@ -72,6 +72,13 @@ export function MyTopEditor({ year, picksEditable, draftsEditable, data }: MyTop
     return result;
   };
 
+  const inList = (pickType: YearTopPickType, movieId: number) =>
+    pickType === 'TOP_10'
+      ? data.top10.some((m) => m.id === movieId)
+      : pickType === 'WORST_3'
+        ? data.worst3.some((m) => m.id === movieId)
+        : data.bestSeen?.id === movieId;
+
   const pickedIds = (list: MovieCardData[]) => list.map((m) => m.id);
   const inPicks = new Set([
     ...pickedIds(data.top10),
@@ -195,7 +202,7 @@ export function MyTopEditor({ year, picksEditable, draftsEditable, data }: MyTop
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={isPending}
+                        disabled={isPending || inList('TOP_10', movie.id)}
                         onClick={() =>
                           run(
                             () => addYearTopPickAction({ year, movieId: movie.id, pickType: 'TOP_10' }),
@@ -203,13 +210,13 @@ export function MyTopEditor({ year, picksEditable, draftsEditable, data }: MyTop
                           )
                         }
                       >
-                        Top 10
+                        {inList('TOP_10', movie.id) ? '✓ Top 10' : 'Top 10'}
                       </Button>
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={isPending}
+                        disabled={isPending || inList('BEST_SEEN', movie.id)}
                         onClick={() =>
                           run(
                             () => addYearTopPickAction({ year, movieId: movie.id, pickType: 'BEST_SEEN' }),
@@ -217,13 +224,13 @@ export function MyTopEditor({ year, picksEditable, draftsEditable, data }: MyTop
                           )
                         }
                       >
-                        Mejor vista
+                        {inList('BEST_SEEN', movie.id) ? '✓ Mejor vista' : 'Mejor vista'}
                       </Button>
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        disabled={isPending}
+                        disabled={isPending || inList('WORST_3', movie.id)}
                         onClick={() =>
                           run(
                             () => addYearTopPickAction({ year, movieId: movie.id, pickType: 'WORST_3' }),
@@ -231,7 +238,7 @@ export function MyTopEditor({ year, picksEditable, draftsEditable, data }: MyTop
                           )
                         }
                       >
-                        Peores
+                        {inList('WORST_3', movie.id) ? '✓ Peores' : 'Peores'}
                       </Button>
                     </>
                   )}

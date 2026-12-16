@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { TabNav } from '@/components/shared/tab-nav';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getPublishedYears, getYearTopParticipants } from '@/lib/api/year-top';
 import { loadYearTopSearchParams } from '@/lib/searchParams';
 import { YearTopMovieFilters } from '@/components/year-top-movie-filters';
@@ -54,6 +54,15 @@ export default async function YearTopTypePage({
 
   const typeConfig = TYPE_CONFIG[type as ValidType];
 
+  // Only public years (an open or closed season keeps its picks private)
+  const availableYears = await getPublishedYears();
+
+  // No ?year= : go to the latest published year, not the (unpublished) current one.
+  const rawYear = (await searchParams).year;
+  if (rawYear === undefined && availableYears.length > 0) {
+    redirect(`/year-tops/${type}?year=${availableYears[0]}`);
+  }
+
   // Load and validate search parameters using nuqs
   const loadedParams = await loadYearTopSearchParams(searchParams);
 
@@ -68,9 +77,6 @@ export default async function YearTopTypePage({
     ...loadedParams,
     pickType: typeConfig.pickType,
   };
-
-  // Only public years (an open or closed season keeps its picks private)
-  const availableYears = await getPublishedYears();
 
   // Fetch static data (participants list)
   const participantsList = await getYearTopParticipants(validatedParams.year);

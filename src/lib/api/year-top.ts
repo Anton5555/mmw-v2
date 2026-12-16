@@ -409,11 +409,20 @@ export async function getYearTopMovies(query: YearTopMovieQuery) {
  * Returns an array of stats grouped by year and pickType
  */
 export async function getYearTopStatsForMovie(movieId: number) {
+  const hiddenYears = (
+    await prisma.yearTopSeason.findMany({
+      where: { status: { not: 'PUBLISHED' } },
+      select: { year: true },
+    })
+  ).map((s) => s.year);
+
   // Get all stats for this movie
   const stats = await prisma.yearTopMovieStats.findMany({
     where: {
       movieId,
       totalPoints: { gt: 0 },
+      // Defence in depth: stats only exist after publish, but never show an unpublished year.
+      year: { notIn: hiddenYears },
     },
     orderBy: [
       { year: 'desc' },

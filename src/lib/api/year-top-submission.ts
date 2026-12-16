@@ -102,6 +102,11 @@ async function ensureParticipant(
   });
 }
 
+/** Serializes one member's pick writes: concurrent saves wait here, so positions and limits hold. */
+async function lockMember(tx: Prisma.TransactionClient, userId: string) {
+  await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE`;
+}
+
 async function assertOpen(tx: Prisma.TransactionClient, year: number) {
   const season = await tx.yearTopSeason.findUnique({ where: { year } });
   if (season?.status !== 'OPEN') throw notOpen(year);
@@ -123,6 +128,22 @@ export async function openSeason({
   year: number;
   closesAt: Date | null;
 }) {
+  const [latest, importedPicks] = await Promise.all([
+    prisma.yearTopSeason.findFirst({ orderBy: { year: 'desc' } }),
+    prisma.yearTopPick.count({ where: { year } }),
+  ]);
+  if (importedPicks > 0 && !(await prisma.yearTopSeason.findUnique({ where: { year } }))) {
+    throw new ListActionError(`El ${year} ya tiene listas importadas: no se puede abrir`);
+  }
+  if (latest && year === latest.year) {
+    throw new ListActionError(`El Top del Año ${year} ya está abierto`);
+  }
+  if (latest && year < latest.year) {
+    throw new ListActionError(
+      `Solo se puede abrir un año posterior al último (${latest.year})`
+    );
+  }
+
   try {
     return await prisma.yearTopSeason.create({ data: { year, closesAt } });
   } catch (error) {
@@ -185,13 +206,18 @@ export async function publishSeason(year: number): Promise<boolean> {
 
     const picks = await tx.yearTopPick.findMany({
       where: { year },
-      select: { movieId: true, pickType: true, isTopPosition: true },
+      select: { movieId: true, pickType: true, isTopPosition: true, position: true },
     });
 
     const totals = new Map<string, { movieId: number; pickType: YearTopPickType; totalPoints: number }>();
     for (const pick of picks) {
       const key = `${pick.movieId}-${pick.pickType}`;
-      const points = pick.isTopPosition ? 2 : 1;
+      // Rank decides for submitted picks; imported ones (no position) keep their stored flag.
+      const isTop =
+        pick.position !== null
+          ? pick.position === 1 && pick.pickType !== 'BEST_SEEN'
+          : pick.isTopPosition;
+      const points = isTop ? 2 : 1;
       const entry = totals.get(key);
       if (entry) entry.totalPoints += points;
       else totals.set(key, { movieId: pick.movieId, pickType: pick.pickType, totalPoints: points });
@@ -256,6 +282,7 @@ export async function addPick({
   pickType,
 }: PickTarget & { userName: string }): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    await lockMember(tx, userId);
     await assertOpen(tx, year);
     const participant = await ensureParticipant(tx, userId, userName);
 
@@ -318,6 +345,7 @@ async function loadOwnPicks(
 
 export async function removePick(target: PickTarget): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    await lockMember(tx, target.userId);
     await assertOpen(tx, target.year);
     const picks = await loadOwnPicks(tx, target);
     const found = picks.find((p) => p.movieId === target.movieId);
@@ -336,6 +364,7 @@ export async function movePick(
   target: PickTarget & { direction: 'up' | 'down' }
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    await lockMember(tx, target.userId);
     await assertOpen(tx, target.year);
     const picks = await loadOwnPicks(tx, target);
     const index = picks.findIndex((p) => p.movieId === target.movieId);

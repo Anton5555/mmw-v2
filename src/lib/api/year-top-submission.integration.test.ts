@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { prisma, resetDatabase } from '../../../tests/integration/db';
 import { createMovie, createMovies, createUser } from '../../../tests/integration/factories';
-import { getYearTopMovies, getYearTopParticipants, getPublishedYears } from './year-top';
+import {
+  getPublishedYears,
+  getYearTopMovies,
+  getYearTopParticipants,
+  getYearTopStatsForMovie,
+} from './year-top';
 import {
   addDraft,
   addPick,
@@ -40,6 +45,74 @@ describe('openSeason', () => {
       status: 'OPEN',
     });
     await expect(openSeason({ year: YEAR, closesAt: null })).rejects.toThrow(/ya está abierto/i);
+  });
+});
+
+describe('openSeason guards', () => {
+  it('refuses a year with imported picks and no season row', async () => {
+    const [user, movie] = [await member(), await createMovie()];
+    const participant = await prisma.yearTopParticipant.create({
+      data: { displayName: 'Old', slug: 'old', userId: user.id },
+    });
+    await prisma.yearTopPick.create({
+      data: { participantId: participant.id, movieId: movie.id, year: 2025, pickType: 'TOP_10' },
+    });
+    await expect(openSeason({ year: 2025, closesAt: null })).rejects.toThrow(/importadas/);
+    expect(await prisma.yearTopSeason.count()).toBe(0);
+  });
+
+  it('refuses a year not after the latest season', async () => {
+    await openSeason({ year: 2027, closesAt: null });
+    await expect(openSeason({ year: 2026, closesAt: null })).rejects.toThrow(/posterior/);
+    await expect(openSeason({ year: 2027, closesAt: null })).rejects.toThrow(/ya está abierto/);
+    await expect(openSeason({ year: 2028, closesAt: null })).resolves.toBeDefined();
+  });
+});
+
+describe('concurrent saves', () => {
+  it('give two simultaneous addPick calls positions 1 and 2, and only rank 1 scores double', async () => {
+    const user = await member();
+    const [a, b] = await createMovies(2);
+    await openSeason({ year: YEAR, closesAt: null });
+
+    await Promise.all([
+      addPick(pick(user.id, a.id, 'TOP_10')),
+      addPick(pick(user.id, b.id, 'TOP_10')),
+    ]);
+
+    const rows = await prisma.yearTopPick.findMany({ orderBy: { position: 'asc' } });
+    expect(rows.map((r) => r.position)).toEqual([1, 2]);
+    expect(rows.map((r) => r.isTopPosition)).toEqual([true, false]);
+
+    // Even a stale isTopPosition flag cannot change the points: rank decides.
+    await prisma.yearTopPick.update({ where: { id: rows[1].id }, data: { isTopPosition: true } });
+    await setSeasonStatus({ year: YEAR, from: 'OPEN', to: 'CLOSED' });
+    await publishSeason(YEAR);
+    const stats = await prisma.yearTopMovieStats.findMany({ where: { year: YEAR } });
+    expect(stats.find((s) => s.movieId === rows[0].movieId)?.totalPoints).toBe(2);
+    expect(stats.find((s) => s.movieId === rows[1].movieId)?.totalPoints).toBe(1);
+  });
+
+  it('cannot exceed 10 in Top 10 with concurrent saves', async () => {
+    const user = await member();
+    const movies = await createMovies(12);
+    await openSeason({ year: YEAR, closesAt: null });
+    const results = await Promise.allSettled(
+      movies.map((m) => addPick(pick(user.id, m.id, 'TOP_10')))
+    );
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(10);
+    expect(await prisma.yearTopPick.count()).toBe(10);
+  });
+});
+
+describe('getYearTopStatsForMovie', () => {
+  it('ignores stats of a year whose season is not published', async () => {
+    const movie = await createMovie();
+    await prisma.yearTopSeason.create({ data: { year: YEAR, status: 'CLOSED' } });
+    await prisma.yearTopMovieStats.create({
+      data: { movieId: movie.id, year: YEAR, pickType: 'TOP_10', totalPoints: 2 },
+    });
+    expect(await getYearTopStatsForMovie(movie.id)).toEqual([]);
   });
 });
 

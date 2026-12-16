@@ -1,7 +1,6 @@
 -- CreateEnum
 CREATE TYPE "YearTopSeasonStatus" AS ENUM ('OPEN', 'CLOSED', 'PUBLISHED');
 
-
 -- AlterTable
 ALTER TABLE "YearTopPick" ADD COLUMN     "position" INTEGER;
 
@@ -31,9 +30,6 @@ CREATE TABLE "YearTopDraft" (
 
 -- CreateIndex
 CREATE UNIQUE INDEX "YearTopSeason_year_key" ON "YearTopSeason"("year");
-
--- CreateIndex
-CREATE INDEX "YearTopDraft_userId_year_idx" ON "YearTopDraft"("userId", "year");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "YearTopDraft_userId_year_movieId_key" ON "YearTopDraft"("userId", "year", "movieId");

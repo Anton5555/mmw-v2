@@ -42,6 +42,8 @@ Members build their list in the app at `/year-tops/mi-top`: **Top 10** (ranked, 
 
 Each year has a `YearTopSeason` (`OPEN`, `CLOSED`, `PUBLISHED`). Years without a row (2022-2025, imported) count as published. An admin opens a year (optional soft deadline), closes it, reopens it (from `CLOSED` only) and publishes it (from `CLOSED` only). Picks are saved as the member edits, only while `OPEN`; the deadline does not block anyone, only an admin closing does. Rank is stored in `YearTopPick.position` (null for imported picks).
 
+Opening a year is refused when that year already has imported picks (no season row), or when it is not later than the latest season. Publish derives points from the stored rank (`position` 1 of Top 10 or Peores is 2 points); the `isTopPosition` flag only decides for imported picks without a position. One member's pick writes are serialized with a row lock, so two quick saves cannot both take rank 1 or exceed the limits.
+
 Visibility: picks of a year that is not published are never shown to anyone (community pages, available years, participants, movie detail). Publish computes `YearTopMovieStats` for the year in one transaction with the points above. The admin sees only who has a complete list (10 in Top 10), an incomplete one or none, never the picks. No Telegram posts.
 
 **Borrador**: each member has a private draft list per year (`YearTopDraft`): any number of movies, unranked, never counted, never shown to anyone else, admins included. A draft movie can be moved into a pick list in one tap; removing it from a pick list leaves it in the draft. Drafts can be edited while the season is `OPEN` or `CLOSED`, and are read-only for their owner after `PUBLISHED`.

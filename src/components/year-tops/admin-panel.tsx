@@ -46,12 +46,29 @@ const SUBMISSION_LABEL: Record<SubmissionStatus, string> = {
   none: 'Sin cargar',
 };
 
-/** `datetime-local` wants local wall time without a zone. */
+const ART_ZONE = 'America/Argentina/Buenos_Aires';
+/** Argentina has no DST: a fixed UTC-3 offset is exact. */
+const ART_OFFSET = '-03:00';
+
+/** ISO instant to `datetime-local` wall time in Argentina, whatever the runtime zone. */
 function toLocalInput(iso: string | null) {
   if (!iso) return '';
-  const date = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: ART_ZONE,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).formatToParts(new Date(iso));
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
+  return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
+}
+
+/** `datetime-local` value (Argentina wall time) to a Date. */
+function fromLocalInput(value: string) {
+  return new Date(`${value}:00${ART_OFFSET}`);
 }
 
 export function YearTopAdminPanel({ season, submissions, defaultYear }: AdminPanelProps) {
@@ -104,7 +121,7 @@ export function YearTopAdminPanel({ season, submissions, defaultYear }: AdminPan
               () =>
                 openSeasonAction({
                   year: Number(year),
-                  closesAt: newDeadline ? new Date(newDeadline) : null,
+                  closesAt: newDeadline ? fromLocalInput(newDeadline) : null,
                 }),
               `Top del Año ${year} abierto`
             );
@@ -124,7 +141,7 @@ export function YearTopAdminPanel({ season, submissions, defaultYear }: AdminPan
             />
           </label>
           <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
-            Fecha límite (opcional)
+            Fecha límite (hora de Argentina, opcional)
             <Input
               type="datetime-local"
               value={newDeadline}
@@ -163,7 +180,7 @@ export function YearTopAdminPanel({ season, submissions, defaultYear }: AdminPan
                     () =>
                       setSeasonDeadlineAction({
                         year: season.year,
-                        closesAt: deadline ? new Date(deadline) : null,
+                        closesAt: deadline ? fromLocalInput(deadline) : null,
                       }),
                     deadline ? 'Fecha límite guardada' : 'Fecha límite quitada'
                   )
