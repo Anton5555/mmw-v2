@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { getMamMovies } from '@/lib/api/mam';
 import { getMamParticipantBySlug } from '@/lib/api/mam';
 import { loadMamMoviesSearchParams } from '@/lib/searchParams';
@@ -28,7 +30,17 @@ function getInitials(name: string) {
   return (firstLetter + lastLetter).slice(0, 2);
 }
 
-export default async function ParticipantPage({
+// The session (seen marks) and searchParams are request-time data, so the
+// content renders inside Suspense (Cache Components).
+export default function ParticipantPage(props: ParticipantPageProps) {
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <ParticipantPageContent {...props} />
+    </Suspense>
+  );
+}
+
+async function ParticipantPageContent({
   params,
   searchParams,
 }: ParticipantPageProps) {
