@@ -206,6 +206,8 @@ describe('edition setup', () => {
     const admin = await createUser();
     signInAs(admin.id, 'admin');
     const edition = await createOscarEdition({ year: 2027, isActive: false });
+    const voter = await createUser();
+    await prisma.oscarBallot.create({ data: { userId: voter.id, editionId: edition.id } });
     const result = await updateOscarCeremonyDateAction({
       editionId: edition.id,
       ceremonyLocal: '2027-03-15T22:00',
@@ -215,9 +217,50 @@ describe('edition setup', () => {
     expect(stored.ceremonyDate?.toISOString()).toBe('2027-03-16T01:00:00.000Z');
     expect(mocks.updateTag).toHaveBeenCalledWith('oscars');
 
+    // Inactive edition: clearing is allowed.
     await updateOscarCeremonyDateAction({ editionId: edition.id, ceremonyLocal: '' });
     expect(
       (await prisma.oscarEdition.findUniqueOrThrow({ where: { id: edition.id } })).ceremonyDate
     ).toBeNull();
+  });
+
+  it('refuses to clear the ceremony date of an active edition with ballots', async () => {
+    const admin = await createUser();
+    signInAs(admin.id, 'admin');
+    const date = new Date('2027-03-16T01:00:00.000Z');
+    const edition = await createOscarEdition({ year: 2027, isActive: true, ceremonyDate: date });
+    const voter = await createUser();
+    await prisma.oscarBallot.create({ data: { userId: voter.id, editionId: edition.id } });
+
+    const result = await updateOscarCeremonyDateAction({ editionId: edition.id, ceremonyLocal: '' });
+    expect(result).toMatchObject({ ok: false });
+    expect(
+      (await prisma.oscarEdition.findUniqueOrThrow({ where: { id: edition.id } })).ceremonyDate
+    ).toEqual(date);
+  });
+
+  it('keeps the existing ceremony date when replacing a year with an empty date field', async () => {
+    const admin = await createUser();
+    signInAs(admin.id, 'admin');
+    await saveOscarEditionAction({ year: 2027, ceremonyLocal: '2027-03-15T22:00', json });
+    const replaced = await saveOscarEditionAction({ year: 2027, ceremonyLocal: '', json });
+    expect(replaced).toMatchObject({ ok: true });
+    const stored = await prisma.oscarEdition.findUniqueOrThrow({ where: { year: 2027 } });
+    expect(stored.ceremonyDate?.toISOString()).toBe('2027-03-16T01:00:00.000Z');
+  });
+
+  it('maps a duplicate year created after the preview to a clear error', async () => {
+    const admin = await createUser();
+    signInAs(admin.id, 'admin');
+    // Another request inserted the same year between the check and the insert.
+    const spy = vi
+      .spyOn(prisma, '$transaction')
+      .mockRejectedValueOnce(Object.assign(new Error('Unique constraint'), { code: 'P2002' }) as never);
+    const result = await saveOscarEditionAction({ year: 2027, ceremonyLocal: '', json });
+    spy.mockRestore();
+    expect(result).toEqual({
+      ok: false,
+      error: 'La edición ya existe, volvé a generar la vista previa',
+    });
   });
 });

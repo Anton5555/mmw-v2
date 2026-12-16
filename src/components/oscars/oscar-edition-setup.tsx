@@ -75,7 +75,7 @@ export function OscarEditionSetup({ defaultYear }: { defaultYear: number }) {
           />
         </label>
         <label className="flex flex-col gap-1 text-sm text-muted-foreground">
-          Ceremonia (hora de Argentina, opcional)
+          Ceremonia (hora de Argentina, opcional; si dejás vacío al reemplazar un año, se mantiene la fecha actual)
           <Input
             type="datetime-local"
             value={ceremonyLocal}

@@ -111,8 +111,10 @@ async function prepareEdition(
 
   const existing = await prisma.oscarEdition.findUnique({
     where: { year },
-    select: { _count: { select: { ballots: true } } },
+    select: { ceremonyDate: true, _count: { select: { ballots: true } } },
   });
+  // Replacing a year with an empty date field keeps the date it already has.
+  if (existing && !ceremonyLocal.trim()) ceremonyDate = existing.ceremonyDate;
   if (existing && existing._count.ballots > 0) {
     return {
       ok: false,
@@ -212,27 +214,28 @@ export async function saveOscarEditionAction(
         id = created.id;
       }
 
+      const categoryIds: number[] = [];
       for (const category of categories) {
-        await tx.oscarCategory.create({
-          data: {
-            editionId: id,
-            name: category.name,
-            slug: category.slug,
-            order: category.order,
-            nominees: {
-              create: category.nominees.map((nominee) => ({
-                name: nominee.name,
-                filmTitle: nominee.filmTitle,
-                imdbId: nominee.imdbId,
-                filmImdbId: nominee.filmImdbId,
-                movieId: nominee.movieImdbId ? (movies.get(nominee.movieImdbId)?.id ?? null) : null,
-              })),
-            },
-          },
+        const created = await tx.oscarCategory.create({
+          data: { editionId: id, name: category.name, slug: category.slug, order: category.order },
+          select: { id: true },
         });
+        categoryIds.push(created.id);
       }
+      await tx.oscarNominee.createMany({
+        data: categories.flatMap((category, index) =>
+          category.nominees.map((nominee) => ({
+            categoryId: categoryIds[index],
+            name: nominee.name,
+            filmTitle: nominee.filmTitle,
+            imdbId: nominee.imdbId,
+            filmImdbId: nominee.filmImdbId,
+            movieId: nominee.movieImdbId ? (movies.get(nominee.movieImdbId)?.id ?? null) : null,
+          }))
+        ),
+      });
       return id;
-    });
+    }, { timeout: 30_000, maxWait: 10_000 });
 
     refreshOscars();
     return { ok: true, editionId };
@@ -242,6 +245,9 @@ export async function saveOscarEditionAction(
         ok: false,
         error: 'La edición ya tiene apuestas: las nominaciones no se pueden reemplazar',
       };
+    }
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') {
+      return { ok: false, error: 'La edición ya existe, volvé a generar la vista previa' };
     }
     console.error('Error saving Oscar edition:', error);
     return { ok: false, error: 'Error al guardar la edición' };
@@ -301,6 +307,19 @@ export async function updateOscarCeremonyDateAction(input: {
   }
 
   try {
+    if (!ceremonyDate) {
+      const edition = await prisma.oscarEdition.findUnique({
+        where: { id: editionId },
+        select: { isActive: true, _count: { select: { ballots: true } } },
+      });
+      if (edition?.isActive && edition._count.ballots > 0) {
+        return {
+          ok: false,
+          error:
+            'No se puede borrar la fecha de una edición activa con apuestas: sin fecha no hay cierre de apuestas',
+        };
+      }
+    }
     await prisma.oscarEdition.update({ where: { id: editionId }, data: { ceremonyDate } });
     refreshOscars();
     return { ok: true };

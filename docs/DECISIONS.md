@@ -85,6 +85,10 @@ Sources: [Telegram movie trivia bot](8f695428-bcb6-4536-9802-d6a03a42f5d5), [IMD
 
 **Verified.** Unique `(user, edition)` and no update path. Closing 3 hours before the ceremony (Los Angeles clock in the message) is so late votes cannot trail public information. Other members' picks are shown only once the edition is closed (`isEditionClosed`), so late voters cannot copy them.
 
+### New Oscar editions start inactive
+
+**Verified.** Setup creates an edition with `isActive: false`; only Activar switches it, so last year's results stay up until the admin is ready. Category names stay as written in the source JSON (English, like 2026). Replacing a year with an empty ceremony date keeps the stored date, and the date of an active edition with ballots cannot be cleared, because no date removes the 3-hour cutoff.
+
 ### Collaborative lists
 
 **Verified.** An admin starts a list and names a member as owner; members fill it while it is open; the admin closes it; the owner reviews and approves. Why open: the ideas for lists come from members, and pasting IMDb ids made the admin the bottleneck. Why removal is own-only while open: anyone can add without a limit, so a member must not be able to wipe another's picks; admins can still remove anything. After close the owner decides, with the admin as fallback. Why old lists stay ownerless and `PUBLISHED`: the owner was never recorded, guessing it from the free-text `createdBy` would be wrong, and the migration stays purely additive. Published is final: reopening is only possible from `CLOSED`. Open and closed lists are visible in Listas with a badge, but kept off the home carousel, the daily spotlight and movie pages until approved. The old batch path stays as "Lista completa".
