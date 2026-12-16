@@ -1,6 +1,7 @@
 import { getLists } from '@/lib/api/lists';
 import { getNextEvents } from '@/lib/api/events';
 import { getDailyRecommendation } from '@/lib/api/daily-recommendation';
+import { getArgentinaDateKey } from '@/lib/utils/daily-recommendation';
 import { ListsCarousel } from '@/components/lists-carousel';
 import { NextEvents } from '@/app/(authed)/calendar/_components/next-events';
 import { DailySpotlight } from '@/components/daily-spotlight';
@@ -16,7 +17,9 @@ export default async function Home({
   const verified = (await searchParams).verified === 'true';
   const lists = await getLists({ publishedOnly: true });
   const nextEvents = await getNextEvents();
-  const dailyRecommendation = await getDailyRecommendation();
+  const dailyRecommendation = await getDailyRecommendation(
+    getArgentinaDateKey(new Date())
+  );
 
   return (
     <div className="flex flex-col gap-16 pb-20 overflow-x-hidden">

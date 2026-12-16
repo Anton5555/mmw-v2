@@ -1,3 +1,4 @@
+import { revalidateTag } from 'next/cache';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -27,7 +28,11 @@ const authed = () => request('Bearer test-cron-secret');
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  mocks.calculateAndSaveDailyRecommendation.mockResolvedValue({ success: true, type: 'movie' });
+  mocks.calculateAndSaveDailyRecommendation.mockResolvedValue({
+    success: true,
+    type: 'movie',
+    created: true,
+  });
 });
 
 describe('GET /api/cron/daily-events', () => {
@@ -46,7 +51,43 @@ describe('GET /api/cron/daily-events', () => {
     expect(response.status).toBe(200);
     expect(mocks.sendTelegramMessage).not.toHaveBeenCalled();
     expect(body.events).toMatchObject({ success: true, skipped: true, eventsCount: 0 });
-    expect(body.recommendation).toMatchObject({ success: true, type: 'movie' });
+    expect(body.recommendation).toMatchObject({
+      success: true,
+      today: { success: true, type: 'movie' },
+      tomorrow: { success: true, type: 'movie' },
+    });
+  });
+
+  it('ensures a row for Argentina today and tomorrow, not UTC dates', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 23:50 in Argentina on 31 Dec is already 02:50 UTC on 1 Jan.
+    vi.setSystemTime(new Date('2027-01-01T02:50:00Z'));
+    try {
+      mocks.getTomorrowEvents.mockResolvedValue([]);
+      await GET(authed());
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(mocks.calculateAndSaveDailyRecommendation.mock.calls.map((c) => c[0])).toEqual([
+      '2026-12-31',
+      '2027-01-01',
+    ]);
+  });
+
+  it('invalidates the daily-recommendation cache only when a row was created', async () => {
+    mocks.getTomorrowEvents.mockResolvedValue([]);
+    await GET(authed());
+    expect(revalidateTag).toHaveBeenCalledWith('daily-recommendation', { expire: 0 });
+
+    vi.mocked(revalidateTag).mockClear();
+    mocks.calculateAndSaveDailyRecommendation.mockResolvedValue({
+      success: true,
+      type: 'movie',
+      created: false,
+    });
+    await GET(authed());
+    expect(revalidateTag).not.toHaveBeenCalled();
   });
 
   it('sends one Telegram message listing tomorrow\'s events', async () => {
@@ -74,7 +115,7 @@ describe('GET /api/cron/daily-events', () => {
     expect(response.status).toBe(500);
     expect(body.success).toBe(false);
     expect(body.events.error).toBe('Telegram API error: 500');
-    expect(mocks.calculateAndSaveDailyRecommendation).toHaveBeenCalledOnce();
+    expect(mocks.calculateAndSaveDailyRecommendation).toHaveBeenCalledTimes(2);
     expect(body.recommendation.success).toBe(true);
   });
 
@@ -88,6 +129,9 @@ describe('GET /api/cron/daily-events', () => {
     const body = await response.json();
 
     expect(response.status).toBe(500);
-    expect(body.recommendation).toMatchObject({ success: false, error: 'no movies' });
+    expect(body.recommendation).toMatchObject({
+      success: false,
+      today: { success: false, error: 'no movies' },
+    });
   });
 });

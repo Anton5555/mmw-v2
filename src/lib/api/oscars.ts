@@ -1,3 +1,4 @@
+import { cacheTag } from 'next/cache';
 import { prisma } from '@/lib/db';
 import type {
   OscarCategory,
@@ -10,6 +11,7 @@ import type {
  */
 export async function getActiveEdition(): Promise<OscarEdition | null> {
   'use cache';
+  cacheTag('oscars');
   const edition = await prisma.oscarEdition.findFirst({
     where: {
       isActive: true,
@@ -39,6 +41,7 @@ export async function getOscarCategories(
   editionId: number,
 ): Promise<OscarCategory[]> {
   'use cache';
+  cacheTag('oscars');
   const categories = await prisma.oscarCategory.findMany({
     where: {
       editionId,

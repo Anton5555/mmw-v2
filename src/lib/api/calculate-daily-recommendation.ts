@@ -3,19 +3,29 @@ import {
   getDateSeed,
   getDailyContentType,
   selectFromArray,
-  normalizeDateToUTC,
+  dateKeyToUTCDate,
 } from '@/lib/utils/daily-recommendation';
 
 /**
- * Calculate and save the daily recommendation for a given date
- * This is used by the cron job to pre-calculate recommendations
+ * Make sure a recommendation exists for a date key (YYYY-MM-DD, Argentina date).
+ * Create-only: an existing row is never changed, so a re-run cannot reshuffle
+ * what members already saw. Used by the cron job to pre-calculate recommendations.
  */
 export async function calculateAndSaveDailyRecommendation(
-  date: Date
-): Promise<{ success: boolean; type?: string; error?: string }> {
+  dateKey: string
+): Promise<{ success: boolean; type?: string; created?: boolean; error?: string }> {
   try {
-    const normalizedDate = normalizeDateToUTC(date);
-    const seed = getDateSeed(date);
+    const normalizedDate = dateKeyToUTCDate(dateKey);
+
+    const existing = await prisma.dailyRecommendation.findUnique({
+      where: { date: normalizedDate },
+      select: { type: true },
+    });
+    if (existing) {
+      return { success: true, type: existing.type, created: false };
+    }
+
+    const seed = getDateSeed(dateKey);
     const contentType = getDailyContentType(seed);
 
     let recommendationData: {
@@ -148,29 +158,27 @@ export async function calculateAndSaveDailyRecommendation(
       }
     }
 
-    // Upsert the recommendation (idempotent)
-    await prisma.dailyRecommendation.upsert({
-      where: { date: normalizedDate },
-      create: {
-        date: normalizedDate,
-        type: recommendationData.type,
-        movieId: recommendationData.movieId,
-        listId: recommendationData.listId,
-        participantId: recommendationData.participantId,
-        curatorName: recommendationData.curatorName,
-        curatorImage: recommendationData.curatorImage,
-      },
-      update: {
-        type: recommendationData.type,
-        movieId: recommendationData.movieId,
-        listId: recommendationData.listId,
-        participantId: recommendationData.participantId,
-        curatorName: recommendationData.curatorName,
-        curatorImage: recommendationData.curatorImage,
-      },
-    });
+    try {
+      await prisma.dailyRecommendation.create({
+        data: {
+          date: normalizedDate,
+          type: recommendationData.type,
+          movieId: recommendationData.movieId,
+          listId: recommendationData.listId,
+          participantId: recommendationData.participantId,
+          curatorName: recommendationData.curatorName,
+          curatorImage: recommendationData.curatorImage,
+        },
+      });
+    } catch (error) {
+      // A concurrent run created the row first: keep theirs.
+      if ((error as { code?: string }).code === 'P2002') {
+        return { success: true, type: contentType, created: false };
+      }
+      throw error;
+    }
 
-    return { success: true, type: contentType };
+    return { success: true, type: contentType, created: true };
   } catch (error) {
     console.error('Error calculating daily recommendation:', error);
     return {

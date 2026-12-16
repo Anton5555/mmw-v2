@@ -7,17 +7,21 @@ import {
 import { Prisma } from '@generated/prisma/client';
 
 /**
- * Get all countries that have at least one MAM movie, with movie counts.
+ * Get all countries that have at least one MAM movie (`mamTotalPicks > 0`),
+ * with the count of those movies. Special-mention rows count in `mamTotalPicks`,
+ * so the special mentions page keeps every country it needs.
  * This is useful for building country filters in the UI.
  */
 export async function getMamCountriesWithMovieCounts() {
   'use cache';
+  const mamMovie = { movie: { mamTotalPicks: { gt: 0 } } };
   return prisma.country.findMany({
+    where: { movies: { some: mamMovie } },
     orderBy: { name: 'asc' },
     include: {
       _count: {
         select: {
-          movies: true,
+          movies: { where: mamMovie },
         },
       },
     },

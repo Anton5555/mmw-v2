@@ -37,7 +37,7 @@ Server actions still call `auth.api.getSession` (or an equivalent) themselves. L
 
 | Area | Routes | Main code | Notes |
 | --- | --- | --- | --- |
-| Home | `/home` | `src/components/daily-spotlight.tsx`, `src/lib/api/calculate-daily-recommendation.ts` | One `DailyRecommendation` row per UTC date. |
+| Home | `/home` | `src/components/daily-spotlight.tsx`, `src/lib/api/calculate-daily-recommendation.ts` | One `DailyRecommendation` row per Argentina date, stored as UTC midnight of that date. |
 | MAM | `/mam`, `/mam/my-list`, `/mam/participant/[slug]`, `/mam/movie/[movieId]`, `/mam/special-mentions` | `src/lib/api/mam.ts` | Cached league columns on `Movie`. |
 | Lists | `/lists`, `/lists/new`, `/lists/[id]`, `/lists/movie/[movieId]` | `src/lib/api/lists.ts` | Creating a list is admin-only. |
 | Year tops | `/year-tops`, `/year-tops/[type]`, `/year-tops/movie/[movieId]` | `src/lib/api/year-top.ts` | Stats cached on `YearTopMovieStats`. |

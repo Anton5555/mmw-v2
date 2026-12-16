@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
@@ -107,11 +107,13 @@ describe('setSingleWinnerAction — saving', () => {
     for (const path of ['/oscars', '/oscars/admin', '/oscars/results']) {
       expect(revalidatePath).toHaveBeenCalledWith(path);
     }
+    expect(updateTag).toHaveBeenCalledWith('oscars');
   });
 
   it('hides database errors behind a friendly message and does not revalidate', async () => {
     mocks.prisma.$transaction.mockRejectedValue(new Error('deadlock'));
     await expect(setSingleWinnerAction(input)).rejects.toThrow('Error al guardar el ganador');
     expect(revalidatePath).not.toHaveBeenCalled();
+    expect(updateTag).not.toHaveBeenCalled();
   });
 });
