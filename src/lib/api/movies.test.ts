@@ -21,6 +21,8 @@ const mocks = vi.hoisted(() => {
     },
     getMovieById: vi.fn(),
     getMovieDetailsFull: vi.fn(),
+    getImdbIdByTmdbId: vi.fn(),
+    searchMoviesCached: vi.fn(),
   };
 });
 
@@ -28,6 +30,8 @@ vi.mock('@/lib/db', () => ({ prisma: mocks.prisma }));
 vi.mock('@/lib/tmdb', () => ({
   getMovieById: mocks.getMovieById,
   getMovieDetailsFull: mocks.getMovieDetailsFull,
+  getImdbIdByTmdbId: mocks.getImdbIdByTmdbId,
+  searchMoviesCached: mocks.searchMoviesCached,
 }));
 
 import {
@@ -36,7 +40,9 @@ import {
   getAllCountries,
   getAllDirectors,
   getAllGenres,
+  importMovieByTmdbId,
   searchInternalMoviesByName,
+  searchTmdbMovies,
 } from './movies';
 
 const tmdbMovie = {
@@ -242,5 +248,65 @@ describe('lookups', () => {
     model.findMany.mockResolvedValue([{ id: 1 }]);
     await expect(fn()).resolves.toEqual([{ id: 1 }]);
     expect(model.findMany.mock.calls[0][0].orderBy).toEqual({ name: 'asc' });
+  });
+});
+
+describe('searchTmdbMovies', () => {
+  const hit = (id: number) => ({
+    id,
+    title: `T${id}`,
+    original_title: `O${id}`,
+    release_date: '2000-01-01',
+    original_language: 'en',
+    poster_path: '/p.jpg',
+  });
+
+  it('maps results, including ones we already have', async () => {
+    mocks.searchMoviesCached.mockResolvedValue([hit(1), hit(2)]);
+    const results = await searchTmdbMovies('heat');
+    expect(results?.map((r) => r.tmdbId)).toEqual([1, 2]);
+    expect(results?.[1]).toEqual({
+      tmdbId: 2,
+      title: 'T2',
+      originalTitle: 'O2',
+      releaseDate: '2000-01-01',
+      posterUrl: 'https://image.tmdb.org/t/p/w185/p.jpg',
+    });
+  });
+
+  it('caps at 8 results', async () => {
+    mocks.searchMoviesCached.mockResolvedValue(
+      Array.from({ length: 15 }, (_, i) => hit(i + 1))
+    );
+    expect(await searchTmdbMovies('heat')).toHaveLength(8);
+  });
+
+  it('returns null when TMDB fails', async () => {
+    mocks.searchMoviesCached.mockResolvedValue(null);
+    expect(await searchTmdbMovies('heat')).toBeNull();
+  });
+});
+
+describe('importMovieByTmdbId', () => {
+  it('returns the existing row when the tmdbId is known', async () => {
+    mocks.prisma.movie.findUnique.mockResolvedValue(card);
+    expect(await importMovieByTmdbId(949)).toEqual({ ok: true, movie: card });
+    expect(mocks.getImdbIdByTmdbId).not.toHaveBeenCalled();
+  });
+
+  it('fails with a Spanish error when TMDB has no IMDb id', async () => {
+    mocks.prisma.movie.findUnique.mockResolvedValue(null);
+    mocks.getImdbIdByTmdbId.mockResolvedValue(null);
+    expect(await importMovieByTmdbId(949)).toEqual({
+      ok: false,
+      error: 'Esta película no tiene ID de IMDb en TMDB, no la podemos agregar.',
+    });
+  });
+
+  it('imports through the IMDb id otherwise', async () => {
+    mocks.prisma.movie.findUnique.mockResolvedValue(null);
+    mocks.getImdbIdByTmdbId.mockResolvedValue('tt0113277');
+    expect(await importMovieByTmdbId(949)).toEqual({ ok: true, movie: card });
+    expect(mocks.getMovieById).toHaveBeenCalledWith('tt0113277');
   });
 });

@@ -185,6 +185,58 @@ export async function searchMovieByName(
 }
 
 /**
+ * Cached wrapper over `searchMovieByName` for the movie picker: the same query
+ * typed by several members within a few minutes hits TMDB once.
+ */
+export async function searchMoviesCached(
+  query: string
+): Promise<TMDBMovieSearchResult[] | null> {
+  try {
+    return await searchMoviesCachedOrThrow(query);
+  } catch {
+    return null;
+  }
+}
+
+// Throws on failure so a failed search is not stored in the cache.
+async function searchMoviesCachedOrThrow(
+  query: string
+): Promise<TMDBMovieSearchResult[]> {
+  "use cache";
+  cacheLife('minutes');
+  const results = await searchMovieByName(query);
+  if (!results) throw new Error('TMDB search failed');
+  return results;
+}
+
+/**
+ * IMDb id of a TMDB movie. Returns `null` when TMDB has none (404, empty
+ * `imdb_id`) or the call fails.
+ */
+export async function getImdbIdByTmdbId(
+  tmdbId: number
+): Promise<string | null> {
+  try {
+    const response = await fetch(
+      `https://api.themoviedb.org/3/movie/${tmdbId}/external_ids?api_key=${env.TMDB_API_KEY}`
+    );
+
+    if (!response.ok) {
+      console.error(
+        `TMDB external_ids error for movie ${tmdbId}: ${response.status}`
+      );
+      return null;
+    }
+
+    const data = (await response.json()) as { imdb_id?: string | null };
+    return data.imdb_id || null;
+  } catch (error) {
+    console.error(`Error fetching IMDb ID for TMDB ID ${tmdbId}:`, error);
+    return null;
+  }
+}
+
+/**
  * Get movie details (director and genre) from TMDB by TMDB movie ID
  * Returns only first director and genre for backward compatibility
  */

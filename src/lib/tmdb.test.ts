@@ -5,6 +5,7 @@ import {
   getMovieDetails,
   getMovieDetailsFull,
   searchMovieByName,
+  searchMoviesCached,
 } from './tmdb';
 
 const fetchMock = vi.fn();
@@ -250,5 +251,33 @@ describe('getMovieWatchProviders', () => {
     expect(await getMovieWatchProviders(1)).toBeNull();
     fetchMock.mockRejectedValueOnce(new Error('offline'));
     expect(await getMovieWatchProviders(1)).toBeNull();
+  });
+});
+
+describe('getImdbIdByTmdbId', () => {
+  it('returns the imdb id from external_ids', async () => {
+    const { getImdbIdByTmdbId } = await import('./tmdb');
+    fetchMock.mockResolvedValueOnce(jsonResponse({ id: 949, imdb_id: 'tt0113277' }));
+    expect(await getImdbIdByTmdbId(949)).toBe('tt0113277');
+    expect(requestedUrl().pathname).toBe('/3/movie/949/external_ids');
+  });
+
+  it('returns null on 404, empty imdb_id and network errors', async () => {
+    const { getImdbIdByTmdbId } = await import('./tmdb');
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 404 }));
+    expect(await getImdbIdByTmdbId(1)).toBeNull();
+    fetchMock.mockResolvedValueOnce(jsonResponse({ id: 1, imdb_id: '' }));
+    expect(await getImdbIdByTmdbId(1)).toBeNull();
+    fetchMock.mockRejectedValueOnce(new Error('offline'));
+    expect(await getImdbIdByTmdbId(1)).toBeNull();
+  });
+});
+
+describe('searchMoviesCached', () => {
+  it('returns the results, and null (not a throw) when TMDB fails', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ results: [{ id: 1 }] }));
+    expect(await searchMoviesCached('heat')).toEqual([{ id: 1 }]);
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 500 }));
+    expect(await searchMoviesCached('heat failing')).toBeNull();
   });
 });

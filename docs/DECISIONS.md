@@ -99,6 +99,10 @@ Sources: [Telegram movie trivia bot](8f695428-bcb6-4536-9802-d6a03a42f5d5), [IMD
 
 Members save their Top 10, Mejor vista and Peores straight into `YearTopPick` as they edit (so nothing is lost), but a year with a season that is not `PUBLISHED` is filtered out of every community read and the available-years lists. `YearTopMovieStats` is computed only on publish. The alternative, a separate staging table copied on publish, was rejected as a second source of truth for the same rows. Drafts (Borrador) are private notes: not even admins read them.
 
+### Movie picker falls back to TMDB name search
+
+**Verified.** Members had to look up an IMDb id to add a movie we did not have yet. The picker (`MovieSearch`) now also searches TMDB by name, but only when our database finds nothing or when the member clicks "¿No está? Buscar en TMDB". The TMDB search is cached for a few minutes by query, needs 3 characters and returns at most 8 results. Nothing is written until a result is picked; the import is the same as the IMDb-id one. A TMDB result without an IMDb id cannot be added, because `Movie.imdbId` is required. TMDB rows show TMDB's Spanish title, but the imported movie is saved with TMDB's default title (same as the IMDb-id import), so the two can read differently. IMDB LTA nominations and nominación extra stay DB-only.
+
 ### Board stays in the tree but off
 
 **Verified.** `BOARD_ENABLED = false` rather than deleting the feature. Sidebar, proxy, actions, and `/api/board` all honor the flag.
