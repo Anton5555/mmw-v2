@@ -44,6 +44,14 @@ export const mamMovieQuerySchema = z.object({
     },
     z.string().optional()
   ),
+  // Only streaming available to this member. Prefs come from the page, never the session.
+  watch: z
+    .object({
+      country: z.string(),
+      providerIds: z.array(z.number().int()),
+      scope: z.enum(['pais', 'servicios']),
+    })
+    .optional(),
   page: z.number().int().positive().default(1),
   limit: z.number().int().positive().max(100).default(20),
   // Movies to leave out (the member's own seen ids, for "Ocultar las que vi")

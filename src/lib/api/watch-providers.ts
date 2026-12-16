@@ -17,6 +17,13 @@ const SYNC_CONCURRENCY = 10;
 /** Ways to watch that we keep. Buying is left out on purpose. */
 const WATCH_PROVIDER_KINDS = ['flatrate', 'free', 'ads', 'rent'] as const;
 
+const OFFER_KIND = {
+  flatrate: 'FLATRATE',
+  free: 'FREE',
+  ads: 'ADS',
+  rent: 'RENT',
+} as const satisfies Record<(typeof WATCH_PROVIDER_KINDS)[number], string>;
+
 export type WatchProviderKind = (typeof WATCH_PROVIDER_KINDS)[number];
 
 const watchProviderSchema = z.object({
@@ -90,33 +97,80 @@ export type WatchProvidersSyncResult = {
   failed: number;
 };
 
-async function syncMovie(
-  movie: { id: number; tmdbId: number },
-  countries: string[]
-): Promise<boolean> {
-  const results = await getMovieWatchProviders(movie.tmdbId);
-  if (results === null) return false;
+type MovieRows = {
+  country: string;
+  link: string | null;
+  providers: StoredWatchProviders;
+}[];
 
-  const rows = countries.flatMap((country) => {
+/** Reads TMDB for one movie. `null` when the call fails: nothing is written for it. */
+async function fetchMovieRows(
+  movie: { tmdbId: number },
+  countries: string[]
+): Promise<MovieRows | null> {
+  const results = await getMovieWatchProviders(movie.tmdbId);
+  if (results === null) return null;
+
+  return countries.flatMap((country) => {
     const data = results[country];
     if (!data) return [];
     const providers = toStoredProviders(data);
     if (!hasAnyProvider(providers)) return [];
     return [{ country, link: data.link ?? null, providers }];
   });
+}
+
+/**
+ * Upserts the provider catalogue seen in a chunk, once and in id order, outside the
+ * per-movie transactions: shared rows (Apple TV...) would otherwise serialise those
+ * transactions, and two movies upserting in different orders could deadlock.
+ */
+async function upsertCatalogue(chunkRows: MovieRows[]) {
+  const catalogue = new Map<number, WatchProvider>();
+  for (const rows of chunkRows) {
+    for (const row of rows) {
+      for (const kind of WATCH_PROVIDER_KINDS) {
+        for (const p of row.providers[kind]) catalogue.set(p.id, p);
+      }
+    }
+  }
+  for (const p of [...catalogue.values()].toSorted((a, b) => a.id - b.id)) {
+    await prisma.watchProvider.upsert({
+      where: { id: p.id },
+      create: { id: p.id, name: p.name, logoPath: p.logoPath },
+      update: { name: p.name, logoPath: p.logoPath },
+    });
+  }
+}
+
+async function writeMovie(movieId: number, rows: MovieRows) {
+  // Normalized copy of the JSON for querying (one row per country, provider and kind).
+  const offers = rows.flatMap((row) =>
+    WATCH_PROVIDER_KINDS.flatMap((kind) =>
+      row.providers[kind].map((p) => ({
+        movieId,
+        country: row.country,
+        providerId: p.id,
+        kind: OFFER_KIND[kind],
+      }))
+    )
+  );
 
   await prisma.$transaction([
+    // Replace every offer of the movie: countries that lost all options disappear too.
+    prisma.movieWatchOffer.deleteMany({ where: { movieId } }),
+    prisma.movieWatchOffer.createMany({ data: offers, skipDuplicates: true }),
     prisma.movieWatchProviders.deleteMany({
       where: {
-        movieId: movie.id,
+        movieId,
         country: { notIn: rows.map((row) => row.country) },
       },
     }),
     ...rows.map((row) =>
       prisma.movieWatchProviders.upsert({
-        where: { movieId_country: { movieId: movie.id, country: row.country } },
+        where: { movieId_country: { movieId, country: row.country } },
         create: {
-          movieId: movie.id,
+          movieId,
           country: row.country,
           link: row.link,
           providers: JSON.stringify(row.providers),
@@ -125,11 +179,10 @@ async function syncMovie(
       })
     ),
     prisma.movie.update({
-      where: { id: movie.id },
+      where: { id: movieId },
       data: { watchProvidersSyncedAt: new Date() },
     }),
   ]);
-  return true;
 }
 
 /**
@@ -155,12 +208,32 @@ export async function syncWatchProvidersBatch(
 
   for (let i = 0; i < movies.length; i += SYNC_CONCURRENCY) {
     const chunk = movies.slice(i, i + SYNC_CONCURRENCY);
-    const outcomes = await Promise.allSettled(
-      chunk.map((movie) =>
-        syncMovie({ id: movie.id, tmdbId: movie.tmdbId! }, countries)
-      )
+    const fetched = await Promise.allSettled(
+      chunk.map((movie) => fetchMovieRows({ tmdbId: movie.tmdbId! }, countries))
     );
-    for (const outcome of outcomes) {
+    const fetchedRows = fetched.map((outcome) => {
+      if (outcome.status === 'fulfilled') return outcome.value;
+      console.error('Watch providers sync failed:', outcome.reason);
+      return null;
+    });
+
+    let catalogueOk = true;
+    try {
+      await upsertCatalogue(fetchedRows.filter((rows) => rows !== null));
+    } catch (error) {
+      console.error('Watch providers catalogue upsert failed:', error);
+      catalogueOk = false;
+    }
+
+    const written = await Promise.allSettled(
+      chunk.map(async (movie, index) => {
+        const rows = fetchedRows[index];
+        if (rows === null || rows === undefined || !catalogueOk) return false;
+        await writeMovie(movie.id, rows);
+        return true;
+      })
+    );
+    for (const outcome of written) {
       if (outcome.status === 'fulfilled' && outcome.value) updated++;
       else {
         if (outcome.status === 'rejected') {

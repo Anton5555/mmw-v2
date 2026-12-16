@@ -191,6 +191,14 @@ Source: [Next.js prerendering error](e0ec2f02-930f-4faf-b57d-efdb2a6e3a84).
 
 **Verified.** Providers are read from the database, not from TMDB on each page view. cron-job.org calls the sync because Vercel cron frequency is limited on this plan, and each call only refreshes the stalest batch so it fits cron-job.org's 30 s timeout. A failed TMDB call leaves the movie's sync date alone, so the next run retries it. `MovieWatchProviders.providers` is JSON in a `TEXT` column because `zod-prisma-types` generates broken code for Prisma `Json` fields with Prisma 7.
 
+### Availability is queried from a normalized offers table
+
+**Verified.** The sync keeps writing the JSON text that the detail section reads, and also writes `MovieWatchOffer (movieId, country, providerId, kind)` plus a `WatchProvider` catalogue. Filtering inside the `TEXT` JSON would need raw `::jsonb` casts in every query (and `Json` columns break `zod-prisma-types`); a narrow indexed table keeps the MAM filter and ¿Qué veo hoy? plain Prisma `some` filters that fit inside cached functions. The migration backfills the table from the stored JSON, skipping rows that do not parse.
+
+### Pickable services come from TMDB's per-country list, ordered by our data
+
+**Verified.** The profile picker shows TMDB's providers for the member's country, ordered first by how many club movies a provider carries on subscription there, then by TMDB's display priority. Stored data only was rejected: a newly picked country (the first member in `UY`, say) would have an empty list until the cron had gone round once, which can take days, and that is exactly when someone first opens the settings. If TMDB fails, the stored list is used and the failure is not cached. Which movies count as available still comes only from stored offers.
+
 ## Rejected
 
 | Idea | Why it lost |

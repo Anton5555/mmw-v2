@@ -1,4 +1,5 @@
-import { cacheLife } from 'next/cache';
+import { cacheLife, cacheTag } from 'next/cache';
+import * as z from 'zod';
 import { env } from '@/env';
 
 export interface TMDBMovieResponse {
@@ -368,6 +369,65 @@ export async function getMovieWatchProviders(
       `Error fetching watch providers for TMDB ID ${tmdbId}:`,
       error
     );
+    return null;
+  }
+}
+
+const regionProvidersSchema = z.object({
+  results: z.array(
+    z.object({
+      provider_id: z.number(),
+      provider_name: z.string(),
+      logo_path: z.string().nullable().optional(),
+      display_priority: z.number().optional(),
+      display_priorities: z.record(z.string(), z.number()).optional(),
+    })
+  ),
+});
+
+export type TMDBRegionProvider = {
+  provider_id: number;
+  provider_name: string;
+  logo_path: string | null;
+  display_priority?: number;
+  display_priorities?: Record<string, number>;
+};
+
+/** Cached only on success: a failure throws, and a thrown `use cache` result is never stored. */
+async function fetchRegionWatchProvidersCached(
+  country: string
+): Promise<TMDBRegionProvider[]> {
+  'use cache';
+  cacheLife('days');
+  cacheTag(`tmdb-providers:${country}`);
+
+  const response = await fetch(
+    `https://api.themoviedb.org/3/watch/providers/movie?api_key=${env.TMDB_API_KEY}&watch_region=${country}&language=es-AR`
+  );
+  if (!response.ok) {
+    throw new Error(`TMDB region providers error for ${country}: ${response.status}`);
+  }
+  const parsed = regionProvidersSchema.parse(await response.json());
+  return parsed.results.map((p) => ({
+    provider_id: p.provider_id,
+    provider_name: p.provider_name,
+    logo_path: p.logo_path ?? null,
+    display_priority: p.display_priority,
+    display_priorities: p.display_priorities,
+  }));
+}
+
+/**
+ * Every streaming service TMDB lists for a country (data by JustWatch).
+ * `null` on any failure; failures are not cached.
+ */
+export async function getRegionWatchProviders(
+  country: string
+): Promise<TMDBRegionProvider[] | null> {
+  try {
+    return await fetchRegionWatchProvidersCached(country);
+  } catch (error) {
+    console.error(`Error fetching watch providers for region ${country}:`, error);
     return null;
   }
 }

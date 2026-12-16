@@ -14,13 +14,16 @@ interface MovieGridProps {
     genre: string[];
     director: string[];
     country: string[];
+    disponible: 'pais' | 'servicios' | null;
     page: number;
     limit: number;
     ocultarVistas?: boolean;
   };
+  /** The member's country and services; read by the page, never inside the cached query. */
+  watchPrefs: { country: string; providerIds: number[] } | null;
 }
 
-export async function MamMovieGrid({ searchParams }: MovieGridProps) {
+export async function MamMovieGrid({ searchParams, watchPrefs }: MovieGridProps) {
   // Convert arrays to comma-separated strings for API
   const participantsString =
     searchParams.participants.length > 0
@@ -52,6 +55,10 @@ export async function MamMovieGrid({ searchParams }: MovieGridProps) {
     genre: genreString,
     director: directorString,
     country: countryString,
+    watch:
+      searchParams.disponible && watchPrefs
+        ? { ...watchPrefs, scope: searchParams.disponible }
+        : undefined,
     page: searchParams.page,
     limit: searchParams.limit,
     excludeMovieIds: searchParams.ocultarVistas ? seenIds : undefined,

@@ -34,6 +34,7 @@ const PATH_TRANSLATIONS: Record<string, string> = {
   'my-list': 'Mi lista',
   participant: 'Participante',
   new: 'Nueva',
+  'que-veo': '¿Qué veo hoy?',
 };
 
 export function BreadcrumbsNav() {
