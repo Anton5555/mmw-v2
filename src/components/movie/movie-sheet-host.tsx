@@ -181,6 +181,7 @@ export function MovieSheetHost() {
           rank={shown.data.rank}
           director={shown.data.director}
           genre={shown.data.genre}
+          seen={shown.data.seen}
           otherLists={shown.data.otherLists}
           yearTopSummary={shown.data.yearTopSummary}
           watchProviders={shown.data.watchProviders}

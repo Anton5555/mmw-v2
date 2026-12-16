@@ -15,6 +15,7 @@ import { InfoPopover } from '@/components/ui/info-popover';
 import { ParticipantAvatar, getParticipantDisplayName } from './participant-avatar';
 import { Film, Star } from 'lucide-react';
 import type { MamMovieWithPicks } from '@/lib/validations/mam';
+import { SeenCheckButton } from '@/components/movie/seen-check-button';
 
 interface MamMovieCardProps {
   movie: MamMovieWithPicks;
@@ -24,6 +25,8 @@ interface MamMovieCardProps {
     score: number;
   };
   showReview?: boolean;
+  /** Whether the signed-in member saw it. Leave out to hide the check button. */
+  seen?: boolean;
 }
 
 export function MamMovieCard({
@@ -31,6 +34,7 @@ export function MamMovieCard({
   rank,
   userPick,
   showReview = false,
+  seen,
 }: MamMovieCardProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -91,6 +95,10 @@ export function MamMovieCard({
             </div>
           </div>
         </Link>
+
+        {seen !== undefined && (
+          <SeenCheckButton movieId={movie.id} seen={seen} />
+        )}
 
         {/* Caption: year and voters sit on top (visually), title under them; any spare height falls below */}
         <div className="flex flex-1 flex-col-reverse justify-end gap-1.5 border-t border-border px-3 pb-3 pt-2.5">

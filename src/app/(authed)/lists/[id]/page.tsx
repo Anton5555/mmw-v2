@@ -8,6 +8,10 @@ import { ListMovieGrid } from '@/components/list-movie-grid';
 import { ListMovieGridWrapper } from '@/components/list-movie-grid-wrapper';
 import { ListMovieFilters } from '@/components/list-movie-filters';
 import { ListBreadcrumbUpdater } from '@/components/list-breadcrumb-updater';
+import { getSeenMovieIds, getListSeenProgress } from '@/lib/api/movie-seen';
+import { ListSeenProgress } from '@/components/movie/seen-progress';
+import { SeenFilterSwitch } from '@/components/movie/seen-filter-switch';
+import { parseAsBoolean } from 'nuqs/server';
 import { GlassButton } from '@/components/ui/glass-button';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
@@ -61,12 +65,19 @@ export default async function ListPage({ params, searchParams }: PageProps) {
     .withDefault([])
     .parseServerSide(resolvedSearchParams.country);
 
-  // Fetch genres, directors and countries
-  const [genresList, directorsList, countriesList] = await Promise.all([
-    getAllGenres(),
-    getAllDirectors(),
-    getAllCountries(),
-  ]);
+  const hideSeen = parseAsBoolean
+    .withDefault(false)
+    .parseServerSide(resolvedSearchParams.ocultarVistas);
+
+  // Fetch genres, directors and countries, plus the member's own seen marks
+  const [genresList, directorsList, countriesList, seenIds, seenProgress] =
+    await Promise.all([
+      getAllGenres(),
+      getAllDirectors(),
+      getAllCountries(),
+      viewer ? getSeenMovieIds(viewer.userId) : [],
+      viewer ? getListSeenProgress(viewer.userId, listId) : null,
+    ]);
 
   // Create a stable key for Suspense based on search params
   const suspenseKey = JSON.stringify({
@@ -74,6 +85,7 @@ export default async function ListPage({ params, searchParams }: PageProps) {
     genre,
     director,
     country,
+    hideSeen,
   });
 
   return (
@@ -114,6 +126,10 @@ export default async function ListPage({ params, searchParams }: PageProps) {
                 <p className="max-w-2xl text-base leading-relaxed text-zinc-300">
                   {list.description}
                 </p>
+
+                {seenProgress && seenProgress.total > 0 && (
+                  <ListSeenProgress {...seenProgress} />
+                )}
               </div>
 
               {/* Letterboxd Button Styled as Glassmorphism (open lists may not have a URL yet) */}
@@ -161,6 +177,10 @@ export default async function ListPage({ params, searchParams }: PageProps) {
           countries={countriesList}
         />
 
+        <div className="mb-4">
+          <SeenFilterSwitch />
+        </div>
+
         {/* Movie Grid with client-side loading state and Suspense */}
         <ListMovieGridWrapper
           initialParams={{
@@ -190,6 +210,8 @@ export default async function ListPage({ params, searchParams }: PageProps) {
               genre={genre.length > 0 ? genre.join(',') : undefined}
               director={director.length > 0 ? director.join(',') : undefined}
               country={country.length > 0 ? country.join(',') : undefined}
+              seenIds={seenIds}
+              hideSeen={hideSeen}
             />
           </Suspense>
         </ListMovieGridWrapper>

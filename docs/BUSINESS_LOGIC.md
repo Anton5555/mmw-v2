@@ -83,6 +83,15 @@ There is no per-person limit. Status changes are conditional on the current stat
 
 Listas shows all lists; open ones carry the badge **Abierta** and closed ones **En revisión**. Only `PUBLISHED` lists appear in the home carousel, the daily spotlight, and the "en listas" section of movie detail. Adding to a list only creates `Movie` rows; it never touches MAM, nominations or scores.
 
+## Vistas
+
+A member marks any movie as seen ("La vi" in the movie detail page and sheet, and an eye button on MAM and list poster cards). Unmarking deletes the row (`MovieSeen`, unique per user and movie). Year-top cards, IMDB LTA screens (other than the shared movie detail) and Oscar nominees have no seen control.
+
+- **Private titles, public counts.** A member's seen movie ids are only loaded for that member (`getSeenMovieIds(session.user.id)`). Another member's profile may show counts only (`getSeenProgress`). No API or page returns or lists another member's seen movies, and there is no per-movie "N la vieron".
+- **Separate from IMDB LTA and MAM picks.** Rating or skipping in IMDB LTA does not mark or unmark a movie, no LTA table is read for progress, and a MAM pick does not mark it seen either.
+- **Progress.** Top MAM is movies with `mamTotalPicks > 0` and `mamRank <= 100`; `mamRank` is a dense rank, so ties can make the real denominator more than 100 (the copy then says "del top 100 MAM"). MAM is movies with `mamTotalPicks > 0`. A list counts all its `MovieList` rows, whatever its status.
+- **Filter.** "Ocultar las que vi" (`ocultarVistas`) on the MAM grid and list grid removes the member's own seen movies, resolved on the server from the session.
+
 ## Dónde verla
 
 The movie detail (page and sheet) shows where the movie can be watched in the viewer's country: subscription, free, free with ads, rent. Buying is not shown or stored. Data is TMDB watch providers (by JustWatch) and the section credits JustWatch. The country is `User.watchCountry` (ISO 3166-1 alpha-2), which each member picks in the profile dialog from `WATCH_COUNTRY_CODES` (`src/lib/watch-countries.ts`). Null means `AR`. The country shows with its flag. The section is hidden when the movie has no stored options for that country.

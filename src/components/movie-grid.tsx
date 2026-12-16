@@ -22,6 +22,10 @@ interface MovieGridProps {
   listId: number;
   hasMore: boolean;
   totalMovies: number;
+  /** Ids the signed-in member saw (their own only). */
+  seenIds: number[];
+  /** Hide the movies the member saw (resolved on the server for load-more). */
+  hideSeen?: boolean;
   /** Open and closed lists show who added each movie and who may remove it. */
   collab?: {
     list: { status: ListStatus; ownerId: string | null };
@@ -33,10 +37,13 @@ export function MovieGrid({
   initialMovies,
   listId,
   hasMore: initialHasMore,
+  seenIds,
+  hideSeen = false,
   collab,
 }: MovieGridProps) {
   const router = useRouter();
   const [movies, setMovies] = useState(initialMovies);
+  const seenSet = new Set(seenIds);
   const [removingId, setRemovingId] = useState<number | null>(null);
 
   const handleRemove = async (movieId: number) => {
@@ -106,6 +113,7 @@ export function MovieGrid({
           listId,
           skip: movies.length,
           take: ITEMS_PER_PAGE,
+          hideSeen,
         });
 
         const newMovies = result.movies;
@@ -123,7 +131,7 @@ export function MovieGrid({
     if (inView) {
       loadMore();
     }
-  }, [inView, hasMore, isLoading, listId, movies.length]);
+  }, [inView, hasMore, isLoading, listId, movies.length, hideSeen]);
 
   return (
     <>
@@ -135,6 +143,7 @@ export function MovieGrid({
           src: `https://image.tmdb.org/t/p/w500${movie.posterUrl}`,
           href: `/lists/movie/${movie.id}?listId=${listId}`,
           footer: renderFooter(movie),
+          seen: seenSet.has(movie.id),
         }))}
       />
 

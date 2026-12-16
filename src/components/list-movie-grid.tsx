@@ -9,6 +9,8 @@ interface ListMovieGridProps {
   genre?: string;
   director?: string;
   country?: string;
+  seenIds: number[];
+  hideSeen?: boolean;
   collab?: {
     list: { status: ListStatus; ownerId: string | null };
     viewer: { userId: string; role?: string | null };
@@ -23,6 +25,8 @@ export async function ListMovieGrid({
   genre,
   director,
   country,
+  seenIds,
+  hideSeen = false,
   collab,
 }: ListMovieGridProps) {
   const { movies, totalMovies, hasMore } = await getListMovies({
@@ -33,9 +37,12 @@ export async function ListMovieGrid({
     genre,
     director,
     country,
+    excludeMovieIds: hideSeen ? seenIds : undefined,
   });
 
-  const hasFilters = Boolean(title || genre || director || country);
+  const hasFilters = Boolean(
+    title || genre || director || country || hideSeen
+  );
 
   if (movies.length === 0 && !hasFilters && collab?.list.status === 'OPEN') {
     return (
@@ -73,6 +80,8 @@ export async function ListMovieGrid({
       listId={listId}
       hasMore={hasMore}
       totalMovies={totalMovies}
+      seenIds={seenIds}
+      hideSeen={hideSeen}
     />
   );
 }

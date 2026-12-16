@@ -63,6 +63,8 @@ export const listMoviesSchema = z.object({
     },
     z.string().optional()
   ),
+  // Movies to leave out (the member's own seen ids, for "Ocultar las que vi")
+  excludeMovieIds: z.array(z.number().int()).optional(),
 });
 
 export type ListIdInput = z.infer<typeof listIdSchema>;
@@ -94,6 +96,7 @@ export async function getListMovies({
   genre,
   director,
   country,
+  excludeMovieIds,
 }: ListMoviesInput) {
   // Parse genre filter
   const genreNames = Array.isArray(genre)
@@ -132,6 +135,8 @@ export async function getListMovies({
         listId,
       },
     },
+    ...(excludeMovieIds &&
+      excludeMovieIds.length > 0 && { id: { notIn: excludeMovieIds } }),
     ...(title && {
       OR: [
         { title: { contains: title, mode: 'insensitive' } },

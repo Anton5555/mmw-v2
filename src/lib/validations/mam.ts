@@ -46,6 +46,8 @@ export const mamMovieQuerySchema = z.object({
   ),
   page: z.number().int().positive().default(1),
   limit: z.number().int().positive().max(100).default(20),
+  // Movies to leave out (the member's own seen ids, for "Ocultar las que vi")
+  excludeMovieIds: z.array(z.number().int()).optional(),
 });
 
 export type MamMovieQuery = z.infer<typeof mamMovieQuerySchema>;

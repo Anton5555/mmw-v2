@@ -78,8 +78,17 @@ export async function getMamMovies(query: MamMovieQuery) {
   // Validate the query parameters
   const validatedQuery = mamMovieQuerySchema.parse(query);
 
-  const { title, imdb, participants, genre, director, country, page, limit } =
-    validatedQuery;
+  const {
+    title,
+    imdb,
+    participants,
+    genre,
+    director,
+    country,
+    page,
+    limit,
+    excludeMovieIds,
+  } = validatedQuery;
 
   const skip = (page - 1) * limit;
 
@@ -126,6 +135,8 @@ export async function getMamMovies(query: MamMovieQuery) {
   // Build the where clause
   const whereClause: Prisma.MovieWhereInput = {
     mamTotalPicks: { gt: 0 }, // Only movies with picks
+    ...(excludeMovieIds &&
+      excludeMovieIds.length > 0 && { id: { notIn: excludeMovieIds } }),
     ...(participantSlugs.length > 0 && {
       mamPicks: {
         some: {

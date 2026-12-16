@@ -6,12 +6,14 @@ import ReactCountryFlag from 'react-country-flag';
 import { cn } from '@/lib/utils';
 import { GlassButton } from '../ui/glass-button';
 import type { MamMovieWithPicks } from '@/lib/validations/mam';
+import { SeenToggle } from './seen-toggle';
 
 interface MovieHeroProps {
   movie: MamMovieWithPicks;
   rank?: number;
   director?: string;
   genre?: string;
+  seen?: boolean;
   /** Compact layout for the details sheet (no viewport-height hero). */
   compact?: boolean;
 }
@@ -21,6 +23,7 @@ export function MovieHero({
   rank,
   director,
   genre,
+  seen = false,
   compact = false,
 }: MovieHeroProps) {
   const displayTitle =
@@ -147,6 +150,7 @@ export function MovieHero({
 
               {/* External Links as Glass Buttons */}
               <div className="flex flex-wrap gap-3">
+                <SeenToggle key={movie.id} movieId={movie.id} seen={seen} />
                 {movie.letterboxdUrl && (
                   <GlassButton
                     href={movie.letterboxdUrl}

@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  setMovieSeen: vi.fn(),
+  toastError: vi.fn(),
+}));
+
+vi.mock('@/lib/actions/movies/set-movie-seen', () => ({
+  setMovieSeenAction: mocks.setMovieSeen,
+}));
+vi.mock('sonner', () => ({ toast: { error: mocks.toastError } }));
+vi.mock('next/image', () => ({
+  // eslint-disable-next-line @next/next/no-img-element
+  default: ({ fill: _fill, alt, ...props }: Record<string, unknown>) => (
+    <img alt={String(alt ?? '')} {...props} />
+  ),
+}));
+
+import { MamMovieCard } from './mam-movie-card';
+import type { MamMovieWithPicks } from '@/lib/validations/mam';
+
+const movie = {
+  id: 7,
+  title: 'Metropolis',
+  originalTitle: 'Metropolis',
+  originalLanguage: 'de',
+  releaseDate: new Date('1927-01-10'),
+  letterboxdUrl: '',
+  imdbId: 'tt0017136',
+  posterUrl: '/p.jpg',
+  picks: [],
+  totalPoints: 0,
+  totalPicks: 0,
+} as unknown as MamMovieWithPicks;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.setMovieSeen.mockResolvedValue({ ok: true });
+});
+
+describe('MamMovieCard seen button', () => {
+  it('is hidden when seen state is not provided', () => {
+    render(<MamMovieCard movie={movie} />);
+    expect(screen.queryByRole('button', { name: /vista/i })).toBeNull();
+  });
+
+  it('reflects the seen state in aria-pressed and the label', () => {
+    const { rerender } = render(<MamMovieCard movie={movie} seen={false} />);
+    expect(
+      screen.getByRole('button', { name: 'Marcar como vista' })
+    ).toHaveAttribute('aria-pressed', 'false');
+    rerender(<MamMovieCard movie={movie} seen />);
+    expect(
+      screen.getByRole('button', { name: 'Quitar de vistas' })
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('toggles without following the card link, and saves', async () => {
+    const onClick = vi.fn();
+    const { container } = render(
+      <div role="presentation" onClick={onClick}>
+        <MamMovieCard movie={movie} seen={false} />
+      </div>
+    );
+    const button = screen.getByRole('button', { name: 'Marcar como vista' });
+    expect(button.closest('a')).toBeNull();
+    expect(container.querySelectorAll('a').length).toBeGreaterThan(0);
+
+    fireEvent.click(button);
+
+    expect(onClick).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(mocks.setMovieSeen).toHaveBeenCalledWith({ movieId: 7, seen: true })
+    );
+    expect(
+      screen.getByRole('button', { name: 'Quitar de vistas' })
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('reverts and shows the error when saving fails', async () => {
+    mocks.setMovieSeen.mockResolvedValue({ ok: false, error: 'No encontramos esa película.' });
+    render(<MamMovieCard movie={movie} seen={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar como vista' }));
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith('No encontramos esa película.')
+    );
+    expect(
+      screen.getByRole('button', { name: 'Marcar como vista' })
+    ).toHaveAttribute('aria-pressed', 'false');
+  });
+});

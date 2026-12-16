@@ -6,6 +6,8 @@ import { Film } from 'lucide-react';
 import { BreadcrumbLabel } from '@/components/breadcrumb-label';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { getCurrentSession } from '@/lib/get-session';
+import { getSeenMovieIds } from '@/lib/api/movie-seen';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface ParticipantPageProps {
@@ -31,13 +33,16 @@ export default async function ParticipantPage({
 }: ParticipantPageProps) {
   const { slug } = await params;
 
-  // The participant header and the movie list do not depend on each other,
-  // so read them in parallel.
+  // The participant header, the movie list and the member's seen marks do
+  // not depend on each other, so read them in parallel.
   const participantPromise = getMamParticipantBySlug(slug);
+  const seenIdsPromise = getCurrentSession().then((session) =>
+    session?.user ? getSeenMovieIds(session.user.id) : []
+  );
   const { title, imdb, page, limit } = await loadMamMoviesSearchParams(
     searchParams
   );
-  const [participant, moviesData] = await Promise.all([
+  const [participant, moviesData, seenIds] = await Promise.all([
     participantPromise,
     getMamMovies({
       title,
@@ -46,7 +51,9 @@ export default async function ParticipantPage({
       page,
       limit,
     }),
+    seenIdsPromise,
   ]);
+  const seenSet = new Set(seenIds);
 
   if (!participant) {
     notFound();
@@ -124,6 +131,7 @@ export default async function ParticipantPage({
                 movie={movie}
                 userPick={userPick}
                 showReview={true}
+                seen={seenSet.has(movie.id)}
               />
             ))}
           </div>

@@ -19,6 +19,9 @@ import { ParticipantNav } from '@/components/mam/participant-nav';
 import { Award, Film } from 'lucide-react';
 import { getCurrentSession } from '@/lib/get-session';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import { getSeenProgress } from '@/lib/api/movie-seen';
+import { MamSeenProgress } from '@/components/movie/seen-progress';
+import { SeenFilterSwitch } from '@/components/movie/seen-filter-switch';
 
 interface MamPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -46,12 +49,14 @@ async function MamPageContent({ searchParams }: MamPageProps) {
     directorsList,
     countriesList,
     userParticipant,
+    seenProgress,
   ] = await Promise.all([
     getMamParticipants(),
     getAllGenres(),
     getAllDirectors(),
     getMamCountriesWithMovieCounts(),
     session?.user?.id ? getUserMamParticipant(session.user.id) : null,
+    session?.user?.id ? getSeenProgress(session.user.id) : null,
   ]);
 
   const hasUserPicks = userParticipant && userParticipant._count.picks > 0;
@@ -66,6 +71,7 @@ async function MamPageContent({ searchParams }: MamPageProps) {
     country: params.country,
     page: params.page,
     limit: params.limit,
+    ocultarVistas: params.ocultarVistas,
   });
 
   return (
@@ -80,6 +86,9 @@ async function MamPageContent({ searchParams }: MamPageProps) {
             <p className="max-w-xl text-pretty text-muted-foreground">
               Las películas que hay que ver antes de morir.
             </p>
+            {seenProgress && (
+              <MamSeenProgress top={seenProgress.mamTop} all={seenProgress.mam} />
+            )}
           </div>
 
           {/* One grouped control instead of three competing buttons */}
@@ -108,6 +117,10 @@ async function MamPageContent({ searchParams }: MamPageProps) {
           directors={directorsList}
           countries={countriesList}
         />
+
+        <div className="mb-4">
+          <SeenFilterSwitch />
+        </div>
 
         {/* Movie Grid with client-side loading state and Suspense */}
         <MamMovieGridWrapper initialParams={params}>
