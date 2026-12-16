@@ -82,6 +82,19 @@ The board subscription is unused while the feature flag is off. The Oscar result
 
 `/imdb-lta` and `/lists/new` set `maxDuration = 60` because nomination overview / TMDB lookups can exceed the default serverless limit. The IMDB LTA admin page in this tree does not set `maxDuration`. A Nov 2026 chat described timeouts on batch rotate; whether production raised the limit on the admin route is **unverified** here.
 
+## Error monitoring
+
+Sentry (org `anton-uc`, project `mmw-v2`, free Developer plan) receives errors from the browser, the Node server (pages, server actions, route handlers), the edge runtime and the daily cron.
+
+- Data collection is set explicitly in `SENTRY_DATA_COLLECTION` (`src/lib/sentry/options.ts`): stack traces, the member id, and the `user-agent`/`referer` headers. No request or response bodies, query strings, cookies, IPs, DB query data or local variables. Typed so an SDK update that adds a category fails typecheck.
+- Enabled only on Vercel production and preview deployments with `NEXT_PUBLIC_SENTRY_DSN` set (`src/lib/sentry/options.ts`). Local dev, tests and CI send nothing. Traces are sampled at 10% in production and off in preview.
+- Init files: `src/instrumentation-client.ts` (browser), `sentry.server.config.ts`, `sentry.edge.config.ts`, loaded by `src/instrumentation.ts`, which also reports request errors. `withSentryConfig` in `next.config.ts` uploads source maps when `SENTRY_AUTH_TOKEN` is set (CI has none, so it skips the upload) and deletes them from the deployed output.
+- Browser events go to the same-origin path `/monitoring` (`tunnel` in the browser init) so ad blockers do not drop them. On Vercel, `withSentryConfig` generates a `sentry-tunnel` route at build time and rewrites requests with `content-type: application/x-sentry-envelope` to it; `serveTunnelIntegration` in the server init only supplies the allowed DSN. Keep `/monitoring` out of the `src/proxy.ts` matcher and do not add an app route named `sentry-tunnel`.
+- The server captures `console.error` (`captureConsoleIntegration`), so the many catch-and-return-a-message blocks still reach Sentry. The browser does not.
+- `src/app/global-error.tsx` and `src/app/(authed)/error.tsx` call `Sentry.captureException`. `SentryUser` tags events with the member id only.
+- `/api/cron/daily-events` runs inside `Sentry.withMonitor('daily-events')` (`50 2 * * *` UTC, same as `vercel.json`), so a missed or failed run opens an issue. Only production sends check-ins (Vercel runs crons only there), so a manual call on a preview does not create a monitor environment that then misses every day.
+- No session replays, profiling or Sentry logs.
+
 ## Mobile app (PWA and Android TWA)
 
 **Verified** for the repo side. The APK build itself happens on a developer machine (see [android/README.md](../android/README.md)).

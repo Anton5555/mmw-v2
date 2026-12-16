@@ -1,0 +1,21 @@
+import * as Sentry from '@sentry/nextjs';
+import { getSentryOptions, SENTRY_TUNNEL_PATH } from '@/lib/sentry/options';
+
+Sentry.init({
+  // Literal process.env reads: Next.js only inlines NEXT_PUBLIC_* values into
+  // the browser bundle when each one is written out by name.
+  ...getSentryOptions({
+    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
+    NEXT_PUBLIC_VERCEL_ENV: process.env.NEXT_PUBLIC_VERCEL_ENV,
+  }),
+  // Same-origin tunnel so ad blockers do not drop browser errors. On Vercel a
+  // build-generated sentry-tunnel route answers it (see ARCHITECTURE "Error
+  // monitoring"). src/proxy.ts excludes this path.
+  tunnel: { path: SENTRY_TUNNEL_PATH },
+  // Known browser noise that is not actionable.
+  ignoreErrors: ['ResizeObserver loop', 'Non-Error promise rejection captured'],
+});
+
+// Exported by the browser build; the lint resolver only sees the server types.
+// oxlint-disable-next-line import/namespace
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import * as Sentry from '@sentry/nextjs';
 
 // Rendered instead of the root layout, so it brings its own html/body and
 // cannot rely on Tailwind or the app fonts.
@@ -12,7 +13,7 @@ export default function GlobalError({
   retry: () => void;
 }) {
   useEffect(() => {
-    console.error(error);
+    Sentry.captureException(error);
   }, [error]);
 
   const buttonStyle = {

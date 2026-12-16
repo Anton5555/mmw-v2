@@ -1,0 +1,68 @@
+import type { init } from '@sentry/nextjs';
+
+/**
+ * Shared Sentry init options for the browser, server and edge runtimes.
+ *
+ * Reads `process.env` directly: this file is imported from the Sentry config
+ * files, which run before (and outside) `@/env` validation. Sentry only runs
+ * on Vercel production and preview deployments, so local dev, tests and CI
+ * send nothing.
+ */
+
+type SentryInitOptions = NonNullable<Parameters<typeof init>[0]>;
+type DataCollection = NonNullable<SentryInitOptions['dataCollection']>;
+type DeepRequired<T> = T extends (...args: never) => unknown
+  ? T
+  : T extends object
+    ? { [K in keyof T]-?: DeepRequired<T[K]> }
+    : T;
+
+/** Same-origin path the browser sends events to; excluded in src/proxy.ts. */
+export const SENTRY_TUNNEL_PATH = '/monitoring';
+
+/**
+ * What Sentry may collect: stack traces and the member id (set by
+ * `SentryUser`), nothing else. Requests carry passwords, the VIP code, reset
+ * tokens and IMDB LTA scores that members must not see before RATING_CLOSED,
+ * so bodies, query strings, cookies, DB query data and local variables stay
+ * off. Every key is listed (DeepRequired), so an SDK update that adds a new
+ * category fails typecheck until someone decides on it.
+ */
+const SENTRY_DATA_COLLECTION = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: {
+    request: { allow: ['user-agent', 'referer'] },
+    response: false,
+  },
+  httpBodies: [],
+  urlQueryParams: false,
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+  databaseQueryData: false,
+  queues: false,
+  stackFrameVariables: false,
+  frameContextLines: 5,
+} satisfies DeepRequired<DataCollection>;
+
+export function getSentryOptions(
+  env: Partial<Record<string, string | undefined>> = process.env,
+) {
+  const dsn = env.NEXT_PUBLIC_SENTRY_DSN || undefined;
+  // `NEXT_PUBLIC_VERCEL_ENV` is inlined by Next.js for the browser bundle;
+  // `VERCEL_ENV` only exists on the server and edge runtimes.
+  const environment = env.VERCEL_ENV ?? env.NEXT_PUBLIC_VERCEL_ENV;
+  const isDeployed = environment === 'production' || environment === 'preview';
+
+  return {
+    dsn,
+    enabled: Boolean(dsn) && isDeployed,
+    environment,
+    // Free plan: sample 10% of production traces, none in preview.
+    tracesSampleRate: environment === 'production' ? 0.1 : 0,
+    dataCollection: SENTRY_DATA_COLLECTION,
+    // `satisfies` rejects options the SDK no longer has (as happened with
+    // `sendDefaultPii` in v11), which a spread into Sentry.init would hide.
+  } satisfies SentryInitOptions;
+}

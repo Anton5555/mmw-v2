@@ -16,6 +16,7 @@
 - Keep server actions authenticated and Zod-parsed even if the page already redirected.
 - Do not pass whole Prisma rows into client components. Pass the fields the client renders.
 - Independent fetches in one function should start together (`Promise.all`). The IMDB LTA candidate loader already does this; match it.
+- For errors you catch and handle, `console.error` on the server reaches Sentry; on the client, call `Sentry.captureException`.
 - Client filter and pagination state goes through nuqs, not `useState`, when it should survive a reload.
 
 ## Auth
@@ -59,6 +60,8 @@ Names only. Values stay in `.env` / the host dashboard.
 Server (`src/env.ts`): `DATABASE_URL`, `NODE_ENV`, `TMDB_API_KEY`, `RESEND_API_KEY`, `APP_URL`, `VIP_CODE`, storage keys, Telegram keys, `CRON_SECRET`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
 Client: `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+
+Optional Sentry vars (`NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`) are set on Vercel only. They are left out of `tests/env.ts` and CI on purpose, so tests and CI send nothing.
 
 Add a variable in all three places that must agree: `src/env.ts`, `tests/env.ts`, and the dummy env in CI. A missing Better Auth or Google variable fails the Vercel build even when the auth code is fine.
 

@@ -1,12 +1,15 @@
 import { revalidateTag } from 'next/cache';
 import { NextRequest } from 'next/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   getTomorrowEvents: vi.fn(),
   sendTelegramMessage: vi.fn(),
   calculateAndSaveDailyRecommendation: vi.fn(),
+  withMonitor: vi.fn(),
 }));
+
+vi.mock('@sentry/nextjs', () => ({ withMonitor: mocks.withMonitor }));
 
 vi.mock('@/lib/api/telegram-events', () => ({ getTomorrowEvents: mocks.getTomorrowEvents }));
 vi.mock('@/lib/api/calculate-daily-recommendation', () => ({
@@ -27,6 +30,12 @@ const request = (authorization?: string) =>
 const authed = () => request('Bearer test-cron-secret');
 
 beforeEach(() => {
+  // Check-ins are sent only from production; most tests cover that path.
+  vi.stubEnv('VERCEL_ENV', 'production');
+  mocks.withMonitor.mockReset();
+  mocks.withMonitor.mockImplementation(
+    async (_slug: string, fn: () => Promise<unknown>) => fn(),
+  );
   vi.spyOn(console, 'error').mockImplementation(() => {});
   mocks.calculateAndSaveDailyRecommendation.mockResolvedValue({
     success: true,
@@ -35,12 +44,58 @@ beforeEach(() => {
   });
 });
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 describe('GET /api/cron/daily-events', () => {
+  it('runs the job without a check-in outside production', async () => {
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    mocks.getTomorrowEvents.mockResolvedValue([]);
+    const response = await GET(authed());
+    expect(response.status).toBe(200);
+    expect(mocks.withMonitor).not.toHaveBeenCalled();
+    expect(mocks.calculateAndSaveDailyRecommendation).toHaveBeenCalled();
+  });
+
   it('returns 401 without the cron secret and does no work', async () => {
     const response = await GET(request());
     expect(response.status).toBe(401);
     expect(mocks.getTomorrowEvents).not.toHaveBeenCalled();
     expect(mocks.calculateAndSaveDailyRecommendation).not.toHaveBeenCalled();
+    expect(mocks.withMonitor).not.toHaveBeenCalled();
+  });
+
+  it('runs the job inside the daily-events monitor when authorized', async () => {
+    mocks.getTomorrowEvents.mockResolvedValue([]);
+    await GET(authed());
+    expect(mocks.withMonitor).toHaveBeenCalledTimes(1);
+    expect(mocks.withMonitor.mock.calls[0][0]).toBe('daily-events');
+    expect(mocks.withMonitor.mock.calls[0][2]).toMatchObject({
+      schedule: { type: 'crontab', value: '50 2 * * *' },
+    });
+  });
+
+  it('marks the check-in failed but still returns the 500 response', async () => {
+    mocks.getTomorrowEvents.mockResolvedValue([]);
+    mocks.calculateAndSaveDailyRecommendation.mockResolvedValue({
+      success: false,
+      error: 'boom',
+    });
+    let monitorThrew = false;
+    mocks.withMonitor.mockImplementation(
+      async (_slug: string, fn: () => Promise<unknown>) => {
+        try {
+          return await fn();
+        } catch (error) {
+          monitorThrew = true;
+          throw error;
+        }
+      },
+    );
+    const response = await GET(authed());
+    expect(monitorThrew).toBe(true);
+    expect(response.status).toBe(500);
   });
 
   it('skips Telegram when there are no events tomorrow but still computes the recommendation', async () => {
