@@ -103,6 +103,10 @@ One `OscarBallot` per user per edition. A second submit hits the unique constrai
 
 The edition must be `isActive`. If `ceremonyDate` is set, submit closes 3 hours before that instant. The error formats the ceremony in `America/Los_Angeles`.
 
+An edition with no categories cannot be voted: `/oscars` shows "Todavía no están las nominaciones" and `submitBallotAction` returns `{ ok: false, error }`.
+
+Setup (`/oscars/admin`, admin only): the admin pastes JSON in the `data/oscars_2026.json` format, previews it (movies resolved through TMDB, unmatched ones flagged) and saves. A new edition is created **inactive**; **Activar** makes it the only active one (an edition with no categories cannot be activated), so the previous results stay visible until then. Categories and nominees can be replaced (same year, save again) only while the edition has **zero ballots**; after the first ballot they are frozen. The ceremony date stays editable, entered in Argentina time (UTC-3) and stored as UTC. Category order is the JSON order; the category name is kept as written in the JSON and the slug is derived from it. Every edition action calls `updateTag('oscars')`. The `seed:oscars` scripts are now optional.
+
 `/oscars/predictions` aggregates picks before winners exist. `/oscars/results` is the leaderboard. `OscarBallot.score` is written when an admin sets `OscarCategory.winnerId` (`set-winners.ts`). Ties share a rank. Live updates use Supabase Realtime once the ceremony time has passed.
 
 Ballots are not editable. That is intentional, not a missing update action.

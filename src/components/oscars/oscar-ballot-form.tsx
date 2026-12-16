@@ -156,10 +156,15 @@ export function OscarBallotForm({
           formattedSelections[categoryId] = nomineeId;
         }
 
-        await submitBallotAction({
+        const result = await submitBallotAction({
           editionId,
           selections: formattedSelections,
         });
+
+        if ('ok' in result) {
+          toast.error(result.error);
+          return;
+        }
 
         // Redirect with search param to trigger success dialog on the summary page
         router.push('/oscars?submitted=true');
@@ -195,6 +200,14 @@ export function OscarBallotForm({
     const category = categories.find((c) => c.id === categoryId);
     return category?.nominees.find((n) => n.id === nomineeId);
   };
+
+  if (categories.length === 0) {
+    return (
+      <p className="py-12 text-center text-muted-foreground">
+        Todavía no están las nominaciones
+      </p>
+    );
+  }
 
   return (
     <div className="space-y-8">
