@@ -21,3 +21,14 @@ describe('validateCronAuth', () => {
     }
   );
 });
+
+describe('validateCronAuth — constant-time compare', () => {
+  it('rejects a header of a different length without throwing', async () => {
+    const response = validateCronAuth(makeRequest('Bearer test-cron-secret-and-more'));
+    expect(response?.status).toBe(401);
+  });
+
+  it('rejects a same-length wrong secret', () => {
+    expect(validateCronAuth(makeRequest('Bearer test-cron-secreT'))?.status).toBe(401);
+  });
+});

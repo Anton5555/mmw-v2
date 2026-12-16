@@ -31,26 +31,26 @@ export default async function ParticipantPage({
 }: ParticipantPageProps) {
   const { slug } = await params;
 
-  // Get participant by slug
-  const participant = await getMamParticipantBySlug(slug);
+  // The participant header and the movie list do not depend on each other,
+  // so read them in parallel.
+  const participantPromise = getMamParticipantBySlug(slug);
+  const { title, imdb, page, limit } = await loadMamMoviesSearchParams(
+    searchParams
+  );
+  const [participant, moviesData] = await Promise.all([
+    participantPromise,
+    getMamMovies({
+      title,
+      imdb,
+      participants: slug, // Filter by this participant's slug
+      page,
+      limit,
+    }),
+  ]);
 
   if (!participant) {
     notFound();
   }
-
-  // Load and validate search parameters
-  const { title, imdb, page, limit } = await loadMamMoviesSearchParams(
-    searchParams
-  );
-
-  // Fetch movies filtered by this participant
-  const moviesData = await getMamMovies({
-    title,
-    imdb,
-    participants: slug, // Filter by this participant's slug
-    page,
-    limit,
-  });
 
   const { movies, pagination } = moviesData;
 

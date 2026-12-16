@@ -26,6 +26,12 @@ proxy.ts (cookie present? board off? public routes?)
 
 Server actions still call `auth.api.getSession` (or an equivalent) themselves. Layout auth is not enough.
 
+## Security
+
+- `next.config.ts` sends `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY` and `Permissions-Policy` on every route. There is no CSP yet (Supabase Realtime, TMDB images and Google sign-in need an allowlist) and no HSTS (Vercel sends it).
+- Better Auth rate limiting stores its counters in Postgres (`RateLimit` model, table `rateLimit`) so serverless instances share them. Sign-in, sign-up, `/request-password-reset` and `/reset-password` allow 5 requests per 60 s; `/get-session` is excluded. Every other HTTP call to `/api/auth/*` does a small Postgres read and write; server-side `auth.api` calls are not limited.
+- The cron secret is compared in constant time (`src/lib/utils/cron-auth.ts`).
+
 ## Data access
 
 - Domain reads: `src/lib/api/*`. Several use the Next `'use cache'` directive (MAM, year tops, Oscar edition metadata, events).

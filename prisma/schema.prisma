@@ -112,6 +112,7 @@ model MovieList {
   addedAt   DateTime @default(now())
 
   @@unique([movieId, listId])
+  @@index([listId])
 }
 
 enum UserRole {
@@ -167,6 +168,7 @@ model Session {
 
   impersonatedBy String?
 
+  @@index([userId])
   @@map("session")
 }
 
@@ -186,6 +188,7 @@ model Account {
   updatedAt             DateTime
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
   @@map("account")
 }
 
@@ -197,7 +200,18 @@ model Verification {
   createdAt  DateTime?
   updatedAt  DateTime?
 
+  @@index([identifier])
   @@map("verification")
+}
+
+/// Better Auth rate limiter storage (rateLimit.storage = 'database').
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
 }
 
 enum EventType {
@@ -222,6 +236,7 @@ model Event {
   createdBy     String
   createdByUser User      @relation(fields: [createdBy], references: [id])
 
+  @@index([month, day])
   @@map("event")
 }
 
@@ -252,7 +267,6 @@ model MamPick {
 
   @@unique([participantId, movieId])
   @@index([movieId])
-  @@index([participantId])
   @@index([isSpecialMention])
 }
 
@@ -271,8 +285,6 @@ model DailyRecommendation {
   movie       Movie?          @relation(fields: [movieId], references: [id], onDelete: Cascade)
   list        List?           @relation(fields: [listId], references: [id], onDelete: Cascade)
   participant MamParticipant? @relation(fields: [participantId], references: [id], onDelete: Cascade)
-
-  @@index([date])
 }
 
 model BoardPost {
@@ -321,7 +333,6 @@ model YearTopPick {
 
   @@unique([participantId, movieId, year, pickType])
   @@index([movieId])
-  @@index([participantId])
   @@index([year, pickType])
 }
 
@@ -336,7 +347,6 @@ model YearTopMovieStats {
 
   @@unique([movieId, year, pickType])
   @@index([year, pickType, totalPoints])
-  @@index([movieId])
 }
 
 model OscarEdition {
@@ -430,7 +440,6 @@ model MovieGenre {
   genre   Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
 
   @@unique([movieId, genreId])
-  @@index([movieId])
   @@index([genreId])
 }
 
@@ -451,7 +460,6 @@ model MovieDirector {
   director   Director @relation(fields: [directorId], references: [id], onDelete: Cascade)
 
   @@unique([movieId, directorId])
-  @@index([movieId])
   @@index([directorId])
 }
 
@@ -472,7 +480,6 @@ model MovieCountry {
   country   Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
 
   @@unique([movieId, countryId])
-  @@index([movieId])
   @@index([countryId])
 }
 
@@ -524,7 +531,6 @@ model ImdbLtaNomination {
   @@unique([userId, movieId])
   @@index([movieId])
   @@index([listId])
-  @@index([userId])
 }
 
 model ImdbLtaRating {
@@ -539,7 +545,6 @@ model ImdbLtaRating {
 
   @@unique([userId, movieId])
   @@index([movieId])
-  @@index([userId])
 }
 
 enum ImdbLtaBatchStatus {
@@ -584,7 +589,6 @@ model ImdbLtaSkip {
 
   @@unique([userId, movieId])
   @@index([movieId])
-  @@index([userId])
 }
 
 /// Idempotency keys for Telegram notifications: LTA (want-to-watch, batch all-rated, bonus window) and lists (list-open:<id>, list-close:<id>:<closedAt>, list-approve:<id>).

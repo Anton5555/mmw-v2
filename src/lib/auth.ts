@@ -66,6 +66,19 @@ export const auth = betterAuth({
       },
     },
   },
+  // Counters live in Postgres so serverless instances share them. Default
+  // window/max apply everywhere; the credential endpoints get a stricter cap.
+  rateLimit: {
+    storage: 'database',
+    customRules: {
+      // Client session checks are not a brute-force target; skip the DB hit.
+      '/get-session': false,
+      '/sign-in/email': { window: 60, max: 5 },
+      '/sign-up/email': { window: 60, max: 5 },
+      '/request-password-reset': { window: 60, max: 5 },
+      '/reset-password': { window: 60, max: 5 },
+    },
+  },
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.NEXT_PUBLIC_APP_URL,
   plugins: [admin()],

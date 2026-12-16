@@ -65,11 +65,15 @@ export function OscarWinnersForm({
 
     setSubmittingCategoryId(category.id);
     try {
-      await setSingleWinnerAction({
+      const result = await setSingleWinnerAction({
         editionId,
         categoryId: category.id,
         nomineeId,
       });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success(`Ganador de "${category.name}" guardado`);
       setSelectedNomineeByCategory((prev) => {
         const next = { ...prev };
@@ -79,9 +83,7 @@ export function OscarWinnersForm({
       router.refresh();
     } catch (error) {
       console.error('Error setting winner:', error);
-      toast.error(
-        error instanceof Error ? error.message : 'Error al guardar el ganador',
-      );
+      toast.error('Error al guardar el ganador');
     } finally {
       setSubmittingCategoryId(null);
     }
