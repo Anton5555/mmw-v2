@@ -9,6 +9,7 @@ import { FilmSlateWrapper } from '@/components/shared/film-slate-wrapper';
 import { MovieSearchProvider } from '@/components/movie/movie-search-palette';
 import { MovieSheetHost } from '@/components/movie/movie-sheet-host';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import { MobileTabBar } from '@/components/shared/mobile-tab-bar';
 import { SentryUser } from '@/components/shared/sentry-user';
 
 // Separate component to fetch user data (wrapped in Suspense)
@@ -37,7 +38,7 @@ async function AuthenticatedLayoutContent({
         }}
       />
 
-      <div className="mb-8 min-w-0 flex-1 pb-[env(safe-area-inset-bottom,0px)]">
+      <div className="mb-8 min-w-0 flex-1 pb-[calc(56px+env(safe-area-inset-bottom,0px))] lg:pb-[env(safe-area-inset-bottom,0px)]">
         <BreadcrumbProvider>
           <FilmSlateProvider>
             <FilmSlateWrapper />
@@ -47,6 +48,7 @@ async function AuthenticatedLayoutContent({
           </FilmSlateProvider>
         </BreadcrumbProvider>
       </div>
+      <MobileTabBar />
     </div>
     </MovieSearchProvider>
   );
