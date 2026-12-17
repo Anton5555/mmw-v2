@@ -26,7 +26,7 @@ Keep these. Do not treat them as the only source of truth.
 | Doc | Status |
 | --- | --- |
 | [IMDB_LTA.md](IMDB_LTA.md) | Original nominate → score → rank plan. The banner at the top lists rules that later changed. |
-| [SUPABASE_REALTIME.md](SUPABASE_REALTIME.md) | How to enable Realtime for `BoardPost`, `OscarCategory`, and `OscarBallot` after a database reset. |
+| [SUPABASE_REALTIME.md](SUPABASE_REALTIME.md) | How to enable Realtime for `OscarCategory` and `OscarBallot` after a database reset. |
 | [superpowers/specs/2026-11-09-imdb-lta-admin-votes-design.md](superpowers/specs/2026-11-09-imdb-lta-admin-votes-design.md) | Design for the read-only admin votes page. The page exists; filters and lote tabs were added afterwards. |
 
 ## Decided, not built yet

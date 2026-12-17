@@ -97,5 +97,4 @@ Member-facing strings are Spanish (voseo: "puntuá", "viste"). Do not translate 
 ## Files agents should not "clean up"
 
 - `docs/IMDB_LTA.md` and `docs/superpowers/specs/` — historical plans. Update the banner or [HISTORY.md](HISTORY.md) if behavior changes; do not delete them to remove the contradiction.
-- Board code while the flag is false.
 - `data/mam-movies-cache.json` — shared TMDB cache for the import scripts.

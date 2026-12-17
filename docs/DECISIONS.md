@@ -109,11 +109,11 @@ Members save their Top 10, Mejor vista and Peores straight into `YearTopPick` as
 
 ### Mi Top drag and drop is an extra, the buttons stay
 
-Reordering and filling the lists by drag (`@atlaskit/pragmatic-drag-and-drop`, same library as the board) is added on top of the arrow, X and list buttons, which remain the keyboard, screen-reader and touch path. Drag starts only from a grip handle, so swiping a row still scrolls on a phone and buttons never start a drag. Rejected: whole-row drag (breaks scrolling and buttons), and pushing the last pick out of a full list on drop (silently loses a pick; a full list refuses instead). Keyboard drag and drop is out of scope because the buttons cover it.
+Reordering and filling the lists by drag (`@atlaskit/pragmatic-drag-and-drop`) is added on top of the arrow, X and list buttons, which remain the keyboard, screen-reader and touch path. Drag starts only from a grip handle, so swiping a row still scrolls on a phone and buttons never start a drag. Rejected: whole-row drag (breaks scrolling and buttons), and pushing the last pick out of a full list on drop (silently loses a pick; a full list refuses instead). Keyboard drag and drop is out of scope because the buttons cover it.
 
-### Board stays in the tree but off
+### Board deleted (Dec 2026)
 
-**Verified.** `BOARD_ENABLED = false` rather than deleting the feature. Sidebar, proxy, actions, and `/api/board` all honor the flag.
+**Verified.** The post-it board (`/board`, `/api/board`, `BoardPost`, Lexical) was deleted with its table and rows. It was off and unreachable, its actions did not validate input, and `reorderBoardPostsAction` let any member reorder every post. Rejected: fixing it and keeping it behind `BOARD_ENABLED`, since nobody could reach the code. `/board` is now an ordinary 404. The earlier rule is in [HISTORY.md](HISTORY.md).
 
 ### Film stock look (Nov 2026)
 

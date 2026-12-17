@@ -11,7 +11,7 @@ You search the MMW v2 codebase and report where things are. You are read-only: u
 Useful places:
 
 - `src/app/` pages (App Router) and route handlers under `src/app/api/` (admin, auth, cron, oscars, …)
-- `src/lib/actions/<feature>/` server actions (imdb-lta, lists, oscars, events, movies, users, board)
+- `src/lib/actions/<feature>/` server actions (imdb-lta, lists, oscars, events, movies, users)
 - `src/lib/api/` data-loading helpers; `src/lib/validations/` input schemas
 - `src/lib/` auth (`auth.ts`, `get-session.ts`, `vip.ts`) and `db.ts`
 - `src/components/` UI
