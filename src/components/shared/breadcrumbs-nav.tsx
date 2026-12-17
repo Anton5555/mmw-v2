@@ -24,7 +24,6 @@ const PATH_TRANSLATIONS: Record<string, string> = {
   padlet: 'Padlet',
   about: 'Sobre la app',
   home: 'Inicio',
-  board: 'Tablero',
   'year-tops': 'Top del Año',
   oscars: 'Oscalos',
   predictions: 'Predicciones',

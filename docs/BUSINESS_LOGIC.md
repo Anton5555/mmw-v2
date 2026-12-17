@@ -270,7 +270,3 @@ When starting a draft, the admin can pick a member to host it (**Quién conduce*
 - **IMDB LTA:** only trivia wins and, once the phase is `RATING_CLOSED`, the movies the member nominated (posters, no counts). Never scores, rating counts, averages or rankings, not even the member's own; before `RATING_CLOSED` the section is absent.
 - **Slugs:** `User.slug` is unique, set once and never changed by a rename. The migration backfills it (linked MAM slug, then linked year-top slug, then the name; collisions get -2, -3 by creation date). New users get one in the Better Auth `user.create.after` hook, which only logs on failure. `/miembro/<user id>` redirects to the slug, and renders when there is none.
 - **Directorio (`/miembros`):** every signed-in member can browse it. It lists every user with an account who is not banned, sorted by name ignoring case and accents, each as an avatar (initials when none) and a name linking to the profile, plus a name filter. Nothing else: no stats, counts, scores, emails or roles. Linked from the account menu (Mi perfil, Miembros, Ajustes), and the profile breadcrumb leads back to it.
-
-## Board
-
-Posts are Lexical JSON plus an `order`. Realtime was built so a new card appears without refresh. The product flag is off, so none of this is reachable from the sidebar. Re-enable by setting `BOARD_ENABLED` to true; the Realtime publication still has to include `BoardPost`.

@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getSessionCookie } from 'better-auth/cookies';
-import { BOARD_ENABLED } from '@/lib/config/features';
 
 // Add routes that don't require authentication
 const publicRoutes = [
@@ -34,14 +33,6 @@ export async function proxy(request: NextRequest) {
   // Allow static routes
   if (staticRoutes.some((route) => pathname.startsWith(route))) {
     return NextResponse.next();
-  }
-
-  // Board is disabled
-  if (
-    !BOARD_ENABLED &&
-    (pathname === '/board' || pathname.startsWith('/board/'))
-  ) {
-    return NextResponse.redirect(new URL('/home', request.url));
   }
 
   // Check if the route is public
