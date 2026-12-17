@@ -35,6 +35,8 @@ const PATH_TRANSLATIONS: Record<string, string> = {
   participant: 'Participante',
   new: 'Nueva',
   'que-veo': '¿Qué veo hoy?',
+  miembros: 'Miembros',
+  miembro: 'Miembros',
 };
 
 export function BreadcrumbsNav() {
@@ -64,9 +66,8 @@ export function BreadcrumbsNav() {
       if (originalIndex > 0 && paths[originalIndex - 1] === 'participant') {
         return false;
       }
-      // Same for member profiles: /miembro has no page, and the slug is
-      // replaced by the member's name (currentPageLabel)
-      if (path === 'miembro') return false;
+      // Member profiles: the slug is replaced by the member's name
+      // (currentPageLabel); the `miembro` crumb links to the /miembros directory
       if (originalIndex > 0 && paths[originalIndex - 1] === 'miembro') {
         return false;
       }
@@ -82,8 +83,7 @@ export function BreadcrumbsNav() {
 
   // Top-level pages (/mam, /calendar...) already show their own title
   if (breadcrumbItems.length <= 1 && !currentPageLabel) return null;
-  // Nothing to lead back to (/miembro/[slug]): the label alone would just
-  // repeat the page heading.
+  // Nothing to lead back to: the label alone would just repeat the page heading.
   if (breadcrumbItems.length === 0 && intermediateBreadcrumbs.length === 0) {
     return null;
   }
@@ -107,7 +107,11 @@ export function BreadcrumbsNav() {
       <Breadcrumb className="min-w-0">
         <BreadcrumbList className="min-w-0 flex-nowrap gap-2 overflow-hidden whitespace-nowrap">
           {breadcrumbItems.map(({ path, originalIndex }, index) => {
-            const href = `/${paths.slice(0, originalIndex + 1).join('/')}`;
+            // /miembro has no page of its own; its crumb leads to the directory
+            const href =
+              path === 'miembro'
+                ? '/miembros'
+                : `/${paths.slice(0, originalIndex + 1).join('/')}`;
             const isLastPathItem = index === lastPathIndex;
             const displayText =
               PATH_TRANSLATIONS[path] || path.replace(/-/g, ' ');

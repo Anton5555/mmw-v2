@@ -2,7 +2,7 @@
 
 import { ProfileFormValues } from '@/lib/validations/users';
 import { updateUser } from '@/lib/api/users';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { ZodError } from 'zod';
@@ -28,6 +28,7 @@ export const updateUserAction = async (
     });
 
     revalidatePath('/');
+    updateTag('members');
     return { ok: true };
   } catch (error) {
     if (error instanceof ZodError) {
