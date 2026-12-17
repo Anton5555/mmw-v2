@@ -51,6 +51,25 @@ describe.each([
   });
 });
 
+describe('invalid input', () => {
+  const invalid = { ok: false, error: 'Los datos enviados no son válidos' };
+
+  it('updateEventAction rejects bad ids and bad data without touching Prisma', async () => {
+    await expect(updateEventAction('', input)).resolves.toEqual(invalid);
+    await expect(updateEventAction('e1', { ...input, month: 13 })).resolves.toEqual(invalid);
+    await expect(updateEventAction('e1', { ...input, title: '' })).resolves.toEqual(invalid);
+    expect(mocks.event.findUnique).not.toHaveBeenCalled();
+    expect(mocks.event.update).not.toHaveBeenCalled();
+  });
+
+  it('deleteEventAction rejects empty and non-string ids without touching Prisma', async () => {
+    await expect(deleteEventAction('')).resolves.toEqual(invalid);
+    await expect(deleteEventAction({ $ne: 'x' } as unknown as string)).resolves.toEqual(invalid);
+    expect(mocks.event.findUnique).not.toHaveBeenCalled();
+    expect(mocks.event.delete).not.toHaveBeenCalled();
+  });
+});
+
 describe('updateEventAction', () => {
   it('updates the event fields (never the creator) and invalidates the events cache', async () => {
     mocks.event.findUnique.mockResolvedValue({ createdBy: 'me' });
@@ -72,6 +91,30 @@ describe('updateEventAction', () => {
     expect(call.data).not.toHaveProperty('createdBy');
     expect(result).toMatchObject({ ok: true, event: { id: 'e1', title: 'Renamed' } });
     expect(updateTag).toHaveBeenCalledWith('events');
+  });
+});
+
+describe('updateEventAction shapes', () => {
+  beforeEach(() => {
+    mocks.event.findUnique.mockResolvedValue({ createdBy: 'me' });
+    mocks.event.update.mockImplementation(async ({ data }) => ({ id: 'e1', ...data }));
+  });
+
+  it('keeps the time Date for a DISCORD event', async () => {
+    const time = new Date('2026-03-05T20:00:00Z');
+    await updateEventAction('e1', { ...input, type: 'DISCORD', year: 2026, time });
+    const { data } = mocks.event.update.mock.calls[0][0];
+    expect(data).toMatchObject({ type: 'DISCORD', year: 2026 });
+    expect(data.time).toBeInstanceOf(Date);
+    expect(data.time.getTime()).toBe(time.getTime());
+  });
+
+  it('updates a BIRTHDAY without year or time', async () => {
+    await updateEventAction('e1', { title: 'Cumple', month: 3, day: 5, type: 'BIRTHDAY' });
+    const { data } = mocks.event.update.mock.calls[0][0];
+    expect(data.type).toBe('BIRTHDAY');
+    expect(data.year).toBeUndefined();
+    expect(data.time).toBeUndefined();
   });
 });
 
