@@ -28,7 +28,7 @@ Server actions still call `auth.api.getSession` (or an equivalent) themselves. L
 
 ## Security
 
-- `next.config.ts` sends `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY` and `Permissions-Policy` on every route. There is no CSP yet (Supabase Realtime, TMDB images and Google sign-in need an allowlist) and no HSTS (Vercel sends it).
+- `next.config.ts` sends `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY` and `Permissions-Policy` on every route. It also sends a `Content-Security-Policy-Report-Only` header built in `src/lib/security/csp.ts` (with `Reporting-Endpoints`); violations are reported to Sentry's security endpoint, derived from `NEXT_PUBLIC_SENTRY_DSN`, and only where that variable is set (Vercel; local and CI send the policy with no report target). Preview deployments also allow the Vercel toolbar origins (`vercel.live`, `wss://*.pusher.com`) so they do not flood the reports. Nothing is blocked yet: enforcing the policy is a later change. No HSTS (Vercel sends it).
 - Better Auth rate limiting stores its counters in Postgres (`RateLimit` model, table `rateLimit`) so serverless instances share them. Sign-in, sign-up, `/request-password-reset` and `/reset-password` allow 5 requests per 60 s; `/get-session` is excluded. Every other HTTP call to `/api/auth/*` does a small Postgres read and write; server-side `auth.api` calls are not limited.
 - The cron secret is compared in constant time (`src/lib/utils/cron-auth.ts`).
 
