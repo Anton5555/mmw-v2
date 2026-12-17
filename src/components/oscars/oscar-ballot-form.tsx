@@ -11,7 +11,7 @@ import { submitBallotAction } from '@/lib/actions/oscars/submit-ballot';
 import { toast } from 'sonner';
 import { runAction } from '@/lib/run-action';
 import type { OscarCategory } from '@/lib/validations/oscars';
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import { intervalToDuration } from 'date-fns';
 
 interface OscarBallotFormProps {
@@ -358,7 +358,7 @@ export function OscarBallotForm({
                     )}
                   >
                     {nominee.movie?.posterUrl ? (
-                      <Image
+                      <AppImage
                         src={nominee.movie.posterUrl}
                         alt={nominee.name}
                         fill

@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
@@ -124,7 +124,7 @@ function Poster({
   const image = (
     <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-muted ring-1 ring-border transition-[box-shadow] hover:ring-yellow-400/60">
       {src && (
-        <Image
+        <AppImage
           src={posterSrc(src, 'w185')}
           alt={title}
           fill

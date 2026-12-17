@@ -6,7 +6,7 @@ import { OscarIcon } from '@/components/icons/oscar-icon';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import type { UserBallot } from '@/lib/validations/oscars';
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import { motion } from 'motion/react';
 import { EASE_OUT } from '@/lib/motion';
 import { toast } from 'sonner';
@@ -128,7 +128,7 @@ export function OscarSummary({ ballot, editionYear }: OscarSummaryProps) {
               {/* Background poster for film categories */}
               {showPoster && pick.nominee.movie?.posterUrl && (
                 <div className="absolute inset-0 opacity-5 group-hover:opacity-10 transition-opacity">
-                  <Image
+                  <AppImage
                     src={pick.nominee.movie.posterUrl}
                     alt={pick.nominee.movie.title}
                     fill

@@ -57,6 +57,10 @@ const nextConfig: NextConfig = {
   },
 
   images: {
+    // Hobby plan: 5K transformations a month, and new ones fail with 402 once used up.
+    // Previews are not used yet, so they never optimize (revisit with a preview database).
+    unoptimized: process.env.VERCEL_ENV === 'preview',
+
     // Optimize for movie posters: reduce variants to minimize optimization costs
     // Cache for 31 days (movie posters don't change)
     minimumCacheTTL: 2678400, // 31 days in seconds

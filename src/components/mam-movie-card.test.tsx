@@ -13,7 +13,7 @@ vi.mock('@/lib/actions/movies/set-movie-seen', () => ({
 vi.mock('sonner', () => ({ toast: { error: mocks.toastError } }));
 vi.mock('next/image', () => ({
   // eslint-disable-next-line @next/next/no-img-element
-  default: ({ fill: _fill, alt, ...props }: Record<string, unknown>) => (
+  default: ({ fill: _fill, loader: _loader, alt, ...props }: Record<string, unknown>) => (
     <img alt={String(alt ?? '')} {...props} />
   ),
 }));

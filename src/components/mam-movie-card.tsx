@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import {
@@ -48,7 +48,7 @@ export function MamMovieCard({
         <Link href={`/mam/movie/${movie.id}`} className="block">
           <div className="aspect-[2/3] relative overflow-hidden bg-background">
             {movie.posterUrl ? (
-              <Image
+              <AppImage
                 src={`https://image.tmdb.org/t/p/w500${movie.posterUrl}`}
                 alt={displayTitle}
                 fill

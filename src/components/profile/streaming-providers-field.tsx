@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent, useState } from 'react';
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { watchCountryName } from '@/lib/watch-countries';
@@ -132,7 +132,7 @@ export function StreamingProvidersField({
                   )}
                 >
                   {option.logoPath ? (
-                    <Image
+                    <AppImage
                       src={`https://image.tmdb.org/t/p/w92${option.logoPath}`}
                       alt={option.name}
                       fill
