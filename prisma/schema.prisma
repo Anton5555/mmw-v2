@@ -267,6 +267,17 @@ model RateLimit {
   @@map("rateLimit")
 }
 
+/// Counters for the app's own rate limits (e.g. the VIP code check). Separate
+/// from RateLimit because Better Auth deletes expired rows there without
+/// filtering by key.
+model AppRateLimit {
+  key         String @id
+  count       Int
+  windowStart BigInt
+
+  @@map("appRateLimit")
+}
+
 enum EventType {
   BIRTHDAY
   ANNIVERSARY

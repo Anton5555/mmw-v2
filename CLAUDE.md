@@ -24,6 +24,7 @@ Read [docs/INDEX.md](docs/INDEX.md) before changing a feature. Product rules liv
 - The member profile (`/miembro/[slug]`) shows IMDB LTA only as trivia wins and, at `RATING_CLOSED`, nominations: no scores, counts or rankings, ever. `User.slug` is set once in `user.create.after` (never fails sign-up).
 - Server actions return `{ ok, error }` for expected failures. Production replaces a thrown message with React #441, so the user never sees it.
 - Sign-up is VIP-gated on the server (`src/lib/vip.ts`), not only in the form. Google cannot create a user on sign-in (`disableImplicitSignUp`).
+- App rate limits use the `appRateLimit` table (`src/lib/rate-limit.ts`), never Better Auth's `rateLimit`. Better Auth deletes every `rateLimit` row older than its longest window (60 s), whatever its key.
 - IMDB LTA scores are hidden from members until `RATING_CLOSED`. Admins can see them on `/imdb-lta/admin` during the season.
 - `docs/IMDB_LTA.md` is the original phase plan. Several of its rules were later reversed. Current behavior is in [docs/BUSINESS_LOGIC.md](docs/BUSINESS_LOGIC.md).
 - `Movie.title` is TMDB's default title (usually English): imports go through `/3/find` with no `language`. TMDB name search (`searchMovieByName`) uses `en-US` on purpose so its rows match the saved titles. Changing `language` changes which titles a query matches, not just how they display.
