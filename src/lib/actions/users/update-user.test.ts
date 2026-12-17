@@ -16,6 +16,7 @@ vi.mock('@/lib/auth', () => ({
 vi.mock('next/headers', () => ({ headers: mocks.headers }));
 
 import { updateUserAction } from './update-user';
+import { AvatarValidationError } from '@/lib/uploads/avatar';
 
 const profile = { name: 'Ana', image: 'https://img/ana.png' } as never;
 
@@ -57,6 +58,24 @@ describe('updateUserAction', () => {
 
     expect(result).toEqual({ ok: false, error: 'Revisá los datos del perfil.' });
     expect(mocks.authUpdateUser).not.toHaveBeenCalled();
+  });
+
+  it('returns the Spanish avatar message for a refused image instead of the generic error', async () => {
+    mocks.updateUser.mockRejectedValue(new AvatarValidationError('type'));
+
+    const result = await updateUserAction(profile);
+
+    expect(result).toEqual({ ok: false, error: 'La imagen tiene que ser JPG, PNG o WebP.' });
+    expect(mocks.authUpdateUser).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('returns the size message for an oversized image', async () => {
+    mocks.updateUser.mockRejectedValue(new AvatarValidationError('size'));
+
+    const result = await updateUserAction(profile);
+
+    expect(result).toEqual({ ok: false, error: 'La imagen no puede pesar más de 4 MB.' });
   });
 
   it('does not touch the auth session or cache when saving fails', async () => {

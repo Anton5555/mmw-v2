@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
   // Enable Cache Components (new caching model)
   cacheComponents: true,
 
+  // Server actions default to a 1 MB body; avatars may be up to 4 MB
+  // (Vercel caps function request bodies at 4.5 MB).
+  experimental: {
+    serverActions: { bodySizeLimit: '4.5mb' },
+  },
+
   async headers() {
     // No CSP (Supabase Realtime, TMDB images and Google sign-in need a careful
     // allowlist) and no HSTS (Vercel already sends it).

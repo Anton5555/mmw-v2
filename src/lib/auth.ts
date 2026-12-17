@@ -4,8 +4,25 @@ import { env } from '@/env';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { sendForgotPasswordEmail, sendVerificationEmail } from './utils/emails';
 import { admin } from 'better-auth/plugins';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { assertVipAllowed, VIP_COOKIE } from '@/lib/vip';
 import { assignUserSlugSafely } from '@/lib/users/slug';
+
+const IMAGE_BLOCKED_PATHS = new Set(['/update-user', '/sign-up/email']);
+
+/**
+ * Over HTTP, `/update-user` and `/sign-up/email` may not set `image`: the
+ * profile action validates and uploads the avatar itself. Server-side
+ * `auth.api.updateUser({ headers })` calls carry no `request`, so they keep working.
+ */
+export const blockClientImage = createAuthMiddleware(async (ctx) => {
+  if (!IMAGE_BLOCKED_PATHS.has(ctx.path) || !ctx.request) return;
+  if ((ctx.body as { image?: unknown } | undefined)?.image !== undefined) {
+    throw new APIError('BAD_REQUEST', {
+      message: 'La imagen solo se cambia desde el perfil.',
+    });
+  }
+});
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
@@ -82,6 +99,7 @@ export const auth = betterAuth({
       '/reset-password': { window: 60, max: 5 },
     },
   },
+  hooks: { before: blockClientImage },
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.NEXT_PUBLIC_APP_URL,
   plugins: [admin()],
