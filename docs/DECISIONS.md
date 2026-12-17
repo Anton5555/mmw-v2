@@ -225,6 +225,12 @@ Rejected: showing the member's own scores after close (same rule as Estadística
 
 **Verified.** About 70 server call sites catch an error, `console.error` it and return a friendly message, so Sentry would never see them. `captureConsoleIntegration` on the server and edge reports them with no change to those call sites. The browser is excluded because its `console.error` is mostly React warnings and extension noise.
 
+### Lock down the Supabase Data API in a migration
+
+**Verified.** The Supabase anon key is public (`NEXT_PUBLIC_SUPABASE_ANON_KEY`, Realtime only), and Supabase's default grants let `anon` use the Data API on every `public` table, including `user`, `account` and `session`. Migration `supabase_rls_lockdown` enables RLS on every table, revokes `anon`/`authenticated` grants except `SELECT` on the three Realtime tables, and adds SELECT-only policies there. The app connects as the table owner, which bypasses RLS, so never use `FORCE ROW LEVEL SECURITY`. Role-naming statements are guarded because CI and fresh local Postgres without `scripts/db/supabase-roles.sql` have no such roles.
+
+Rejected: hand-run SQL (drifts after a reset), disabling the Data API in the dashboard only (not versioned).
+
 ## Rejected
 
 | Idea | Why it lost |
