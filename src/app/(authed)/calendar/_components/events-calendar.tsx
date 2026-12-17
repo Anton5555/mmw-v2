@@ -36,7 +36,7 @@ import {
 import { useQueryStates } from 'nuqs';
 import { eventsSearchParams } from '@/lib/searchParams';
 import { useSession } from '@/lib/auth-client';
-import { getColorClass } from './event-color-class';
+import { getColorClass, getTextColorClass } from './event-color-class';
 
 export type CalendarProps = Omit<
   React.ComponentProps<typeof DayPicker>,
@@ -67,7 +67,7 @@ const getGlowStyle = (color: string): React.CSSProperties => {
   return { boxShadow: glowMap[color] || '0 0 10px rgba(156, 163, 175, 0.5)' };
 };
 
-const DayContent = ({
+export const DayContent = ({
   dayProps,
   events,
 }: {
@@ -80,7 +80,7 @@ const DayContent = ({
   const isToday = dayProps.modifiers.today;
 
   return (
-    <div className="group relative flex h-full w-full flex-col items-center justify-center gap-1 p-1 sm:p-2 lg:items-start lg:justify-start lg:p-3 overflow-hidden rounded-xl transition-colors duration-300">
+    <div className="group relative flex h-full w-full flex-col items-center justify-center gap-1 p-1 sm:p-2 md:items-start md:justify-start lg:p-3 overflow-hidden rounded-xl transition-colors duration-300">
       {/* Date Label */}
       <span
         className={cn(
@@ -91,12 +91,37 @@ const DayContent = ({
         {isToday ? 'Hoy' : dayDate?.getDate() ?? ''}
       </span>
 
-      {/* Event Glow Stack - Much thicker and more visible */}
+      {/* md and up: event titles under the day number */}
       {events.length > 0 && (
-        <div className="absolute inset-x-2 bottom-2 flex flex-col gap-1 lg:bottom-4 lg:inset-x-3 w-[calc(100%-1rem)] lg:w-[calc(100%-1.5rem)]">
+        <ul className="z-10 hidden w-full min-w-0 flex-col gap-0.5 md:flex">
+          {events.slice(0, 2).map((event) => (
+            <li
+              key={event.id}
+              title={event.title}
+              className={cn(
+                'truncate text-[11px] font-medium leading-tight',
+                getTextColorClass(EVENT_COLORS[event.type])
+              )}
+            >
+              {event.title}
+            </li>
+          ))}
+          {events.length > 2 && (
+            <li className="text-[11px] leading-tight text-zinc-500">
+              +{events.length - 2} más
+            </li>
+          )}
+        </ul>
+      )}
+
+      {/* Below md: coloured bars (cells are too narrow for text) */}
+      {events.length > 0 && (
+        <div className="absolute inset-x-2 bottom-2 flex flex-col gap-1 md:hidden w-[calc(100%-1rem)]">
           {events.slice(0, 3).map((event) => (
             <div
               key={event.id}
+              role="img"
+              aria-label={event.title}
               className={cn(
                 'h-1 w-full origin-bottom rounded-full transition-transform duration-200 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-y-150',
                 getColorClass(EVENT_COLORS[event.type])
@@ -106,7 +131,8 @@ const DayContent = ({
           ))}
           {events.length > 3 && (
             <p className="mt-0.5 text-center text-[10px] leading-none text-zinc-500 sm:text-left sm:text-xs">
-              +{events.length - 3}<span className="hidden sm:inline"> más</span>
+              +{events.length - 3}
+              <span className="hidden sm:inline"> más</span>
             </p>
           )}
         </div>
@@ -389,7 +415,7 @@ export function EventsCalendar({
                     <div
                       role="button"
                       tabIndex={0}
-                      className="group relative h-14 w-full sm:h-16 lg:h-28 cursor-pointer outline-none rounded-lg focus-visible:ring-1 focus-visible:ring-white/40 active:bg-white/5"
+                      className="group relative h-14 w-full sm:h-16 md:h-24 lg:h-28 cursor-pointer outline-none rounded-lg focus-visible:ring-1 focus-visible:ring-white/40 active:bg-white/5"
                       onClick={(e: React.MouseEvent) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -437,7 +463,7 @@ export function EventsCalendar({
           weekday:
             'text-xs font-medium uppercase tracking-wide text-zinc-500 w-full text-center',
           week: 'flex w-full justify-between gap-1 mt-1 sm:gap-2 sm:mt-2',
-          day: 'h-14 w-full sm:h-16 lg:h-28 text-center text-sm p-0 relative flex flex-col items-center justify-start overflow-hidden rounded-lg transition-colors',
+          day: 'h-14 w-full sm:h-16 md:h-24 lg:h-28 text-center text-sm p-0 relative flex flex-col items-center justify-start overflow-hidden rounded-lg transition-colors',
           day_button: cn(
             buttonVariants({ variant: 'ghost' }),
             'h-full w-full p-0 font-normal aria-selected:opacity-100 pointer-coarse:h-full'
