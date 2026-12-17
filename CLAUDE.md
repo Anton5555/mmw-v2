@@ -1,6 +1,6 @@
 # MMW v2
 
-Private film-club app (Next.js App Router, React 19, Prisma 7, Better Auth). UI copy is Spanish. The sidebar is Listas, Calendario, MAM, IMDB LTA, Top del Año, Oscalos, and Sobre la app. The community board exists in code and is turned off.
+Private film-club app (Next.js App Router, React 19, Prisma 7, Better Auth). UI copy is Spanish. The sidebar is ¿Qué veo?, Listas, Calendario, MAM, IMDB LTA, Top del Año, Oscalos, and Sobre la app; below `lg` a bottom tab bar (Inicio, ¿Qué veo?, MAM, IMDB LTA, Más) replaces the header hamburger. The community board exists in code and is turned off.
 
 Read [docs/INDEX.md](docs/INDEX.md) before changing a feature. Product rules live in [docs/BUSINESS_LOGIC.md](docs/BUSINESS_LOGIC.md). Why those rules exist, and what was rejected, lives in [docs/DECISIONS.md](docs/DECISIONS.md). Decisions made but not built yet are open GitHub issues labelled `decision`, recorded with `/decide` and no PR; the PR that builds one closes it and moves its rule into the docs. The docs describe only what this tree does.
 
