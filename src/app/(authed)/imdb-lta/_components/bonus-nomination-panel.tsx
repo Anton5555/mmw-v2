@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import * as Sentry from '@sentry/nextjs';
+import { CONNECTION_ERROR, runAction } from '@/lib/run-action';
 import { Film, Loader2, Lock, Search, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -138,11 +140,13 @@ function BonusPicker({ endsAt }: { endsAt: string }) {
       setIsSearching(true);
       try {
         const found = await searchBonusCandidatesAction(q);
+        // Typeahead: a failed search just shows no suggestions.
         if (searchReqId.current === id) {
-          setResults(found);
+          setResults(found.ok ? found.candidates : []);
           setMessage(null);
         }
-      } catch {
+      } catch (error) {
+        Sentry.captureException(error);
         if (searchReqId.current === id) setResults([]);
       } finally {
         if (searchReqId.current === id) setIsSearching(false);
@@ -158,7 +162,12 @@ function BonusPicker({ endsAt }: { endsAt: string }) {
     searchReqId.current += 1; // drop any in-flight typeahead response
     startLookup(async () => {
       try {
-        const result = await lookupBonusCandidateAction(q);
+        const response = await lookupBonusCandidateAction(q);
+        if (!response.ok) {
+          setMessage(response.error);
+          return;
+        }
+        const result = response.lookup;
         if (result.status === 'found') {
           setResults([result.movie]);
           setMessage(null);
@@ -170,8 +179,9 @@ function BonusPicker({ endsAt }: { endsAt: string }) {
           setResults([]);
           setMessage(result.message);
         }
-      } catch {
-        setMessage('No pudimos buscar esa película. Probá de nuevo.');
+      } catch (error) {
+        Sentry.captureException(error);
+        setMessage(CONNECTION_ERROR);
       } finally {
         setIsSearching(false);
       }
@@ -182,15 +192,12 @@ function BonusPicker({ endsAt }: { endsAt: string }) {
     const movie = confirming;
     if (!movie) return;
     startSave(async () => {
-      const result = await addBonusNominationAction(movie.id);
-      if (result.ok) {
+      const result = await runAction(addBonusNominationAction(movie.id));
+      if (result) {
         toast.success(`Sumaste ${result.title} al pool`);
-        setConfirming(null);
         router.refresh();
-      } else {
-        toast.error(result.error);
-        setConfirming(null);
       }
+      setConfirming(null);
     });
   };
 

@@ -2,21 +2,24 @@
 
 import { revalidatePath } from 'next/cache';
 import { removeDraft } from '@/lib/api/year-top-submission';
-import { toFailure, type ListActionResult } from '@/lib/lists/action-result';
+import { serverAction } from '@/lib/errors';
+import { requireUser } from '@/lib/auth-guards';
 import { yearTopDraftInputSchema, type YearTopDraftInput } from '@/lib/validations/year-top';
-import { requireMember } from './session';
 
-export async function removeYearTopDraftAction(input: YearTopDraftInput): Promise<ListActionResult> {
-  try {
-    const auth = await requireMember();
-    if (!auth.ok) return auth;
+export async function removeYearTopDraftAction(input: YearTopDraftInput) {
+  return serverAction(
+    {
+      name: 'removeYearTopDraftAction',
+      fallback: 'Error al quitar del borrador',
+    },
+    async () => {
+      const session = await requireUser();
 
-    const data = yearTopDraftInputSchema.parse(input);
-    await removeDraft({ ...data, userId: auth.user.id });
+      const data = yearTopDraftInputSchema.parse(input);
+      await removeDraft({ ...data, userId: session.user.id });
 
-    revalidatePath('/year-tops/mi-top');
-    return { ok: true };
-  } catch (error) {
-    return toFailure(error, 'Error al quitar del borrador');
-  }
+      revalidatePath('/year-tops/mi-top');
+      return {};
+    }
+  );
 }

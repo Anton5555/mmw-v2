@@ -55,7 +55,10 @@ describe('updateUserAction', () => {
 
     const result = await updateUserAction(profile);
 
-    expect(result).toEqual({ ok: false, error: 'Revisá los datos del perfil.' });
+    expect(result).toEqual({
+      ok: false,
+      error: 'Los datos enviados no son válidos',
+    });
     expect(mocks.authUpdateUser).not.toHaveBeenCalled();
   });
 

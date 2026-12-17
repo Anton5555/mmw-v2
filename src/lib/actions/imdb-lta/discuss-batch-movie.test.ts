@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppError } from '@/lib/errors';
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -31,7 +32,7 @@ describe('sendBatchDiscussionAction', () => {
     mocks.getSession.mockResolvedValue({ user: { id: 'u1', role: 'user' } });
     await expect(sendBatchDiscussionAction(7)).resolves.toEqual({
       ok: false,
-      error: 'Solo admins pueden mandar el "Charlemos de"',
+      error: 'No autorizado',
     });
     expect(mocks.sendBatchDiscussion).not.toHaveBeenCalled();
   });
@@ -53,9 +54,18 @@ describe('sendBatchDiscussionAction', () => {
     expect(mocks.sendBatchDiscussion).toHaveBeenCalledWith(7);
   });
 
-  it('returns the error instead of throwing', async () => {
+  it('hides an unexpected error behind the fallback', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.sendBatchDiscussion.mockRejectedValueOnce(new Error('db exploded'));
+    await expect(sendBatchDiscussionAction(7)).resolves.toEqual({
+      ok: false,
+      error: 'No se pudo mandar el mensaje',
+    });
+  });
+
+  it('returns a known error instead of throwing', async () => {
     mocks.sendBatchDiscussion.mockRejectedValueOnce(
-      new Error('Esa película no está en el lote abierto')
+      new AppError('Esa película no está en el lote abierto')
     );
     await expect(sendBatchDiscussionAction(7)).resolves.toEqual({
       ok: false,

@@ -5,35 +5,29 @@ import { updateUser } from '@/lib/api/users';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
-import { ZodError } from 'zod';
+import { serverAction } from '@/lib/errors';
+import { requireUser } from '@/lib/auth-guards';
 
-export type UpdateUserResult = { ok: true } | { ok: false; error: string };
+export const updateUserAction = async (parsedInput: ProfileFormValues) =>
+  serverAction(
+    {
+      name: 'updateUserAction',
+      fallback: 'No pudimos actualizar el perfil.',
+    },
+    async () => {
+      await requireUser();
 
-// Production replaces a thrown message with React #441, so failures are returned.
-export const updateUserAction = async (
-  parsedInput: ProfileFormValues
-): Promise<UpdateUserResult> => {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) return { ok: false, error: 'No autorizado' };
+      const result = await updateUser(parsedInput);
 
-  try {
-    const result = await updateUser(parsedInput);
+      await auth.api.updateUser({
+        headers: await headers(),
+        body: {
+          name: result.name,
+          image: result.image,
+        },
+      });
 
-    await auth.api.updateUser({
-      headers: await headers(),
-      body: {
-        name: result.name,
-        image: result.image,
-      },
-    });
-
-    revalidatePath('/');
-    return { ok: true };
-  } catch (error) {
-    if (error instanceof ZodError) {
-      return { ok: false, error: 'Revisá los datos del perfil.' };
+      revalidatePath('/');
+      return {};
     }
-    console.error('Profile update error:', error);
-    return { ok: false, error: 'No pudimos actualizar el perfil.' };
-  }
-};
+  );

@@ -1,25 +1,30 @@
 'use server';
 
-import { headers } from 'next/headers';
-import { auth } from '@/lib/auth';
-import {
-  importMovieByTmdbId,
-  type ImportTmdbMovieResult,
-} from '@/lib/api/movies';
+import { importMovieByTmdbId } from '@/lib/api/movies';
 import { tmdbIdSchema } from '@/lib/validations/movies';
+import { AppError, serverAction } from '@/lib/errors';
+import { requireUser } from '@/lib/auth-guards';
 
-export async function importTmdbMovieAction(
-  rawTmdbId: number
-): Promise<ImportTmdbMovieResult> {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) {
-    return { ok: false, error: 'No autorizado' };
-  }
+export async function importTmdbMovieAction(rawTmdbId: number) {
+  return serverAction(
+    {
+      name: 'importTmdbMovieAction',
+      fallback: 'No pudimos importar la película. Probá de nuevo.',
+    },
+    async () => {
+      await requireUser();
 
-  const parsed = tmdbIdSchema.safeParse(rawTmdbId);
-  if (!parsed.success) {
-    return { ok: false, error: 'Película inválida.' };
-  }
+      const parsed = tmdbIdSchema.safeParse(rawTmdbId);
+      if (!parsed.success) {
+        throw new AppError('Película inválida.');
+      }
 
-  return importMovieByTmdbId(parsed.data);
+      // importMovieByTmdbId reports its own failures (and logs the unexpected ones).
+      const result = await importMovieByTmdbId(parsed.data);
+      if (!result.ok) {
+        throw new AppError(result.error);
+      }
+      return { movie: result.movie };
+    }
+  );
 }

@@ -46,7 +46,8 @@ vi.mock('next/server', () => ({
   },
 }));
 
-import { ListActionError } from '@/lib/lists/action-result';
+import { AppError } from '@/lib/errors';
+import { TelegramSendError } from '@/lib/utils/telegram-error';
 import { createListAction } from './create-list';
 import { addListMovieAction } from './add-list-movie';
 import { removeListMovieAction } from './remove-list-movie';
@@ -143,13 +144,46 @@ describe('createListAction (admin only)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.getSession.mockResolvedValue({ user: { id: 'a', role: 'admin' } });
     mocks.createOpenList.mockResolvedValue({ id: 9 });
-    mocks.notifyListOpened.mockRejectedValue(new Error('telegram down'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mocks.notifyListOpened.mockRejectedValue(new TelegramSendError('telegram down'));
     await expect(createListAction(openInput as never)).resolves.toEqual({
       ok: true,
       telegramFailed: true,
     });
     expect(mocks.createOpenList).toHaveBeenCalled();
     expect(revalidatePath).toHaveBeenCalledWith('/lists');
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('create logs a non-Telegram announce failure as an error, still telegramFailed', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.getSession.mockResolvedValue({ user: { id: 'a', role: 'admin' } });
+    mocks.createOpenList.mockResolvedValue({ id: 9 });
+    mocks.notifyListOpened.mockRejectedValue(new Error('prisma exploded'));
+    await expect(createListAction(openInput as never)).resolves.toEqual({
+      ok: true,
+      telegramFailed: true,
+    });
+    expect(error).toHaveBeenCalled();
+  });
+
+  it('shows an admin a known error, but never a raw one', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.getSession.mockResolvedValue({ user: { id: 'a', role: 'admin' } });
+    mocks.createList.mockRejectedValueOnce(
+      new AppError('El dueño elegido no existe')
+    );
+    await expect(createListAction(completeInput as never)).resolves.toEqual({
+      ok: false,
+      error: 'El dueño elegido no existe',
+    });
+    mocks.createList.mockRejectedValueOnce(
+      new Error('Invalid prisma.list.create() invocation: connection refused')
+    );
+    await expect(createListAction(completeInput as never)).resolves.toEqual({
+      ok: false,
+      error: 'Error al crear la lista',
+    });
   });
 });
 
@@ -278,7 +312,7 @@ describe('removeListMovieAction', () => {
 
   it('returns the data layer refusal instead of throwing', async () => {
     asUser('other');
-    mocks.removeMovieFromList.mockRejectedValue(new ListActionError('No autorizado'));
+    mocks.removeMovieFromList.mockRejectedValue(new AppError('No autorizado'));
     await expect(removeListMovieAction(input)).resolves.toEqual({ ok: false, error: 'No autorizado' });
   });
 
@@ -468,11 +502,21 @@ describe('resendListAnnouncementAction', () => {
   });
 
   it('returns an error instead of throwing when Telegram fails', async () => {
+    asUser('a', 'admin');
+    mocks.notifyListOpened.mockRejectedValue(new TelegramSendError('telegram down'));
+    await expect(resendListAnnouncementAction({ listId: 1 })).resolves.toEqual({
+      ok: false,
+      error: 'No se pudo enviar el anuncio de Telegram',
+    });
+  });
+
+  it('gives the fallback for a non-Telegram failure', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     asUser('a', 'admin');
-    mocks.notifyListOpened.mockRejectedValue(new Error('telegram down'));
-    await expect(resendListAnnouncementAction({ listId: 1 })).resolves.toMatchObject({
+    mocks.notifyListOpened.mockRejectedValue(new Error('prisma exploded'));
+    await expect(resendListAnnouncementAction({ listId: 1 })).resolves.toEqual({
       ok: false,
+      error: 'Error al reenviar el anuncio',
     });
   });
 });
@@ -581,6 +625,15 @@ describe('previewMoviesAction (admin only)', () => {
     await expect(previewMoviesAction([B])).resolves.toEqual({
       ok: false,
       error: `No se pudo obtener la información de la película ${B}`,
+    });
+  });
+
+  it('hides an unexpected TMDB error behind the fallback', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.getMovieById.mockRejectedValue(new Error('fetch failed: 500'));
+    await expect(previewMoviesAction([B])).resolves.toEqual({
+      ok: false,
+      error: 'Error al obtener la vista previa',
     });
   });
 });

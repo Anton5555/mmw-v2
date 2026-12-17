@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { AppError } from '@/lib/errors';
 import {
   ImdbLtaNominationSource,
   ImdbLtaPhase,
@@ -184,7 +185,7 @@ export async function openBonusNominationWindow(
   const config = await getImdbLtaConfig();
 
   if (config.phase !== ImdbLtaPhase.RATING_OPEN) {
-    throw new Error(
+    throw new AppError(
       'La nominación extra solo se puede abrir con la fase de puntajes abierta'
     );
   }
@@ -219,7 +220,7 @@ export async function openBonusNominationWindow(
     return { window, changed: false };
   }
 
-  throw new Error('La nominación extra ya se usó esta temporada');
+  throw new AppError('La nominación extra ya se usó esta temporada');
 }
 
 /**
@@ -246,7 +247,7 @@ export async function closeBonusNominationWindow(
   }
 
   if (window.status === 'inactive') {
-    throw new Error('La nominación extra todavía no se abrió');
+    throw new AppError('La nominación extra todavía no se abrió');
   }
 
   return { window, changed: false };
@@ -271,15 +272,15 @@ export async function addBonusNomination(
     });
 
     if (!config || config.phase !== ImdbLtaPhase.RATING_OPEN) {
-      throw new Error('La nominación extra no está abierta');
+      throw new AppError('La nominación extra no está abierta');
     }
 
     const status = deriveBonusWindowStatus(config, now);
     if (status === 'expired') {
-      throw new Error('El plazo de la nominación extra terminó');
+      throw new AppError('El plazo de la nominación extra terminó');
     }
     if (status !== 'open') {
-      throw new Error('La nominación extra no está abierta');
+      throw new AppError('La nominación extra no está abierta');
     }
 
     const list = await tx.imdbLtaNominationList.findUnique({
@@ -294,7 +295,7 @@ export async function addBonusNomination(
       : 0;
 
     if (!list || phase1Count === 0) {
-      throw new Error(
+      throw new AppError(
         'Solo pueden sumar una película quienes nominaron en la primera fase'
       );
     }
@@ -303,7 +304,7 @@ export async function addBonusNomination(
       where: { userId, source: ImdbLtaNominationSource.BONUS },
     });
     if (existingBonus > 0) {
-      throw new Error('Ya elegiste tu película extra');
+      throw new AppError('Ya elegiste tu película extra');
     }
 
     const movie = await tx.movie.findUnique({
@@ -311,14 +312,14 @@ export async function addBonusNomination(
       select: movieCardSelect,
     });
     if (!movie) {
-      throw new Error('Película no encontrada');
+      throw new AppError('Película no encontrada');
     }
 
     const alreadyNominated = await tx.imdbLtaNomination.count({
       where: { movieId },
     });
     if (alreadyNominated > 0) {
-      throw new Error(
+      throw new AppError(
         'Esa película ya está nominada. Elegí una que no esté en el pool.'
       );
     }

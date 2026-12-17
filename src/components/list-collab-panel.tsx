@@ -27,7 +27,8 @@ import {
   canCloseList,
   canReopenList,
 } from '@/lib/lists/permissions';
-import type { ListActionResult } from '@/lib/lists/action-result';
+import type { ActionResult } from '@/lib/errors';
+import { runAction } from '@/lib/run-action';
 import type { ListStatus } from '@generated/prisma/client';
 
 type ListCollabPanelProps = {
@@ -56,25 +57,15 @@ export function ListCollabPanel({ list, viewer, movieIds, announced }: ListColla
   const canApprove = canApproveList(list, viewer);
 
   const run = (
-    action: () => Promise<ListActionResult>,
+    action: () => Promise<ActionResult>,
     success: string,
     after?: () => void
   ) => {
     startTransition(async () => {
-      try {
-        const result = await action();
-        if (!result.ok) {
-          toast.error(result.error);
-          return;
-        }
-        toast.success(success);
-        after?.();
-        router.refresh();
-      } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : 'No se pudo completar la acción'
-        );
-      }
+      const result = await runAction(action(), { success });
+      if (!result) return;
+      after?.();
+      router.refresh();
     });
   };
 

@@ -30,6 +30,8 @@ import {
   createListFormSchema,
 } from '@/lib/validations/lists';
 import { toast } from 'sonner';
+import * as Sentry from '@sentry/nextjs';
+import { CONNECTION_ERROR } from '@/lib/run-action';
 import {
   Loader2,
   ArrowLeft,
@@ -106,12 +108,10 @@ export function CreateListForm({ users }: { users: OwnerOption[] }) {
       setIsPreview(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
-      const errorMessage =
-        error instanceof Error
-          ? error.message
-          : 'Error al obtener la vista previa';
-      setError(errorMessage);
-      toast.error(errorMessage);
+      // The call itself failed (network, deploy skew); action failures return above.
+      Sentry.captureException(error);
+      setError(CONNECTION_ERROR);
+      toast.error(CONNECTION_ERROR);
     } finally {
       setIsLoading(false);
     }
@@ -137,10 +137,10 @@ export function CreateListForm({ users }: { users: OwnerOption[] }) {
       }
       router.push('/lists');
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Error al crear la lista';
-      setError(errorMessage);
-      toast.error(errorMessage);
+      // The call itself failed (network, deploy skew); action failures return above.
+      Sentry.captureException(error);
+      setError(CONNECTION_ERROR);
+      toast.error(CONNECTION_ERROR);
     }
   };
 

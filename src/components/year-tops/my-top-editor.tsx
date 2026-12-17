@@ -21,7 +21,8 @@ import { addYearTopDraftAction } from '@/lib/actions/year-tops/add-draft';
 import { removeYearTopDraftAction } from '@/lib/actions/year-tops/remove-draft';
 import type { MovieCardData } from '@/lib/api/movies';
 import type { MyYearTop } from '@/lib/api/year-top-submission';
-import type { ListActionResult } from '@/lib/lists/action-result';
+import type { ActionResult } from '@/lib/errors';
+import { runAction } from '@/lib/run-action';
 import { posterSrc } from '@/lib/poster-src';
 import type { YearTopPickType } from '@generated/prisma/client';
 import { DropZone } from './drop-zone';
@@ -79,19 +80,10 @@ export function MyTopEditor({ year, picksEditable, draftsEditable, data }: MyTop
   const [dragging, setDragging] = useState<PickDragData | null>(null);
 
   // Every change is saved right away; the server data is the source of truth.
-  const run = (action: () => Promise<ListActionResult>, success?: string) => {
+  const run = (action: () => Promise<ActionResult>, success?: string) => {
     startTransition(async () => {
-      try {
-        const result = await action();
-        if (!result.ok) {
-          toast.error(result.error);
-          return;
-        }
-        if (success) toast.success(success);
-        router.refresh();
-      } catch {
-        toast.error('No se pudo guardar el cambio');
-      }
+      const result = await runAction(action(), { success });
+      if (result) router.refresh();
     });
   };
 
@@ -118,29 +110,22 @@ export function MyTopEditor({ year, picksEditable, draftsEditable, data }: MyTop
 
     startTransition(async () => {
       setLists(applyPlan(lists, movie, plan));
-      try {
-        const result =
-          plan.type === 'remove'
-            ? await moveYearTopPickToDraftAction({
-                year,
-                movieId: movie.id,
-                pickType: plan.pickType,
-              })
-            : await placeYearTopPickAction({
-                year,
-                movieId: movie.id,
-                pickType: plan.pickType,
-                position: plan.position,
-                from: plan.from,
-              });
-        if (!result.ok) {
-          toast.error(result.error);
-          return;
-        }
-        router.refresh();
-      } catch {
-        toast.error('No se pudo guardar el cambio');
-      }
+      const result = await runAction(
+        plan.type === 'remove'
+          ? moveYearTopPickToDraftAction({
+              year,
+              movieId: movie.id,
+              pickType: plan.pickType,
+            })
+          : placeYearTopPickAction({
+              year,
+              movieId: movie.id,
+              pickType: plan.pickType,
+              position: plan.position,
+              from: plan.from,
+            })
+      );
+      if (result) router.refresh();
     });
   };
 
