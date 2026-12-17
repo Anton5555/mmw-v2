@@ -11,22 +11,11 @@ import type { Event } from '@generated/prisma/client';
 import { useSession } from '@/lib/auth-client';
 import { EditEventSheet } from './edit-event-dialog';
 import { DeleteEventDialog } from './delete-event-dialog';
-import { getColorClass } from './event-color-class';
+import { getColorClass, getTextColorClass } from './event-color-class';
 
 type NextEventsProps = {
   events: Event[];
   showTitle?: boolean;
-};
-
-const getTextColorClass = (color: string): string => {
-  const colorMap: Record<string, string> = {
-    'blue-500': 'text-blue-500',
-    'green-500': 'text-green-500',
-    'amber-500': 'text-amber-500',
-    'red-500': 'text-red-500',
-    'fuchsia-500': 'text-fuchsia-500',
-  };
-  return colorMap[color] || 'text-gray-500';
 };
 
 export function NextEvents({ events, showTitle = true }: NextEventsProps) {
@@ -118,7 +107,7 @@ export function NextEvents({ events, showTitle = true }: NextEventsProps) {
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-pretty text-sm font-semibold leading-snug tracking-tight text-white">
+                    <h3 className="line-clamp-2 break-words text-pretty text-sm font-semibold leading-snug tracking-tight text-white">
                       {event.title}
                     </h3>
                     <Icon
