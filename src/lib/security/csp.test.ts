@@ -47,11 +47,17 @@ describe('buildCsp', () => {
     );
   });
 
-  it('allows the country-flag CDN in img-src', () => {
-    const img = buildCsp(base)
-      .policy.split('; ')
-      .find((d) => d.startsWith('img-src'));
-    expect(img).toContain('https://cdn.jsdelivr.net');
+  it('allows only the flag-icons path on jsDelivr in img-src', () => {
+    const directives = buildCsp(base).policy.split('; ');
+    const img = directives.find((d) => d.startsWith('img-src')) ?? '';
+    expect(img.split(' ')).toContain(
+      'https://cdn.jsdelivr.net/gh/lipis/flag-icons/flags/4x3/'
+    );
+    expect(img.split(' ')).not.toContain('https://cdn.jsdelivr.net');
+    // jsDelivr stays out of every other directive.
+    for (const d of directives.filter((d) => !d.startsWith('img-src'))) {
+      expect(d).not.toContain('jsdelivr');
+    }
   });
 
   it('adds unsafe-eval only in development', () => {
