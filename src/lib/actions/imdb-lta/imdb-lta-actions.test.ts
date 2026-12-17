@@ -1,5 +1,6 @@
 import { revalidatePath } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppError } from '@/lib/errors';
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -45,7 +46,7 @@ describe.each([
 ] as const)('%s', (_name, run) => {
   it('rejects unauthenticated callers before doing any work', async () => {
     mocks.getSession.mockResolvedValue(null);
-    await expect(run()).rejects.toThrow('No autorizado');
+    await expect(run()).resolves.toEqual({ ok: false, error: 'No autorizado' });
     Object.values({ ...mocks.api, ...mocks.movies }).forEach((fn) => {
       expect(fn).not.toHaveBeenCalled();
     });
@@ -55,7 +56,7 @@ describe.each([
 describe('addNominationAction / removeNominationAction', () => {
   it('adds for the session user and revalidates', async () => {
     mocks.api.addNomination.mockResolvedValue({ count: 3 });
-    await expect(addNominationAction(7)).resolves.toEqual({ count: 3 });
+    await expect(addNominationAction(7)).resolves.toEqual({ ok: true, count: 3 });
     expect(mocks.api.addNomination).toHaveBeenCalledWith('u1', 7);
     expect(revalidatePath).toHaveBeenCalledWith('/imdb-lta');
   });
@@ -68,16 +69,32 @@ describe('addNominationAction / removeNominationAction', () => {
   });
 
   it.each([0, -3, 1.5])('validates the movie id (%d)', async (movieId) => {
-    await expect(addNominationAction(movieId)).rejects.toThrow();
-    await expect(removeNominationAction(movieId)).rejects.toThrow();
+    await expect(addNominationAction(movieId)).resolves.toMatchObject({ ok: false });
+    await expect(removeNominationAction(movieId)).resolves.toMatchObject({ ok: false });
     expect(mocks.api.addNomination).not.toHaveBeenCalled();
     expect(mocks.api.removeNomination).not.toHaveBeenCalled();
   });
 
   it('does not revalidate when the API rejects', async () => {
-    mocks.api.addNomination.mockRejectedValue(new Error('Esta película ya está en tu lista'));
-    await expect(addNominationAction(7)).rejects.toThrow('ya está en tu lista');
+    mocks.api.addNomination.mockRejectedValue(
+      new AppError('Esta película ya está en tu lista')
+    );
+    await expect(addNominationAction(7)).resolves.toEqual({
+      ok: false,
+      error: 'Esta película ya está en tu lista',
+    });
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it('shows the fallback, not the message, for an unexpected error', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.api.addNomination.mockRejectedValue(new Error('connection refused'));
+    await expect(addNominationAction(7)).resolves.toEqual({
+      ok: false,
+      error: 'Error al agregar la película',
+    });
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
   });
 });
 
@@ -98,30 +115,39 @@ describe('lookupMovieAction', () => {
   });
 
   it('rejects blank queries', async () => {
-    await expect(lookupMovieAction('   ')).rejects.toThrow();
+    await expect(lookupMovieAction('   ')).resolves.toMatchObject({ ok: false });
     expect(mocks.api.lookupMovie).not.toHaveBeenCalled();
   });
 });
 
 describe('searchNominationsAction (DB-only typeahead)', () => {
   it('rejects queries shorter than 2 characters', async () => {
-    await expect(searchNominationsAction('a')).rejects.toThrow();
+    await expect(searchNominationsAction('a')).resolves.toMatchObject({ ok: false });
   });
 
   it('resolves an IMDb id to at most one movie', async () => {
     mocks.movies.findMovieByImdbId.mockResolvedValue({ id: 1, title: 'Heat' });
-    await expect(searchNominationsAction('tt0113277')).resolves.toEqual([{ id: 1, title: 'Heat' }]);
+    await expect(searchNominationsAction('tt0113277')).resolves.toEqual({
+      ok: true,
+      movies: [{ id: 1, title: 'Heat' }],
+    });
     expect(mocks.movies.searchInternalMoviesByName).not.toHaveBeenCalled();
   });
 
   it('returns an empty list for an unknown IMDb id', async () => {
     mocks.movies.findMovieByImdbId.mockResolvedValue(null);
-    await expect(searchNominationsAction('tt0000001')).resolves.toEqual([]);
+    await expect(searchNominationsAction('tt0000001')).resolves.toEqual({
+      ok: true,
+      movies: [],
+    });
   });
 
   it('searches by name limited to 8 suggestions', async () => {
     mocks.movies.searchInternalMoviesByName.mockResolvedValue([{ id: 2 }]);
-    await expect(searchNominationsAction('Heat')).resolves.toEqual([{ id: 2 }]);
+    await expect(searchNominationsAction('Heat')).resolves.toEqual({
+      ok: true,
+      movies: [{ id: 2 }],
+    });
     expect(mocks.movies.searchInternalMoviesByName).toHaveBeenCalledWith('Heat', 8);
   });
 });
@@ -129,13 +155,13 @@ describe('searchNominationsAction (DB-only typeahead)', () => {
 describe('updateImdbLtaPhaseAction (admin only)', () => {
   it('rejects non-admin users', async () => {
     mocks.getSession.mockResolvedValue(USER);
-    await expect(updateImdbLtaPhaseAction('RATING_OPEN')).rejects.toThrow('No autorizado');
+    await expect(updateImdbLtaPhaseAction('RATING_OPEN')).resolves.toEqual({ ok: false, error: 'No autorizado' });
     expect(mocks.api.updateImdbLtaPhase).not.toHaveBeenCalled();
   });
 
   it('rejects unknown phases even for admins', async () => {
     mocks.getSession.mockResolvedValue(ADMIN);
-    await expect(updateImdbLtaPhaseAction('SOMETHING_ELSE' as never)).rejects.toThrow();
+    await expect(updateImdbLtaPhaseAction('SOMETHING_ELSE' as never)).resolves.toMatchObject({ ok: false });
     expect(mocks.api.updateImdbLtaPhase).not.toHaveBeenCalled();
   });
 
@@ -144,6 +170,7 @@ describe('updateImdbLtaPhaseAction (admin only)', () => {
     mocks.api.updateImdbLtaPhase.mockResolvedValue({ id: 1, phase: 'RATING_OPEN' });
 
     await expect(updateImdbLtaPhaseAction('RATING_OPEN')).resolves.toEqual({
+      ok: true,
       id: 1,
       phase: 'RATING_OPEN',
     });

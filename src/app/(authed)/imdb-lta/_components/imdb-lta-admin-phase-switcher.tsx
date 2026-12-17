@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
+import { runAction } from '@/lib/run-action';
 import { Loader2, Shield } from 'lucide-react';
 import { ImdbLtaPhase } from '@generated/prisma/client';
 import { Button } from '@/components/ui/button';
@@ -51,17 +51,10 @@ export function ImdbLtaAdminPhaseSwitcher({
     if (phase === currentPhase || isPending) return;
 
     startTransition(async () => {
-      try {
-        await updateImdbLtaPhaseAction(phase);
-        toast.success(`Fase actualizada: ${phase}`);
-        router.refresh();
-      } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : 'No se pudo cambiar la fase'
-        );
-      }
+      const result = await runAction(updateImdbLtaPhaseAction(phase), {
+        success: `Fase actualizada: ${phase}`,
+      });
+      if (result) router.refresh();
     });
   };
 

@@ -484,9 +484,10 @@ describe('loadMoreMoviesAction', () => {
 
   it('requires a session', async () => {
     mocks.getSession.mockResolvedValue(null);
-    await expect(loadMoreMoviesAction({ listId: 1 } as never)).rejects.toThrow(
-      'No autorizado'
-    );
+    await expect(loadMoreMoviesAction({ listId: 1 } as never)).resolves.toEqual({
+      ok: false,
+      error: 'No autorizado',
+    });
     expect(mocks.getListMovies).not.toHaveBeenCalled();
   });
 
@@ -494,7 +495,7 @@ describe('loadMoreMoviesAction', () => {
     asUser('m');
     await expect(
       loadMoreMoviesAction({ listId: 'x' } as never)
-    ).rejects.toThrow();
+    ).resolves.toMatchObject({ ok: false });
     expect(mocks.getListMovies).not.toHaveBeenCalled();
   });
 
@@ -503,7 +504,7 @@ describe('loadMoreMoviesAction', () => {
     mocks.getListMovies.mockResolvedValue({ movies: [] });
     await expect(
       loadMoreMoviesAction({ listId: 1, skip: 20, take: 20 } as never)
-    ).resolves.toEqual({ movies: [] });
+    ).resolves.toEqual({ ok: true, movies: [] });
     expect(mocks.getListMovies).toHaveBeenCalledWith(
       expect.objectContaining({ listId: 1, skip: 20, take: 20 })
     );

@@ -46,12 +46,12 @@ describe('loadMoreMoviesAction seen ids', () => {
   it('rejects a non-boolean hideSeen', async () => {
     await expect(
       loadMoreMoviesAction({ ...base, hideSeen: 'yes' as unknown as boolean })
-    ).rejects.toThrow();
+    ).resolves.toMatchObject({ ok: false });
   });
 
   it('rejects unauthenticated callers without reading seen ids', async () => {
     mocks.getSession.mockResolvedValue(null);
-    await expect(loadMoreMoviesAction({ ...base, hideSeen: true })).rejects.toThrow();
+    await expect(loadMoreMoviesAction({ ...base, hideSeen: true })).resolves.toMatchObject({ ok: false });
     expect(mocks.getSeenMovieIds).not.toHaveBeenCalled();
   });
 });

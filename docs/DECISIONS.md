@@ -223,7 +223,13 @@ Rejected: showing the member's own scores after close (same rule as Estadística
 
 ### Server `console.error` is captured instead of instrumenting each catch
 
-**Verified.** About 70 server call sites catch an error, `console.error` it and return a friendly message, so Sentry would never see them. `captureConsoleIntegration` on the server and edge reports them with no change to those call sites. The browser is excluded because its `console.error` is mostly React warnings and extension noise.
+**Verified.** About 70 server call sites catch an error, `console.error` it and return a friendly message, so Sentry would never see them. `captureConsoleIntegration` on the server and edge reports them with no change to those call sites. The browser is excluded because its `console.error` is mostly React warnings and extension noise. Server actions go through `serverAction`, which does the `console.error` itself inside `Sentry.withScope` so the event carries the tag `action: <name>` (see "One wrapper for server action errors").
+
+### One wrapper for server action errors
+
+**Verified.** Production replaces a thrown server action message with React #441, so 20 actions showed members a generic error instead of "Ya puntuaste esta película". The rest returned `{ ok, error }` through three helpers that disagreed on whether an internal message reaches the UI, and Sentry had no action context. Those 20 actions now return `serverAction({ name, fallback }, fn)` (`src/lib/errors.ts`). An `AppError` is an expected failure: its message is shown and nothing is sent to Sentry, so it does not use up the free quota. Anything else is a bug: it is logged with `console.error` inside `Sentry.withScope` (tag `action`), which the existing console capture turns into one event, and the member sees the action's own Spanish fallback. Next.js control-flow errors (`redirect`, `notFound`, ...) are rethrown. A guard test keeps new actions from skipping the wrapper; its allowlist holds the actions still on the older helpers until they move.
+
+Rejected: `next-safe-action` (a dependency for a 40-line helper); calling `Sentry.captureException` next to the console capture (two events per bug).
 
 ### Lock down the Supabase Data API in a migration
 

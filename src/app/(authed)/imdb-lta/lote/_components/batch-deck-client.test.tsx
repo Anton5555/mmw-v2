@@ -97,7 +97,7 @@ describe('BatchDeckClient', () => {
     expect(screen.getByRole('button', { name: '7' })).toBeEnabled();
     expect(mocks.submitRatingAction).toHaveBeenCalledWith(1, 8);
 
-    resolveSave({ id: 1, movieId: 1, score: 8 });
+    resolveSave({ ok: true, id: 1, movieId: 1, score: 8 });
     await waitFor(() => {
       expect(mocks.toastSuccess).toHaveBeenCalled();
     });
@@ -106,7 +106,10 @@ describe('BatchDeckClient', () => {
 
   it('puts a failed "no la vi" back and rolls the skipped count back', async () => {
     const user = userEvent.setup();
-    mocks.markNotSeenAction.mockRejectedValue(new Error('No se pudo guardar'));
+    mocks.markNotSeenAction.mockResolvedValue({
+      ok: false,
+      error: 'No se pudo guardar',
+    });
 
     renderDeck();
     await user.click(screen.getByRole('button', { name: 'No la vi' }));
@@ -124,6 +127,7 @@ describe('BatchDeckClient', () => {
   it('"Quiero ver" calls the action with the movie id and advances', async () => {
     const user = userEvent.setup();
     mocks.markWantToWatchAction.mockResolvedValue({
+      ok: true,
       movieId: 1,
       skipped: true,
       wantToWatch: true,
@@ -146,9 +150,10 @@ describe('BatchDeckClient', () => {
 
   it('puts a failed "quiero ver" back', async () => {
     const user = userEvent.setup();
-    mocks.markWantToWatchAction.mockRejectedValue(
-      new Error('No se pudo guardar')
-    );
+    mocks.markWantToWatchAction.mockResolvedValue({
+      ok: false,
+      error: 'No se pudo guardar',
+    });
 
     renderDeck();
     await user.click(screen.getByRole('button', { name: 'Quiero ver' }));
@@ -162,7 +167,12 @@ describe('BatchDeckClient', () => {
 
   it('lists who finished the lote once the viewer finishes it', async () => {
     const user = userEvent.setup();
-    mocks.submitRatingAction.mockResolvedValue({ id: 1, movieId: 1, score: 8 });
+    mocks.submitRatingAction.mockResolvedValue({
+      ok: true,
+      id: 1,
+      movieId: 1,
+      score: 8,
+    });
 
     renderDeck([movie(1, 'Last')]);
     expect(

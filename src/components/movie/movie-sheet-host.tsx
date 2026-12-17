@@ -127,8 +127,9 @@ export function MovieSheetHost() {
     }
     let cancelled = false;
     getMovieSheetDataAction(movieId, kind, listId)
-      .then((data) => {
+      .then((result) => {
         if (!cancelled) {
+          const data = result.ok ? result.data : null;
           setLoaded({ key: key!, id: movieId, kind, listId, data });
         }
       })

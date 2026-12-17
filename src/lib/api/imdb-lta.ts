@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/db';
 import { rereadOnUniqueRace } from '@/lib/prisma-unique';
+import { AppError } from '@/lib/errors';
 import { ImdbLtaPhase } from '@generated/prisma/client';
 import {
   findMovieByImdbId,
@@ -74,12 +75,12 @@ export async function getImdbLtaPhase(): Promise<ImdbLtaPhase> {
 export async function assertNominationPhaseOpen(): Promise<void> {
   const phase = await getImdbLtaPhase();
   if (phase !== ImdbLtaPhase.NOMINATION_OPEN) {
-    throw new Error(
+    throw new AppError(
       'Las nominaciones están cerradas. Ya no podés modificar tu lista.'
     );
   }
   if (isImdbLtaNominationDeadlinePassed()) {
-    throw new Error(
+    throw new AppError(
       `El plazo de nominaciones terminó el ${IMDB_LTA_NOMINATION_DEADLINE_LABEL}. Ya no podés modificar tu lista.`
     );
   }
@@ -235,7 +236,7 @@ export async function addNomination(userId: string, movieId: number) {
   });
 
   if (!movie) {
-    throw new Error('Película no encontrada');
+    throw new AppError('Película no encontrada');
   }
 
   const list = await ensureNominationList(userId);
@@ -245,7 +246,7 @@ export async function addNomination(userId: string, movieId: number) {
   });
 
   if (currentCount >= IMDB_LTA_MAX_NOMINATIONS) {
-    throw new Error(
+    throw new AppError(
       `Ya alcanzaste el máximo de ${IMDB_LTA_MAX_NOMINATIONS} películas`
     );
   }
@@ -275,7 +276,7 @@ export async function addNomination(userId: string, movieId: number) {
       'code' in error &&
       error.code === 'P2002'
     ) {
-      throw new Error('Esta película ya está en tu lista');
+      throw new AppError('Esta película ya está en tu lista');
     }
     throw error;
   }
@@ -291,7 +292,7 @@ export async function removeNomination(userId: string, movieId: number) {
   });
 
   if (!nomination) {
-    throw new Error('Esta película no está en tu lista');
+    throw new AppError('Esta película no está en tu lista');
   }
 
   await prisma.imdbLtaNomination.delete({
@@ -325,13 +326,13 @@ export async function submitNominations(userId: string) {
   });
 
   if (count < IMDB_LTA_MIN_NOMINATIONS) {
-    throw new Error(
+    throw new AppError(
       `Necesitás al menos ${IMDB_LTA_MIN_NOMINATIONS} películas para guardar tu lista (tenés ${count})`
     );
   }
 
   if (count > IMDB_LTA_MAX_NOMINATIONS) {
-    throw new Error(
+    throw new AppError(
       `Tu lista no puede tener más de ${IMDB_LTA_MAX_NOMINATIONS} películas`
     );
   }
@@ -555,7 +556,7 @@ const movieCardSelect = {
 async function assertRatingPhaseOpen(): Promise<void> {
   const phase = await getImdbLtaPhase();
   if (phase !== ImdbLtaPhase.RATING_OPEN) {
-    throw new Error(
+    throw new AppError(
       'Los puntajes están cerrados. Ya no podés puntuar películas.'
     );
   }
@@ -914,7 +915,7 @@ export async function submitRating(
 
   const eligibility = await canUserRateMovie(userId, movieId);
   if (!eligibility.allowed) {
-    throw new Error(eligibility.reason ?? 'No podés puntuar esta película');
+    throw new AppError(eligibility.reason ?? 'No podés puntuar esta película');
   }
 
   const [rating] = await prisma.$transaction([
@@ -936,14 +937,14 @@ async function assertCanSkip(movieId: number) {
 
   const batchState = await getMovieBatchStateCached(movieId);
   if (batchState === 'locked') {
-    throw new Error('Esta película todavía no salió en un lote');
+    throw new AppError('Esta película todavía no salió en un lote');
   }
 
   const nominationCount = await prisma.imdbLtaNomination.count({
     where: { movieId },
   });
   if (nominationCount === 0) {
-    throw new Error('Esta película no es candidata de IMDB LTA');
+    throw new AppError('Esta película no es candidata de IMDB LTA');
   }
 }
 
@@ -977,7 +978,7 @@ export async function markWantToWatch(userId: string, movieId: number) {
     select: { id: true },
   });
   if (rating) {
-    throw new Error('Ya puntuaste esta película');
+    throw new AppError('Ya puntuaste esta película');
   }
 
   const pinnedAt = new Date();
@@ -1010,7 +1011,7 @@ export async function setWantToWatch(
     select: { id: true },
   });
   if (!skip) {
-    throw new Error('Solo podés marcar Quiero ver en una película no vista');
+    throw new AppError('Solo podés marcar Quiero ver en una película no vista');
   }
 
   await prisma.imdbLtaSkip.update({

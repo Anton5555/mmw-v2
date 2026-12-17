@@ -1,39 +1,38 @@
 'use server';
 
-import { auth } from '@/lib/auth';
 import { updateTag } from 'next/cache';
-import { headers } from 'next/headers';
 import { prisma } from '@/lib/db';
+import { AppError, NOT_AUTHORIZED, serverAction } from '@/lib/errors';
+import { requireUser } from '@/lib/auth-guards';
 
 export async function deleteEventAction(eventId: string) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  return serverAction(
+    { name: 'deleteEventAction', fallback: 'No se pudo eliminar el evento' },
+    async () => {
+      const session = await requireUser();
 
-  if (!session) {
-    throw new Error('No autorizado');
-  }
+      // Verify event exists and user is the creator
+      const event = await prisma.event.findUnique({
+        where: { id: eventId },
+        select: { createdBy: true },
+      });
 
-  // Verify event exists and user is the creator
-  const event = await prisma.event.findUnique({
-    where: { id: eventId },
-    select: { createdBy: true },
-  });
+      if (!event) {
+        throw new AppError('Evento no encontrado');
+      }
 
-  if (!event) {
-    throw new Error('Evento no encontrado');
-  }
+      if (event.createdBy !== session.user.id) {
+        throw new AppError(NOT_AUTHORIZED);
+      }
 
-  if (event.createdBy !== session.user.id) {
-    throw new Error('No autorizado');
-  }
+      // Delete the event
+      await prisma.event.delete({
+        where: { id: eventId },
+      });
 
-  // Delete the event
-  await prisma.event.delete({
-    where: { id: eventId },
-  });
+      updateTag('events');
 
-  updateTag('events');
-
-  return { success: true };
+      return {};
+    }
+  );
 }

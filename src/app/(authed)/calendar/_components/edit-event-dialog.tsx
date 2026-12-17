@@ -24,7 +24,7 @@ import {
   UpdateEventFormValues,
   updateEventSchema,
 } from '@/lib/validations/events';
-import { toast } from 'sonner';
+import { runAction } from '@/lib/run-action';
 import { Loader2 } from 'lucide-react';
 import { updateEventAction } from '@/lib/actions/events/update-event';
 import { useEffect } from 'react';
@@ -129,16 +129,11 @@ export function EditEventSheet({
   }, [open, event, form]);
 
   const onSubmit = async (data: UpdateEventFormValues) => {
-    try {
-      await updateEventAction(event.id, data);
-      toast.success('Evento actualizado correctamente');
-      onOpenChange?.(false);
-    } catch (error) {
-      console.error('Event update error:', error);
-      toast.error(
-        error instanceof Error ? error.message : 'Error al actualizar el evento'
-      );
-    }
+    const result = await runAction(updateEventAction(event.id, data), {
+      success: 'Evento actualizado correctamente',
+    });
+    if (!result) return;
+    onOpenChange?.(false);
   };
 
   const handleDateTimeChange = (date: Date | undefined) => {

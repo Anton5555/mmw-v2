@@ -1,19 +1,18 @@
 'use server';
 
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
 import { lookupMovie } from '@/lib/api/imdb-lta';
 import { lookupMovieQuerySchema } from '@/lib/validations/imdb-lta';
+import { serverAction } from '@/lib/errors';
+import { requireUser } from '@/lib/auth-guards';
 
 export async function lookupMovieAction(rawQuery: string) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  return serverAction(
+    { name: 'lookupMovieAction', fallback: 'Error al buscar la película' },
+    async () => {
+      await requireUser();
 
-  if (!session?.user) {
-    throw new Error('No autorizado');
-  }
-
-  const { query } = lookupMovieQuerySchema.parse({ query: rawQuery });
-  return lookupMovie(query);
+      const { query } = lookupMovieQuerySchema.parse({ query: rawQuery });
+      return lookupMovie(query);
+    }
+  );
 }

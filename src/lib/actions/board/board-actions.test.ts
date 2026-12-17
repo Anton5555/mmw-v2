@@ -48,13 +48,13 @@ const allActions: Array<[string, () => Promise<unknown>]> = [
 describe.each(allActions)('board %s action guards', (_name, run) => {
   it('is blocked while the board feature flag is off', async () => {
     mocks.flags.BOARD_ENABLED = false;
-    await expect(run()).rejects.toThrow('Tablero deshabilitado');
+    await expect(run()).resolves.toEqual({ ok: false, error: 'Tablero deshabilitado' });
     expect(mocks.getSession).not.toHaveBeenCalled();
   });
 
   it('requires a session', async () => {
     mocks.getSession.mockResolvedValue(null);
-    await expect(run()).rejects.toThrow('No autorizado');
+    await expect(run()).resolves.toEqual({ ok: false, error: 'No autorizado' });
   });
 });
 
@@ -71,7 +71,7 @@ describe('createBoardPostAction', () => {
       order: 5,
       createdBy: 'me',
     });
-    expect(result).toMatchObject({ success: true, post: { id: 'new', order: 5 } });
+    expect(result).toMatchObject({ ok: true, post: { id: 'new', order: 5 } });
     expect(revalidatePath).toHaveBeenCalledWith('/board');
   });
 
@@ -88,12 +88,12 @@ describe('createBoardPostAction', () => {
 describe('updateBoardPostAction', () => {
   it('404s for unknown posts', async () => {
     mocks.boardPost.findUnique.mockResolvedValue(null);
-    await expect(updateBoardPostAction({ id: 'x', title: 't' })).rejects.toThrow('Post no encontrado');
+    await expect(updateBoardPostAction({ id: 'x', title: 't' })).resolves.toEqual({ ok: false, error: 'Post no encontrado' });
   });
 
   it("refuses to edit someone else's post", async () => {
     mocks.boardPost.findUnique.mockResolvedValue({ createdBy: 'other' });
-    await expect(updateBoardPostAction({ id: 'p1', title: 't' })).rejects.toThrow('No autorizado');
+    await expect(updateBoardPostAction({ id: 'p1', title: 't' })).resolves.toEqual({ ok: false, error: 'No autorizado' });
     expect(mocks.boardPost.update).not.toHaveBeenCalled();
   });
 
@@ -115,18 +115,18 @@ describe('updateBoardPostAction', () => {
 describe('deleteBoardPostAction', () => {
   it('404s for unknown posts', async () => {
     mocks.boardPost.findUnique.mockResolvedValue(null);
-    await expect(deleteBoardPostAction('x')).rejects.toThrow('Post no encontrado');
+    await expect(deleteBoardPostAction('x')).resolves.toEqual({ ok: false, error: 'Post no encontrado' });
   });
 
   it("refuses to delete someone else's post", async () => {
     mocks.boardPost.findUnique.mockResolvedValue({ createdBy: 'other' });
-    await expect(deleteBoardPostAction('p1')).rejects.toThrow('No autorizado');
+    await expect(deleteBoardPostAction('p1')).resolves.toEqual({ ok: false, error: 'No autorizado' });
     expect(mocks.boardPost.delete).not.toHaveBeenCalled();
   });
 
   it('deletes an owned post and revalidates', async () => {
     mocks.boardPost.findUnique.mockResolvedValue({ createdBy: 'me' });
-    await expect(deleteBoardPostAction('p1')).resolves.toEqual({ success: true });
+    await expect(deleteBoardPostAction('p1')).resolves.toEqual({ ok: true });
     expect(mocks.boardPost.delete).toHaveBeenCalledWith({ where: { id: 'p1' } });
     expect(revalidatePath).toHaveBeenCalledWith('/board');
   });
@@ -141,7 +141,7 @@ describe('reorderBoardPostsAction', () => {
         { id: 'a', order: 1 },
         { id: 'b', order: 0 },
       ])
-    ).resolves.toEqual({ success: true });
+    ).resolves.toEqual({ ok: true });
 
     expect(mocks.transaction).toHaveBeenCalledWith(['update:a', 'update:b']);
     expect(mocks.boardPost.update).toHaveBeenCalledWith({ where: { id: 'a' }, data: { order: 1 } });

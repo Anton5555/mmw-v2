@@ -31,7 +31,7 @@ describe('setWantToWatchAction', () => {
 
   it('requires a session', async () => {
     mocks.getSession.mockResolvedValue(null);
-    await expect(setWantToWatchAction(1, true)).rejects.toThrow('No autorizado');
+    await expect(setWantToWatchAction(1, true)).resolves.toEqual({ ok: false, error: 'No autorizado' });
     expect(mocks.setWantToWatch).not.toHaveBeenCalled();
   });
 
@@ -41,7 +41,7 @@ describe('setWantToWatchAction', () => {
     [1.5, true],
   ])('validates the movie id (%d)', async (movieId, pinned) => {
     mocks.getSession.mockResolvedValue({ user: { id: 'u1' } });
-    await expect(setWantToWatchAction(movieId, pinned)).rejects.toThrow();
+    await expect(setWantToWatchAction(movieId, pinned)).resolves.toMatchObject({ ok: false });
     expect(mocks.setWantToWatch).not.toHaveBeenCalled();
   });
 
@@ -50,6 +50,7 @@ describe('setWantToWatchAction', () => {
     mocks.setWantToWatch.mockResolvedValue({ movieId: 7, wantToWatch: true });
 
     await expect(setWantToWatchAction(7, true)).resolves.toEqual({
+      ok: true,
       movieId: 7,
       wantToWatch: true,
     });
@@ -64,6 +65,7 @@ describe('setWantToWatchAction', () => {
     mocks.setWantToWatch.mockResolvedValue({ movieId: 7, wantToWatch: false });
 
     await expect(setWantToWatchAction(7, false)).resolves.toEqual({
+      ok: true,
       movieId: 7,
       wantToWatch: false,
     });

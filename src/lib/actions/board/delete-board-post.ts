@@ -1,43 +1,42 @@
 'use server';
 
-import { auth } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
-import { headers } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { BOARD_ENABLED } from '@/lib/config/features';
+import { AppError, NOT_AUTHORIZED, serverAction } from '@/lib/errors';
+import { requireUser } from '@/lib/auth-guards';
 
 export async function deleteBoardPostAction(postId: string) {
-  if (!BOARD_ENABLED) {
-    throw new Error('Tablero deshabilitado');
-  }
+  return serverAction(
+    { name: 'deleteBoardPostAction', fallback: 'No se pudo eliminar el post-it' },
+    async () => {
+      if (!BOARD_ENABLED) {
+        throw new AppError('Tablero deshabilitado');
+      }
 
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+      const session = await requireUser();
 
-  if (!session?.user) {
-    throw new Error('No autorizado');
-  }
+      // Check if post exists and user owns it
+      const existingPost = await prisma.boardPost.findUnique({
+        where: { id: postId },
+        select: { createdBy: true },
+      });
 
-  // Check if post exists and user owns it
-  const existingPost = await prisma.boardPost.findUnique({
-    where: { id: postId },
-    select: { createdBy: true },
-  });
+      if (!existingPost) {
+        throw new AppError('Post no encontrado');
+      }
 
-  if (!existingPost) {
-    throw new Error('Post no encontrado');
-  }
+      if (existingPost.createdBy !== session.user.id) {
+        throw new AppError(NOT_AUTHORIZED);
+      }
 
-  if (existingPost.createdBy !== session.user.id) {
-    throw new Error('No autorizado');
-  }
+      await prisma.boardPost.delete({
+        where: { id: postId },
+      });
 
-  await prisma.boardPost.delete({
-    where: { id: postId },
-  });
+      revalidatePath('/board');
 
-  revalidatePath('/board');
-
-  return { success: true };
+      return {};
+    }
+  );
 }

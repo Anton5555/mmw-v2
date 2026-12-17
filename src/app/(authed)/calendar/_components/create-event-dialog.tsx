@@ -24,7 +24,7 @@ import {
   CreateEventFormValues,
   createEventSchema,
 } from '@/lib/validations/events';
-import { toast } from 'sonner';
+import { runAction } from '@/lib/run-action';
 import { Loader2 } from 'lucide-react';
 import { createEventAction } from '@/lib/actions/events/create-event';
 import { useEffect } from 'react';
@@ -84,16 +84,11 @@ export function CreateEventSheet({
   }, [selectedDate, form, isDateOnlyEvent, open]);
 
   const onSubmit = async (data: CreateEventFormValues) => {
-    try {
-      await createEventAction(data);
-      toast.success('Evento creado correctamente');
-      onOpenChange?.(false);
-    } catch (error) {
-      console.error('Event creation error:', error);
-      toast.error(
-        error instanceof Error ? error.message : 'Error al crear el evento'
-      );
-    }
+    const result = await runAction(createEventAction(data), {
+      success: 'Evento creado correctamente',
+    });
+    if (!result) return;
+    onOpenChange?.(false);
   };
 
   const handleDateTimeChange = (date: Date | undefined) => {

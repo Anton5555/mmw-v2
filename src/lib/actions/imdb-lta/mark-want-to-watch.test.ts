@@ -1,5 +1,6 @@
 import { revalidatePath } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppError } from '@/lib/errors';
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -33,13 +34,13 @@ describe('markWantToWatchAction', () => {
 
   it('requires a session', async () => {
     mocks.getSession.mockResolvedValue(null);
-    await expect(markWantToWatchAction(1)).rejects.toThrow('No autorizado');
+    await expect(markWantToWatchAction(1)).resolves.toEqual({ ok: false, error: 'No autorizado' });
     expect(mocks.markWantToWatch).not.toHaveBeenCalled();
   });
 
   it.each([0, -1, 1.5])('validates the movie id (%d)', async (movieId) => {
     mocks.getSession.mockResolvedValue({ user: { id: 'u1' } });
-    await expect(markWantToWatchAction(movieId)).rejects.toThrow();
+    await expect(markWantToWatchAction(movieId)).resolves.toMatchObject({ ok: false });
     expect(mocks.markWantToWatch).not.toHaveBeenCalled();
   });
 
@@ -48,7 +49,7 @@ describe('markWantToWatchAction', () => {
     const result = { movieId: 7, skipped: true, wantToWatch: true };
     mocks.markWantToWatch.mockResolvedValue(result);
 
-    await expect(markWantToWatchAction(7)).resolves.toEqual(result);
+    await expect(markWantToWatchAction(7)).resolves.toEqual({ ok: true, ...result });
     expect(mocks.markWantToWatch).toHaveBeenCalledWith('u1', 7);
     expect(mocks.notifyWantToWatch).toHaveBeenCalledWith('u1', 7);
     expect(revalidatePath).toHaveBeenCalledWith('/imdb-lta/lote');
@@ -57,9 +58,12 @@ describe('markWantToWatchAction', () => {
 
   it('does not notify when the write fails', async () => {
     mocks.getSession.mockResolvedValue({ user: { id: 'u1' } });
-    mocks.markWantToWatch.mockRejectedValue(new Error('cerrado'));
+    mocks.markWantToWatch.mockRejectedValue(new AppError('cerrado'));
 
-    await expect(markWantToWatchAction(7)).rejects.toThrow('cerrado');
+    await expect(markWantToWatchAction(7)).resolves.toEqual({
+      ok: false,
+      error: 'cerrado',
+    });
     expect(mocks.after).not.toHaveBeenCalled();
   });
 });

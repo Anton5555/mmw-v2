@@ -29,7 +29,7 @@ beforeEach(() => {
 describe('createEventAction', () => {
   it('rejects unauthenticated callers without touching the database', async () => {
     mocks.getSession.mockResolvedValue(null);
-    await expect(createEventAction(input)).rejects.toThrow('No autorizado');
+    await expect(createEventAction(input)).resolves.toEqual({ ok: false, error: 'No autorizado' });
     expect(mocks.eventCreate).not.toHaveBeenCalled();
     expect(updateTag).not.toHaveBeenCalled();
   });
@@ -42,7 +42,7 @@ describe('createEventAction', () => {
     const { data } = mocks.eventCreate.mock.calls[0][0];
     expect(data).toMatchObject({ title: 'Cine', createdBy: 'user-1', month: 3, day: 5 });
     expect(data.id).toEqual(expect.any(String));
-    expect(result).toEqual({ success: true, event: data });
+    expect(result).toEqual({ ok: true, event: data });
     expect(updateTag).toHaveBeenCalledWith('events');
   });
 });

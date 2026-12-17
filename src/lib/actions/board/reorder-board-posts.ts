@@ -1,38 +1,40 @@
 'use server';
 
-import { auth } from '@/lib/auth';
 import { UpdateBoardPostReorderFormValues } from '@/lib/validations/board';
 import { revalidatePath } from 'next/cache';
-import { headers } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { BOARD_ENABLED } from '@/lib/config/features';
+import { AppError, serverAction } from '@/lib/errors';
+import { requireUser } from '@/lib/auth-guards';
 
 export async function reorderBoardPostsAction(
   input: UpdateBoardPostReorderFormValues
 ) {
-  if (!BOARD_ENABLED) {
-    throw new Error('Tablero deshabilitado');
-  }
+  return serverAction(
+    {
+      name: 'reorderBoardPostsAction',
+      fallback: 'Error al guardar el orden del tablero',
+    },
+    async () => {
+      if (!BOARD_ENABLED) {
+        throw new AppError('Tablero deshabilitado');
+      }
 
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+      await requireUser();
 
-  if (!session?.user) {
-    throw new Error('No autorizado');
-  }
+      // Update all posts in a transaction
+      await prisma.$transaction(
+        input.map(({ id, order }) =>
+          prisma.boardPost.update({
+            where: { id },
+            data: { order },
+          })
+        )
+      );
 
-  // Update all posts in a transaction
-  await prisma.$transaction(
-    input.map(({ id, order }) =>
-      prisma.boardPost.update({
-        where: { id },
-        data: { order },
-      })
-    )
+      revalidatePath('/board');
+
+      return {};
+    }
   );
-
-  revalidatePath('/board');
-
-  return { success: true };
 }

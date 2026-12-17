@@ -1,8 +1,6 @@
 'use server';
 
-import { headers } from 'next/headers';
 import { z } from 'zod';
-import { auth } from '@/lib/auth';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
 import {
   getListMovieDetailData,
@@ -10,6 +8,8 @@ import {
   getYearTopMovieDetailData,
 } from '@/lib/api/movie-detail';
 import { getMoviePrimaryHref } from '@/lib/api/movie-search';
+import { serverAction } from '@/lib/errors';
+import { requireUser } from '@/lib/auth-guards';
 
 export type MovieSheetKind = 'list' | 'mam' | 'year-top' | 'imdb-lta';
 
@@ -19,16 +19,12 @@ const sheetInputSchema = z.object({
   listId: z.string().regex(/^\d+$/).optional(),
 });
 
-export async function getMovieSheetDataAction(
+async function loadMovieSheetData(
   movieId: number,
   kind: MovieSheetKind,
   listId?: string
 ) {
-  const session = await auth.api.getSession({ headers: await headers() });
-
-  if (!session?.user) {
-    throw new Error('No autorizado');
-  }
+  const session = await requireUser();
 
   const parsed = sheetInputSchema.safeParse({ movieId, kind, listId });
   if (!parsed.success) return null;
@@ -80,6 +76,20 @@ export async function getMovieSheetDataAction(
   };
 }
 
+export async function getMovieSheetDataAction(
+  movieId: number,
+  kind: MovieSheetKind,
+  listId?: string
+) {
+  return serverAction(
+    {
+      name: 'getMovieSheetDataAction',
+      fallback: 'No se pudo cargar la película',
+    },
+    async () => ({ data: await loadMovieSheetData(movieId, kind, listId) })
+  );
+}
+
 export type MovieSheetData = NonNullable<
-  Awaited<ReturnType<typeof getMovieSheetDataAction>>
+  Awaited<ReturnType<typeof loadMovieSheetData>>
 >;

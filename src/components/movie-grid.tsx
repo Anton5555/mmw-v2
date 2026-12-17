@@ -130,6 +130,11 @@ export function MovieGrid({
           hideSeen,
         });
 
+        if (!result.ok) {
+          console.error('Failed to load more movies:', result.error);
+          return;
+        }
+
         const newMovies = result.movies;
         if (Array.isArray(newMovies)) {
           setMovies((prev) => [...prev, ...newMovies]);

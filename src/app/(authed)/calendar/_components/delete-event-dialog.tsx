@@ -18,8 +18,8 @@ export function DeleteEventDialog({
   onDeleted,
 }: DeleteEventDialogProps) {
   const handleDelete = async () => {
-    if (!event) return;
-    await deleteEventAction(event.id);
+    if (!event) return { ok: true as const };
+    return deleteEventAction(event.id);
   };
 
   return (
@@ -31,7 +31,6 @@ export function DeleteEventDialog({
       onDelete={handleDelete}
       onDeleted={onDeleted}
       successMessage="Evento cancelado definitivamente"
-      errorMessage="No se pudo eliminar el evento"
       loadingText="Borrando..."
     />
   );

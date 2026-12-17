@@ -9,6 +9,7 @@ import { EASE_OUT } from '@/lib/motion';
 import { Check, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import { submitBallotAction } from '@/lib/actions/oscars/submit-ballot';
 import { toast } from 'sonner';
+import { runAction } from '@/lib/run-action';
 import type { OscarCategory } from '@/lib/validations/oscars';
 import Image from 'next/image';
 import { intervalToDuration } from 'date-fns';
@@ -156,24 +157,20 @@ export function OscarBallotForm({
           formattedSelections[categoryId] = nomineeId;
         }
 
-        const result = await submitBallotAction({
-          editionId,
-          selections: formattedSelections,
-        });
-
-        if ('ok' in result) {
-          toast.error(result.error);
-          return;
-        }
+        const result = await runAction(
+          submitBallotAction({
+            editionId,
+            selections: formattedSelections,
+          })
+        );
+        if (!result) return;
 
         // Redirect with search param to trigger success dialog on the summary page
         router.push('/oscars?submitted=true');
         router.refresh();
       } catch (error) {
         console.error('Error submitting ballot:', error);
-        toast.error(
-          error instanceof Error ? error.message : 'Error al enviar Los Oscalos'
-        );
+        toast.error('Error al enviar Los Oscalos');
       }
     });
   };

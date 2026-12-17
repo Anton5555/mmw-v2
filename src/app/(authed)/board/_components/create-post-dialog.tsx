@@ -27,7 +27,7 @@ import {
 import { LexicalEditor } from '@/components/board/lexical-editor';
 import { Loader2 } from 'lucide-react';
 import { useEffect } from 'react';
-import { toast } from 'sonner';
+import { runAction } from '@/lib/run-action';
 import { createBoardPostAction } from '@/lib/actions/board/create-board-post';
 
 interface CreatePostDialogProps {
@@ -62,18 +62,13 @@ export function CreatePostDialog({
   }, [open, form]);
 
   const onSubmit = async (data: CreateBoardPostFormValues) => {
-    try {
-      await createBoardPostAction(data);
-      toast.success('Post-It creado exitosamente');
-      form.reset();
-      onOpenChange(false);
-      onSuccess?.();
-    } catch (error) {
-      console.error('Post creation error:', error);
-      toast.error(
-        error instanceof Error ? error.message : 'Error al crear el post-it'
-      );
-    }
+    const result = await runAction(createBoardPostAction(data), {
+      success: 'Post-It creado exitosamente',
+    });
+    if (!result) return;
+    form.reset();
+    onOpenChange(false);
+    onSuccess?.();
   };
 
   return (
