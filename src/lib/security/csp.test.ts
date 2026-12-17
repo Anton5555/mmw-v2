@@ -47,6 +47,19 @@ describe('buildCsp', () => {
     );
   });
 
+  it('allows only the flag-icons path on jsDelivr in img-src', () => {
+    const directives = buildCsp(base).policy.split('; ');
+    const img = directives.find((d) => d.startsWith('img-src')) ?? '';
+    expect(img.split(' ')).toContain(
+      'https://cdn.jsdelivr.net/gh/lipis/flag-icons/flags/4x3/'
+    );
+    expect(img.split(' ')).not.toContain('https://cdn.jsdelivr.net');
+    // jsDelivr stays out of every other directive.
+    for (const d of directives.filter((d) => !d.startsWith('img-src'))) {
+      expect(d).not.toContain('jsdelivr');
+    }
+  });
+
   it('adds unsafe-eval only in development', () => {
     expect(buildCsp(base).policy).not.toContain("'unsafe-eval'");
     expect(buildCsp({ ...base, isDev: true }).policy).toContain(

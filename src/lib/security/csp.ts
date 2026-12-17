@@ -21,6 +21,9 @@ const IMAGE_ORIGINS = [
   'https://image.tmdb.org',
   'https://a.ltrbxd.com',
   'https://lh3.googleusercontent.com',
+  // react-country-flag's `svg` flags. Only this path: the rest of jsDelivr
+  // serves any GitHub or npm file. The trailing slash makes it a prefix match.
+  'https://cdn.jsdelivr.net/gh/lipis/flag-icons/flags/4x3/',
 ];
 
 function parseUrl(value: string): URL | undefined {
