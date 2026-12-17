@@ -16,6 +16,7 @@ export async function openSeasonAction(input: OpenSeasonInput): Promise<ListActi
 
     updateTag('year-tops');
     revalidatePath('/year-tops');
+    revalidatePath('/year-tops/admin');
     return { ok: true };
   } catch (error) {
     return toFailure(error, 'Error al abrir el Top del Año');

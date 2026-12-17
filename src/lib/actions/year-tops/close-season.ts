@@ -18,6 +18,7 @@ export async function closeSeasonAction(input: SeasonYearInput): Promise<ListAct
     }
 
     revalidatePath('/year-tops');
+    revalidatePath('/year-tops/admin');
     revalidatePath('/year-tops/mi-top');
     return { ok: true };
   } catch (error) {

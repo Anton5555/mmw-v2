@@ -1,12 +1,11 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { connection } from 'next/server';
-import { NotebookPen } from 'lucide-react';
+import { NotebookPen, ShieldCheck } from 'lucide-react';
 import { YearTopsHero } from '@/components/year-tops-hero';
-import { YearTopAdminPanel } from '@/components/year-tops/admin-panel';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { getPublishedYears } from '@/lib/api/year-top';
-import { getLatestSeason, listSubmissionStatus } from '@/lib/api/year-top-submission';
+import { getLatestSeason } from '@/lib/api/year-top-submission';
 import { getCurrentSession } from '@/lib/get-session';
 
 export default function YearTopsPage() {
@@ -29,15 +28,22 @@ async function YearTopsPageContent() {
   ]);
 
   const isAdmin = session?.user?.role === 'admin';
-  const submissions =
-    isAdmin && season && season.status !== 'PUBLISHED'
-      ? await listSubmissionStatus(season.year)
-      : [];
   const submitting = season && season.status !== 'PUBLISHED' ? season : null;
 
   return (
     <div className="min-h-svh bg-background text-white selection:bg-yellow-500/30">
       <div className="container mx-auto space-y-8 px-4 py-12">
+        {isAdmin && (
+          <div className="flex justify-end">
+            <Link
+              href="/year-tops/admin"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border px-3 text-xs text-muted-foreground transition-colors hover:border-white/20 hover:text-foreground"
+            >
+              <ShieldCheck className="size-4" aria-hidden />
+              Administrar
+            </Link>
+          </div>
+        )}
         {submitting && (
           <Link
             href="/year-tops/mi-top"
@@ -53,21 +59,6 @@ async function YearTopsPageContent() {
               </p>
             </div>
           </Link>
-        )}
-        {isAdmin && (
-          <YearTopAdminPanel
-            season={
-              season
-                ? {
-                    year: season.year,
-                    status: season.status,
-                    closesAt: season.closesAt?.toISOString() ?? null,
-                  }
-                : null
-            }
-            submissions={submissions}
-            defaultYear={new Date().getFullYear()}
-          />
         )}
         <YearTopsHero availableYears={availableYears} />
       </div>

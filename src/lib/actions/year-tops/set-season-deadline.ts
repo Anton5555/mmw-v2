@@ -23,6 +23,7 @@ export async function setSeasonDeadlineAction(
     }
 
     revalidatePath('/year-tops');
+    revalidatePath('/year-tops/admin');
     revalidatePath('/year-tops/mi-top');
     return { ok: true };
   } catch (error) {

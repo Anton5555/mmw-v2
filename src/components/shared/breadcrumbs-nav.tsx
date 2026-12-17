@@ -90,7 +90,8 @@ export function BreadcrumbsNav() {
 
   // Sections with their own tab row already say where you are.
   const hasOwnTabs =
-    pathname.startsWith('/imdb-lta') || /^\/year-tops\/[^/]+$/.test(pathname);
+    pathname.startsWith('/imdb-lta') ||
+    (/^\/year-tops\/[^/]+$/.test(pathname) && pathname !== '/year-tops/admin');
   if (hasOwnTabs && !currentPageLabel) return null;
 
   const linkClass =
