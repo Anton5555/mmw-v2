@@ -9,6 +9,7 @@ import { FilmSlateWrapper } from '@/components/shared/film-slate-wrapper';
 import { MovieSearchProvider } from '@/components/movie/movie-search-palette';
 import { MovieSheetHost } from '@/components/movie/movie-sheet-host';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import { SentryUser } from '@/components/shared/sentry-user';
 
 // Separate component to fetch user data (wrapped in Suspense)
 async function AuthenticatedLayoutContent({
@@ -28,6 +29,7 @@ async function AuthenticatedLayoutContent({
   return (
     <MovieSearchProvider>
     <div className="flex min-h-svh min-w-0 flex-col">
+      <SentryUser id={user.id} />
       <TopNav
         user={{
           ...user,

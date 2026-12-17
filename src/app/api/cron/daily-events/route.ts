@@ -1,5 +1,6 @@
 import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 import { getTomorrowEvents } from '@/lib/api/telegram-events';
 import { sendTelegramMessage, formatEventMessage } from '@/lib/utils/telegram';
 import { validateCronAuth } from '@/lib/utils/cron-auth';
@@ -16,11 +17,50 @@ function emptyRecommendation() {
   };
 }
 
+// Thrown inside the Sentry monitor so a 500 result marks the check-in failed;
+// the route still returns the same response.
+class CronJobFailed extends Error {
+  constructor(readonly response: NextResponse) {
+    super('Daily events cron job reported failure');
+  }
+}
+
 export async function GET(request: NextRequest) {
-  // Validate authorization
+  // Validate authorization (before the monitor, so unauthorized calls do not
+  // create check-ins)
   const authError = validateCronAuth(request);
   if (authError) return authError;
 
+  // Vercel only runs crons in production. A manual call on a preview would
+  // create a `preview` monitor environment that then reports a missed run
+  // every day, so only production sends check-ins.
+  if (process.env.VERCEL_ENV !== 'production') return runDailyEvents();
+
+  try {
+    // Matches the schedule in vercel.json (UTC)
+    return await Sentry.withMonitor(
+      'daily-events',
+      async () => {
+        const response = await runDailyEvents();
+        if (!response.ok) throw new CronJobFailed(response);
+        return response;
+      },
+      {
+        schedule: { type: 'crontab', value: '50 2 * * *' },
+        timezone: 'UTC',
+        checkinMargin: 10,
+        maxRuntime: 5,
+        failureIssueThreshold: 1,
+        recoveryThreshold: 1,
+      },
+    );
+  } catch (error) {
+    if (error instanceof CronJobFailed) return error.response;
+    throw error;
+  }
+}
+
+async function runDailyEvents() {
   const results = {
     events: {
       success: false,

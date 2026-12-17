@@ -213,6 +213,18 @@ Source: [Next.js prerendering error](e0ec2f02-930f-4faf-b57d-efdb2a6e3a84).
 
 Rejected: showing the member's own scores after close (same rule as Estadísticas: personal stats, not on a page others open); showing nothing from LTA (nominations are public once the season is over).
 
+### Sentry: no session replays
+
+**Verified.** Replays record what members see, which in this app includes IMDB LTA scores that members must not see before `RATING_CLOSED`, and they eat the free plan's quota. Errors, a user id and stack traces are enough for a club of this size.
+
+### Sentry collects stack traces, error messages and the member id, nothing else
+
+**Verified.** `@sentry/nextjs` v11 dropped `sendDefaultPii`; by default it sends IPs, request and response bodies, cookies, query strings, DB query parameters and rows, and stack-frame local variables. In this app those carry passwords, the VIP code, reset-token links and IMDB LTA scores. `SENTRY_DATA_COLLECTION` turns every category off except the `user-agent` and `referer` headers, and `SentryUser` sets only the member id. The object must list every key, so a new SDK category fails typecheck until someone decides on it. Exception messages and server `console.error` arguments are still sent whatever `dataCollection` says, so never `console.error` a request payload, a password or a score.
+
+### Server `console.error` is captured instead of instrumenting each catch
+
+**Verified.** About 70 server call sites catch an error, `console.error` it and return a friendly message, so Sentry would never see them. `captureConsoleIntegration` on the server and edge reports them with no change to those call sites. The browser is excluded because its `console.error` is mostly React warnings and extension noise.
+
 ## Rejected
 
 | Idea | Why it lost |

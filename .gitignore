@@ -58,3 +58,6 @@ next-env.d.ts
 
 # Claude Code local worktrees
 .claude/worktrees/
+
+# Sentry build plugin local config
+.env.sentry-build-plugin

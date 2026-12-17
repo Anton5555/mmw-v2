@@ -1,6 +1,12 @@
 import type { NextConfig } from 'next';
+import { withSentryConfig } from '@sentry/nextjs/config';
 
 const nextConfig: NextConfig = {
+  // Lets the browser Sentry config know it runs on a Vercel deployment
+  env: {
+    NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV,
+  },
+
   // Enable React Compiler (stable in v16)
   reactCompiler: true,
 
@@ -61,4 +67,14 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  // Without an auth token (CI, local) the source map upload is skipped
+  silent: !process.env.CI,
+  widenClientFileUpload: true,
+  // Drop the SDK's own debug logging from the bundles
+  bundleSizeOptimizations: { excludeDebugStatements: true },
+  sourcemaps: { deleteSourcemapsAfterUpload: true },
+});
