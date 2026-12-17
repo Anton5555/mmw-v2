@@ -1,4 +1,9 @@
 import { prisma } from '@/lib/db';
+import { AppError } from '@/lib/errors';
+import {
+  TelegramSendError,
+  withTelegramError,
+} from '@/lib/utils/telegram-error';
 import { rereadOnUniqueRace } from '@/lib/prisma-unique';
 import { env } from '@/env';
 import {
@@ -512,15 +517,17 @@ async function sendOpenBatchPost(
   });
 
   if (photos.length === 0) {
-    await sendTelegramMessage(caption, { chatId });
+    await withTelegramError(() => sendTelegramMessage(caption, { chatId }));
     return;
   }
 
-  await sendTelegramAlbum(
-    photos.map((photo, index) =>
-      index === 0 ? { ...photo, caption } : photo
-    ),
-    { chatId }
+  await withTelegramError(() =>
+    sendTelegramAlbum(
+      photos.map((photo, index) =>
+        index === 0 ? { ...photo, caption } : photo
+      ),
+      { chatId }
+    )
   );
 }
 
@@ -528,9 +535,11 @@ async function announceClosedBatch(batchId: number, batchNumber: number) {
   const stats = await loadClosedBatchStats(batchId);
   if (stats.length === 0) return;
 
-  await sendTelegramMessage(formatClosedResultsMessage(batchNumber, stats), {
-    chatId: getLtaTelegramChatId(),
-  });
+  await withTelegramError(() =>
+    sendTelegramMessage(formatClosedResultsMessage(batchNumber, stats), {
+      chatId: getLtaTelegramChatId(),
+    })
+  );
 }
 
 async function announceOpenBatch(batch: OpenBatchView) {
@@ -540,7 +549,7 @@ async function announceOpenBatch(batch: OpenBatchView) {
 export async function remindOpenBatch(): Promise<{ batchNumber: number }> {
   const open = await getOpenBatch();
   if (!open) {
-    throw new Error('No hay lote abierto');
+    throw new AppError('No hay lote abierto');
   }
 
   await sendOpenBatchPost(open, 'reminder');
@@ -564,17 +573,19 @@ export async function sendBatchDiscussion(
 ): Promise<{ batchNumber: number; title: string }> {
   const open = await getOpenBatch();
   if (!open) {
-    throw new Error('No hay lote abierto');
+    throw new AppError('No hay lote abierto');
   }
 
   const movie = open.movies.find((candidate) => candidate.id === movieId);
   if (!movie) {
-    throw new Error('Esa película no está en el lote abierto');
+    throw new AppError('Esa película no está en el lote abierto');
   }
 
-  await sendTelegramMessage(formatBatchDiscussionMessage(movie), {
-    chatId: getLtaTelegramChatId(),
-  });
+  await withTelegramError(() =>
+    sendTelegramMessage(formatBatchDiscussionMessage(movie), {
+      chatId: getLtaTelegramChatId(),
+    })
+  );
   return { batchNumber: open.batch.number, title: movie.title };
 }
 
@@ -614,9 +625,10 @@ export async function announcePendingBatches(): Promise<{
       });
       announced += 1;
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Unknown Telegram error';
-      errors.push(`batch #${batch.number}: ${message}`);
+      // Only a failed Telegram send is a result for the caller. Anything else
+      // (a query, "not found") is a bug and is rethrown.
+      if (!(error instanceof TelegramSendError)) throw error;
+      errors.push(`batch #${batch.number}: ${error.detail || error.message}`);
       // Stop so later batches keep announcedAt null and retry together.
       break;
     }

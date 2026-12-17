@@ -1,5 +1,6 @@
 'use server';
 
+import { logBackgroundTelegramError } from '@/lib/utils/telegram-error';
 import { after } from 'next/server';
 import { revalidatePath, updateTag } from 'next/cache';
 import { submitRating } from '@/lib/api/imdb-lta';
@@ -27,7 +28,7 @@ export async function submitRatingAction(movieId: number, score: number) {
       // serverless and can flush on the next action (one-step-behind notifications).
       after(() =>
         notifyBatchAllRatedIfDone(userId, validated.movieId).catch((error) => {
-          console.error('Failed to notify batch all-rated on Telegram:', error);
+          logBackgroundTelegramError('Failed to notify batch all-rated on Telegram:', error);
         })
       );
 

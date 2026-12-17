@@ -2,26 +2,31 @@
 
 import { revalidatePath } from 'next/cache';
 import { placePick } from '@/lib/api/year-top-submission';
-import { toFailure, type ListActionResult } from '@/lib/lists/action-result';
+import { serverAction } from '@/lib/errors';
+import { requireUser } from '@/lib/auth-guards';
 import {
   yearTopPlacePickInputSchema,
   type YearTopPlacePickInput,
 } from '@/lib/validations/year-top';
-import { requireMember } from './session';
 
-export async function placeYearTopPickAction(
-  input: YearTopPlacePickInput
-): Promise<ListActionResult> {
-  try {
-    const auth = await requireMember();
-    if (!auth.ok) return auth;
+export async function placeYearTopPickAction(input: YearTopPlacePickInput) {
+  return serverAction(
+    {
+      name: 'placeYearTopPickAction',
+      fallback: 'Error al mover la película',
+    },
+    async () => {
+      const session = await requireUser();
 
-    const data = yearTopPlacePickInputSchema.parse(input);
-    await placePick({ ...data, userId: auth.user.id, userName: auth.user.name });
+      const data = yearTopPlacePickInputSchema.parse(input);
+      await placePick({
+        ...data,
+        userId: session.user.id,
+        userName: session.user.name,
+      });
 
-    revalidatePath('/year-tops/mi-top');
-    return { ok: true };
-  } catch (error) {
-    return toFailure(error, 'Error al mover la película');
-  }
+      revalidatePath('/year-tops/mi-top');
+      return {};
+    }
+  );
 }

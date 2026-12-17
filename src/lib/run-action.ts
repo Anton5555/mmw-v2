@@ -2,6 +2,9 @@ import * as Sentry from '@sentry/nextjs';
 import { toast } from 'sonner';
 import type { ActionResult } from '@/lib/errors';
 
+/** Shown when the action call itself fails (network, deploy skew). */
+export const CONNECTION_ERROR = 'No se pudo conectar. Probá de nuevo.';
+
 /**
  * Awaits a server action result. A failure shows its message as a toast and
  * returns `null`; a success returns the result (and toasts `opts.success` when
@@ -21,7 +24,7 @@ export async function runAction<T>(
     result = await promise;
   } catch (error) {
     Sentry.captureException(error);
-    toast.error('No se pudo conectar. Probá de nuevo.');
+    toast.error(CONNECTION_ERROR);
     return null;
   }
   if (!result.ok) {

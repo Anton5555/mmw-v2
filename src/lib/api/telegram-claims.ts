@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db';
 import { sendTelegramMessage } from '@/lib/utils/telegram';
 import { isUniqueViolation } from '@/lib/prisma-unique';
+import { withTelegramError } from '@/lib/utils/telegram-error';
 
 /** Takes the send-once key. A unique violation means it was already claimed. */
 async function claimNotification(key: string): Promise<boolean> {
@@ -30,7 +31,7 @@ export async function sendClaimed(
   if (!claimed) return;
 
   try {
-    await sendTelegramMessage(message, { chatId });
+    await withTelegramError(() => sendTelegramMessage(message, { chatId }));
   } catch (error) {
     await releaseNotification(key);
     throw error;

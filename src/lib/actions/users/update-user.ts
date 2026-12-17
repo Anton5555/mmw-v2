@@ -6,39 +6,36 @@ import { revalidatePath, updateTag } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { ZodError } from 'zod';
-import { AvatarValidationError } from '@/lib/uploads/avatar';
+import { AppError, serverAction } from '@/lib/errors';
+import { requireUser } from '@/lib/auth-guards';
 
-export type UpdateUserResult = { ok: true } | { ok: false; error: string };
+export const updateUserAction = async (parsedInput: ProfileFormValues) =>
+  serverAction(
+    {
+      name: 'updateUserAction',
+      fallback: 'No pudimos actualizar el perfil.',
+    },
+    async () => {
+      await requireUser();
 
-// Production replaces a thrown message with React #441, so failures are returned.
-export const updateUserAction = async (
-  parsedInput: ProfileFormValues
-): Promise<UpdateUserResult> => {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) return { ok: false, error: 'No autorizado' };
+      // AvatarValidationError is an AppError, so its own message reaches the user.
+      const result = await updateUser(parsedInput).catch((error: unknown) => {
+        if (error instanceof ZodError) {
+          throw new AppError('Revisá los datos del perfil.');
+        }
+        throw error;
+      });
 
-  try {
-    const result = await updateUser(parsedInput);
+      await auth.api.updateUser({
+        headers: await headers(),
+        body: {
+          name: result.name,
+          image: result.image,
+        },
+      });
 
-    await auth.api.updateUser({
-      headers: await headers(),
-      body: {
-        name: result.name,
-        image: result.image,
-      },
-    });
-
-    revalidatePath('/');
-    updateTag('members');
-    return { ok: true };
-  } catch (error) {
-    if (error instanceof AvatarValidationError) {
-      return { ok: false, error: error.message };
+      revalidatePath('/');
+      updateTag('members');
+      return {};
     }
-    if (error instanceof ZodError) {
-      return { ok: false, error: 'Revisá los datos del perfil.' };
-    }
-    console.error('Profile update error:', error);
-    return { ok: false, error: 'No pudimos actualizar el perfil.' };
-  }
-};
+  );

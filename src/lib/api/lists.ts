@@ -7,7 +7,7 @@ import type {
   CreateCompleteListValues,
   CreateOpenListValues,
 } from '@/lib/validations/lists';
-import { ListActionError } from '@/lib/lists/action-result';
+import { AppError } from '@/lib/errors';
 import { canRemoveMovie, type ListActor } from '@/lib/lists/permissions';
 import { findOrCreateMovieByImdbId } from '@/lib/api/movies';
 import type { MamMovieWithPicks } from '@/lib/validations/mam';
@@ -83,7 +83,7 @@ async function getOwnerName(ownerId: string) {
     select: { name: true, banned: true },
   });
   if (!owner || owner.banned) {
-    throw new ListActionError('El dueño elegido no existe');
+    throw new AppError('El dueño elegido no existe');
   }
   return owner.name;
 }
@@ -224,7 +224,7 @@ export async function createList({
   const movieIds = data.movies.split(',').map((id) => id.trim());
 
   if (movieIds.length === 0) {
-    throw new Error('No se proporcionaron IDs de IMDB');
+    throw new AppError('No se proporcionaron IDs de IMDB');
   }
 
   // Find existing movies first to avoid fetching their data unnecessarily
@@ -257,7 +257,7 @@ export async function createList({
           );
 
           if (!movieData) {
-            throw new Error(
+            throw new AppError(
               `No se pudo obtener la información de la película ${imdbId}`
             );
           }
@@ -276,9 +276,9 @@ export async function createList({
           
           // If it's the last attempt, throw the error
           if (attempt === maxRetries) {
-            throw new Error(
-              `No se pudo obtener la información de la película ${imdbId} después de ${maxRetries} intentos: ${lastError.message}`
-            );
+            // A known failure keeps its own message; anything else reaches
+            // Sentry as it is.
+            throw lastError;
           }
 
           // Wait before retrying (exponential backoff)
@@ -666,7 +666,7 @@ async function lockList(tx: Prisma.TransactionClient, listId: number) {
     { status: ListStatus; ownerId: string | null }[]
   >`SELECT "status", "ownerId" FROM "List" WHERE "id" = ${listId} FOR UPDATE`;
   const list = rows[0];
-  if (!list) throw new ListActionError('Lista no encontrada');
+  if (!list) throw new AppError('Lista no encontrada');
   return list;
 }
 
@@ -677,7 +677,7 @@ async function lockListWithStatus(
 ) {
   const list = await lockList(tx, listId);
   if (list.status !== expectedStatus) {
-    throw new ListActionError(STALE_LIST_MESSAGE);
+    throw new AppError(STALE_LIST_MESSAGE);
   }
 }
 
@@ -702,10 +702,10 @@ export async function addMovieToList({
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === 'P2002') {
-        throw new ListActionError('La película ya está en la lista');
+        throw new AppError('La película ya está en la lista');
       }
       if (error.code === 'P2003') {
-        throw new ListActionError('Película no encontrada');
+        throw new AppError('Película no encontrada');
       }
     }
     throw error;
@@ -732,10 +732,10 @@ export async function removeMovieFromList({
       select: { addedById: true },
     });
     if (!entry) {
-      throw new ListActionError('La película no está en la lista');
+      throw new AppError('La película no está en la lista');
     }
     if (!canRemoveMovie(list, actor, entry.addedById)) {
-      throw new ListActionError('No autorizado');
+      throw new AppError('No autorizado');
     }
     await tx.movieList.deleteMany({ where: { listId, movieId } });
   });

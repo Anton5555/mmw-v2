@@ -1,3 +1,5 @@
+import { AppError } from '@/lib/errors';
+
 /** Largest avatar accepted. Vercel caps function request bodies at 4.5 MB. */
 export const AVATAR_MAX_BYTES = 4 * 1024 * 1024;
 
@@ -9,7 +11,7 @@ export const AVATAR_ERRORS = {
 } as const;
 
 /** A refused avatar. The message is Spanish and safe to show the member. */
-export class AvatarValidationError extends Error {
+export class AvatarValidationError extends AppError {
   constructor(reason: keyof typeof AVATAR_ERRORS) {
     super(AVATAR_ERRORS[reason]);
     this.name = 'AvatarValidationError';
