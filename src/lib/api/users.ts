@@ -4,6 +4,11 @@ import { prisma } from '@/lib/db';
 import { auth } from '../auth';
 import { deleteFile, uploadFile } from '../utils/s3';
 import { env } from '@/env';
+import {
+  AVATAR_MAX_BYTES,
+  AvatarValidationError,
+  detectImageType,
+} from '@/lib/uploads/avatar';
 import { getStreamingProviderOptions } from '@/lib/api/watch-availability';
 
 export const updateUser = async (data: ProfileFormValues) => {
@@ -43,24 +48,33 @@ export const updateUser = async (data: ProfileFormValues) => {
   let imageUrl = currentUser.image;
 
   if (data.image instanceof File) {
-    const fileExtension = data.image.name.split('.').pop();
-    const newImageKey = `${crypto.randomUUID()}.${fileExtension}`;
+    // The server decides what the file is: size first, then magic bytes. The
+    // name and `file.type` come from the client and are ignored.
+    if (data.image.size > AVATAR_MAX_BYTES) throw new AvatarValidationError('size');
+
+    const bytes = new Uint8Array(await data.image.arrayBuffer());
+    if (bytes.length > AVATAR_MAX_BYTES) throw new AvatarValidationError('size');
+
+    const detected = detectImageType(bytes);
+    if (!detected) throw new AvatarValidationError('type');
+
+    const newImageKey = `${userId}/${crypto.randomUUID()}.${detected.ext}`;
     const newImageUrl = `${env.STORAGE_PUBLIC_URL}/users/${newImageKey}`;
 
     await uploadFile({
-      file: data.image,
+      body: Buffer.from(bytes),
+      contentType: detected.contentType,
       key: newImageKey,
       bucket: 'users',
     });
 
-    if (currentUser.image) {
-      const oldImageKey = currentUser.image.replace(
-        `${env.STORAGE_PUBLIC_URL}/users/`,
-        ''
-      );
-
+    // Delete only objects in this member's own folder. `User.image` is a plain
+    // string, so a prefix check on the bucket alone would let a planted URL
+    // point at someone else's file. Old flat keys and Google URLs are left alone.
+    const ownPrefix = `${env.STORAGE_PUBLIC_URL}/users/${userId}/`;
+    if (currentUser.image?.startsWith(ownPrefix)) {
       await deleteFile({
-        key: oldImageKey,
+        key: currentUser.image.slice(`${env.STORAGE_PUBLIC_URL}/users/`.length),
         bucket: 'users',
       });
     }
