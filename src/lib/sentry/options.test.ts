@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { getSentryOptions } from './options';
+import { getSentryOptions, NODE_PROCESS_WARNING } from './options';
+
+describe('NODE_PROCESS_WARNING', () => {
+  it.each([
+    '(node:8) ExperimentalWarning: vm.USE_MAIN_CONTEXT_DEFAULT_LOADER is an experimental feature and might change at any time\n(Use `node --trace-warnings ...` to show where the warning was created)',
+    '(node:1234) [DEP0040] DeprecationWarning: The `punycode` module is deprecated.',
+  ])('matches Node process warnings', (message) => {
+    expect(NODE_PROCESS_WARNING.test(message)).toBe(true);
+  });
+
+  it.each([
+    'Error: something',
+    'Failed to send Telegram message',
+    'Error: (node:8) ExperimentalWarning: wrapped in an app error',
+    'No se pudo guardar la reseña',
+    '(node:8) MaxListenersExceededWarning: Possible EventEmitter memory leak detected.',
+  ])('does not match app errors or other Node warnings: %s', (message) => {
+    expect(NODE_PROCESS_WARNING.test(message)).toBe(false);
+  });
+});
 
 const DSN = 'https://public@example.ingest.sentry.io/1';
 

@@ -46,6 +46,17 @@ const SENTRY_DATA_COLLECTION = {
   frameContextLines: 5,
 } satisfies DeepRequired<DataCollection>;
 
+/**
+ * Node prints process warnings (`(node:8) ExperimentalWarning: ...`,
+ * `(node:1234) [DEP0040] DeprecationWarning: ...`) through console.error, so
+ * the server's captureConsole integration turns each one into a Sentry error.
+ * Used in `ignoreErrors` of the server config. Only Experimental and
+ * Deprecation warnings are dropped: others, like MaxListenersExceededWarning,
+ * can point at a real leak and stay visible. Ordinary app errors don't match.
+ */
+export const NODE_PROCESS_WARNING =
+  /^\(node:\d+\) (\[\w+\] )?(Experimental|Deprecation)Warning: /;
+
 export function getSentryOptions(
   env: Partial<Record<string, string | undefined>> = process.env,
 ) {

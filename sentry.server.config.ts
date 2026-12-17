@@ -1,8 +1,14 @@
 import * as Sentry from '@sentry/nextjs';
-import { getSentryOptions, SENTRY_TUNNEL_PATH } from '@/lib/sentry/options';
+import {
+  getSentryOptions,
+  NODE_PROCESS_WARNING,
+  SENTRY_TUNNEL_PATH,
+} from '@/lib/sentry/options';
 
 Sentry.init({
   ...getSentryOptions(),
+  // captureConsole would otherwise report Node's own process warnings.
+  ignoreErrors: [NODE_PROCESS_WARNING],
   integrations: [
     // Many actions catch an error, console.error it and return a friendly
     // message; this is how Sentry sees them.
