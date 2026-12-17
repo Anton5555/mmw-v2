@@ -9,3 +9,14 @@ export const getColorClass = (color: string): string => {
   };
   return colorMap[color] || 'bg-gray-500';
 };
+
+export const getTextColorClass = (color: string): string => {
+  const colorMap: Record<string, string> = {
+    'blue-500': 'text-blue-500',
+    'green-500': 'text-green-500',
+    'amber-500': 'text-amber-500',
+    'red-500': 'text-red-500',
+    'fuchsia-500': 'text-fuchsia-500',
+  };
+  return colorMap[color] || 'text-gray-500';
+};

@@ -692,7 +692,7 @@ export function NominationBuilder({
 
       {/* Sticky save footer */}
       {isNominationOpen && (
-        <footer className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-20 flex gap-4 rounded-2xl border border-border bg-zinc-950/80 p-4 shadow-2xl backdrop-blur-xl">
+        <footer className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-20 flex gap-4 rounded-2xl border border-border bg-zinc-950/80 p-4 shadow-2xl backdrop-blur-xl">
           <div className="hidden flex-1 self-center text-xs text-zinc-500 sm:block">
             {isSaved
               ? 'Podés seguir editando y guardar de nuevo.'

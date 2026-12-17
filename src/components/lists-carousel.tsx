@@ -12,8 +12,11 @@ import {
 import { Button } from './ui/button';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
-import { Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { useFilmSlate } from '@/lib/contexts/film-slate-context';
+
+// Past this many lists the dots are noise: switch to arrows and a counter.
+const MAX_DOTS = 8;
 
 export const ListsCarousel = ({
   lists,
@@ -104,22 +107,49 @@ export const ListsCarousel = ({
         </CarouselContent>
       </Carousel>
 
-      <div className="absolute bottom-6 right-0 left-0 flex justify-center gap-2 md:justify-start md:left-20">
-        {lists.map((_, i) => (
+      {lists.length <= MAX_DOTS ? (
+        <div className="absolute bottom-6 right-0 left-0 flex justify-center gap-2 md:justify-start md:left-20">
+          {lists.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => api?.scrollTo(i)}
+              aria-label={`Ir a lista ${i + 1}`}
+              className={cn(
+                // The bar is 4px tall; the ::after pad makes it a real tap target
+                'relative h-1 rounded-full transition-[width,background-color] duration-300 ease-out after:absolute after:-inset-x-1 after:-inset-y-3',
+                current === i
+                  ? 'w-8 bg-yellow-500'
+                  : 'w-2 bg-white/20 hover:bg-white/40'
+              )}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="pointer-events-none absolute bottom-4 right-0 left-0 flex items-center justify-center gap-1 md:justify-start md:left-20">
           <button
-            key={i}
-            onClick={() => api?.scrollTo(i)}
-            aria-label={`Ir a lista ${i + 1}`}
-            className={cn(
-              // The bar is 4px tall; the ::after pad makes it a real tap target
-              'relative h-1 rounded-full transition-[width,background-color] duration-300 ease-out after:absolute after:-inset-x-1 after:-inset-y-3',
-              current === i
-                ? 'w-8 bg-yellow-500'
-                : 'w-2 bg-white/20 hover:bg-white/40'
-            )}
-          />
-        ))}
-      </div>
+            type="button"
+            onClick={() => api?.scrollPrev()}
+            aria-label="Lista anterior"
+            className="pointer-events-auto flex size-10 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white active:scale-[0.97]"
+          >
+            <ChevronLeft className="size-5" />
+          </button>
+          <span
+            aria-live="polite"
+            className="min-w-[4.5rem] text-center text-sm font-medium tabular-nums text-white/80"
+          >
+            {current + 1} / {lists.length}
+          </span>
+          <button
+            type="button"
+            onClick={() => api?.scrollNext()}
+            aria-label="Lista siguiente"
+            className="pointer-events-auto flex size-10 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white active:scale-[0.97]"
+          >
+            <ChevronRight className="size-5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

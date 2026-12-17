@@ -233,6 +233,12 @@ Rejected: showing the member's own scores after close (same rule as Estadística
 
 Rejected: `next-safe-action` (a dependency for a 40-line helper); calling `Sentry.captureException` next to the console capture (two events per bug).
 
+### Lock down the Supabase Data API in a migration
+
+**Verified.** The Supabase anon key is public (`NEXT_PUBLIC_SUPABASE_ANON_KEY`, Realtime only), and Supabase's default grants let `anon` use the Data API on every `public` table, including `user`, `account` and `session`. Migration `supabase_rls_lockdown` enables RLS on every table, revokes `anon`/`authenticated` grants except `SELECT` on the three Realtime tables, and adds SELECT-only policies there. The app connects as the table owner, which bypasses RLS, so never use `FORCE ROW LEVEL SECURITY`. Role-naming statements are guarded because CI and fresh local Postgres without `scripts/db/supabase-roles.sql` have no such roles.
+
+Rejected: hand-run SQL (drifts after a reset), disabling the Data API in the dashboard only (not versioned).
+
 ## Rejected
 
 | Idea | Why it lost |

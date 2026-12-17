@@ -263,7 +263,7 @@ export function CreateListForm({ users }: { users: OwnerOption[] }) {
           </div>
         )}
 
-        <footer className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-20 flex gap-4 bg-zinc-950 p-4 rounded-xl border border-border">
+        <footer className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-20 flex gap-4 bg-zinc-950 p-4 rounded-xl border border-border">
           <Button
             variant="ghost"
             onClick={() => {

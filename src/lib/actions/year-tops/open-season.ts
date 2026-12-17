@@ -20,6 +20,7 @@ export async function openSeasonAction(input: OpenSeasonInput) {
 
       updateTag('year-tops');
       revalidatePath('/year-tops');
+      revalidatePath('/year-tops/admin');
       return {};
     }
   );

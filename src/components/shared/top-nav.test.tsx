@@ -14,6 +14,7 @@ vi.mock('@/components/movie/movie-search-palette', () => ({
 }));
 
 import { TopNav } from './top-nav';
+import { navItems } from '@/lib/nav-items';
 
 describe('TopNav search hint', () => {
   it('renders the Buscar… pill with the Ctrl K badge', () => {
@@ -21,5 +22,14 @@ describe('TopNav search hint', () => {
     expect(screen.getByText('Buscar…')).toBeTruthy();
     expect(screen.getByText('Ctrl K').tagName).toBe('KBD');
     expect(screen.getAllByLabelText('Buscar (Ctrl+K)')).toHaveLength(2);
+  });
+});
+
+describe('TopNav links', () => {
+  it('desktop nav starts with ¿Qué veo?', () => {
+    expect(navItems[0]).toEqual({ title: '¿Qué veo?', url: '/que-veo' });
+    render(<TopNav user={{ id: 'u1' } as never} />);
+    expect(screen.getAllByRole('link', { name: '¿Qué veo?' })[0].getAttribute('href')).toBe('/que-veo');
+    expect(screen.queryByLabelText('Abrir menú')).toBeNull();
   });
 });
