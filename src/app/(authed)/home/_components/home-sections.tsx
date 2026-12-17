@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { connection } from 'next/server';
+import { shuffle } from '@/lib/utils';
 import { getLists } from '@/lib/api/lists';
 import { getNextEvents } from '@/lib/api/events';
 import { getDailyRecommendation } from '@/lib/api/daily-recommendation';
@@ -16,7 +17,8 @@ export async function HomeListsCarousel({
 }) {
   // Read the request first so the lists query never runs during prerender.
   const params = await searchParams;
-  const lists = await getLists({ publishedOnly: true });
+  // Random order on every request, server-side so hydration matches.
+  const lists = shuffle(await getLists({ publishedOnly: true }));
 
   return <ListsCarousel lists={lists} verified={params.verified === 'true'} />;
 }
