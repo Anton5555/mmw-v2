@@ -14,6 +14,12 @@ const nextConfig: NextConfig = {
   // Enable Cache Components (new caching model)
   cacheComponents: true,
 
+  // Server actions default to a 1 MB body; avatars may be up to 4 MB
+  // (Vercel caps function request bodies at 4.5 MB).
+  experimental: {
+    serverActions: { bodySizeLimit: '4.5mb' },
+  },
+
   async headers() {
     // CSP is report-only until the allowlist is tuned against real reports (see
     // src/lib/security/csp.ts). No HSTS: Vercel already sends it.

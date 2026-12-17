@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { ZodError } from 'zod';
+import { AvatarValidationError } from '@/lib/uploads/avatar';
 
 export type UpdateUserResult = { ok: true } | { ok: false; error: string };
 
@@ -30,6 +31,9 @@ export const updateUserAction = async (
     revalidatePath('/');
     return { ok: true };
   } catch (error) {
+    if (error instanceof AvatarValidationError) {
+      return { ok: false, error: error.message };
+    }
     if (error instanceof ZodError) {
       return { ok: false, error: 'Revisá los datos del perfil.' };
     }
