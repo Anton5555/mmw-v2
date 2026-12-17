@@ -1,6 +1,7 @@
 'use server';
 
 import { updateTag } from 'next/cache';
+import { eventIdSchema } from '@/lib/validations/events';
 import { prisma } from '@/lib/db';
 import { AppError, NOT_AUTHORIZED, serverAction } from '@/lib/errors';
 import { requireUser } from '@/lib/auth-guards';
@@ -10,10 +11,11 @@ export async function deleteEventAction(eventId: string) {
     { name: 'deleteEventAction', fallback: 'No se pudo eliminar el evento' },
     async () => {
       const session = await requireUser();
+      const id = eventIdSchema.parse(eventId);
 
       // Verify event exists and user is the creator
       const event = await prisma.event.findUnique({
-        where: { id: eventId },
+        where: { id },
         select: { createdBy: true },
       });
 
@@ -27,7 +29,7 @@ export async function deleteEventAction(eventId: string) {
 
       // Delete the event
       await prisma.event.delete({
-        where: { id: eventId },
+        where: { id },
       });
 
       updateTag('events');

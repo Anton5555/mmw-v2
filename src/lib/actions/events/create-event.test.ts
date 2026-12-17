@@ -34,6 +34,39 @@ describe('createEventAction', () => {
     expect(updateTag).not.toHaveBeenCalled();
   });
 
+  it('keeps the time Date for a DISCORD event', async () => {
+    mocks.getSession.mockResolvedValue({ user: { id: 'user-1' } });
+    const time = new Date('2026-03-05T20:00:00Z');
+    await createEventAction({ ...input, type: 'DISCORD', year: 2026, time });
+    const { data } = mocks.eventCreate.mock.calls[0][0];
+    expect(data).toMatchObject({ type: 'DISCORD', year: 2026 });
+    expect(data.time).toBeInstanceOf(Date);
+    expect(data.time.getTime()).toBe(time.getTime());
+  });
+
+  it('creates a BIRTHDAY without year or time', async () => {
+    mocks.getSession.mockResolvedValue({ user: { id: 'user-1' } });
+    await createEventAction({ title: 'Cumple', month: 3, day: 5, type: 'BIRTHDAY' });
+    const { data } = mocks.eventCreate.mock.calls[0][0];
+    expect(data.type).toBe('BIRTHDAY');
+    expect(data.year).toBeUndefined();
+    expect(data.time).toBeUndefined();
+  });
+
+  it('rejects invalid input without touching the database', async () => {
+    mocks.getSession.mockResolvedValue({ user: { id: 'user-1' } });
+    await expect(createEventAction({ ...input, title: '' })).resolves.toEqual({
+      ok: false,
+      error: 'Los datos enviados no son válidos',
+    });
+    await expect(createEventAction({ ...input, month: 13 })).resolves.toEqual({
+      ok: false,
+      error: 'Los datos enviados no son válidos',
+    });
+    expect(mocks.eventCreate).not.toHaveBeenCalled();
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
   it('creates the event attributed to the session user and revalidates the events cache', async () => {
     mocks.getSession.mockResolvedValue({ user: { id: 'user-1' } });
     const result = await createEventAction(input);
