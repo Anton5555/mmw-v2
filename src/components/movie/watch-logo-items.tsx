@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 
 export type WatchLogoProvider = {
   id: number;
@@ -28,7 +28,7 @@ function WatchLogo({
     : provider.name;
 
   return provider.logoPath ? (
-    <Image
+    <AppImage
       src={`https://image.tmdb.org/t/p/w92${provider.logoPath}`}
       alt={provider.name}
       title={title}

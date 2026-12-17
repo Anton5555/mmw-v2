@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import Link from 'next/link';
 import { getCurrentSession } from '@/lib/get-session';
 import { getSeenOrRatedMovieIds } from '@/lib/api/movie-seen';
@@ -49,7 +49,7 @@ export async function QueVeoHome() {
                 className="relative block aspect-[2/3] overflow-hidden rounded-sm bg-card ring-1 ring-border transition-shadow hover:ring-primary/70"
               >
                 {movie.posterUrl && (
-                  <Image
+                  <AppImage
                     src={`https://image.tmdb.org/t/p/w500${movie.posterUrl}`}
                     alt={title}
                     fill

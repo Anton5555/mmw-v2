@@ -13,6 +13,7 @@
 ## React and Next
 
 - Functional components. Compiler is on, so skip manual memoization.
+- A TMDB image uses `AppImage` (`@/components/ui/app-image`) or `unoptimized`, never a bare `next/image`.
 - Keep server actions authenticated and Zod-parsed even if the page already redirected.
 - Do not pass whole Prisma rows into client components. Pass the fields the client renders.
 - Independent fetches in one function should start together (`Promise.all`). The IMDB LTA candidate loader already does this; match it.

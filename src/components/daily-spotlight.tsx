@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -28,7 +28,7 @@ export function DailySpotlight({ recommendation }: DailySpotlightProps) {
 
     return (
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border sm:aspect-video border-border bg-zinc-900 group animate-scale-in">
-        <Image
+        <AppImage
           src={movie.posterUrl || '/placeholder-poster.jpg'}
           alt={movie.title}
           fill
@@ -73,7 +73,7 @@ export function DailySpotlight({ recommendation }: DailySpotlightProps) {
 
     return (
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border sm:aspect-video border-border bg-zinc-900 group animate-scale-in">
-        <Image
+        <AppImage
           src={list.imgUrl || '/placeholder-list.jpg'}
           alt={list.name}
           fill

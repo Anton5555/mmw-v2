@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -147,7 +147,7 @@ function PreviewList({ preview }: { preview: OscarEditionPreview }) {
               {category.nominees.map((nominee, i) => (
                 <li key={`${nominee.name}-${i}`} className="flex items-center gap-3 text-sm">
                   {nominee.movie?.posterUrl ? (
-                    <Image
+                    <AppImage
                       src={nominee.movie.posterUrl}
                       alt=""
                       width={24}

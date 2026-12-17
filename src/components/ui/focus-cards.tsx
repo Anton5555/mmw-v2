@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import Link from 'next/link';
 import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
@@ -31,7 +31,7 @@ export const Card = ({
       )}
     >
       <div className="h-full w-full relative">
-        <Image
+        <AppImage
           src={card.src}
           alt={card.title}
           fill

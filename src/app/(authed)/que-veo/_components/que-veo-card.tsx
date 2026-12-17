@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import { Film } from 'lucide-react';
 import { useOpenMovieSheet } from '@/components/movie/movie-sheet-host';
 import type { QueVeoMovie } from '@/lib/api/watch-availability';
@@ -22,7 +22,7 @@ export function QueVeoCard({ movie }: { movie: QueVeoMovie }) {
       >
         <div className="relative aspect-[2/3] overflow-hidden bg-background">
           {movie.posterUrl ? (
-            <Image
+            <AppImage
               src={`https://image.tmdb.org/t/p/w500${movie.posterUrl}`}
               alt={title}
               fill
@@ -53,7 +53,7 @@ export function QueVeoCard({ movie }: { movie: QueVeoMovie }) {
               className="relative size-6 shrink-0 overflow-hidden rounded-md bg-zinc-800"
             >
               {provider.logoPath && (
-                <Image
+                <AppImage
                   src={`https://image.tmdb.org/t/p/w92${provider.logoPath}`}
                   alt={provider.name}
                   fill

@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import { Calendar, Film } from 'lucide-react';
 import ReactCountryFlag from 'react-country-flag';
 import { cn } from '@/lib/utils';
@@ -40,7 +40,7 @@ export function MovieHero({
         !compact && '-mt-11 flex min-h-[50svh] items-end md:min-h-[60svh]'
       )}
     >
-      <Image
+      <AppImage
         src={`https://image.tmdb.org/t/p/original${movie.posterUrl}`}
         alt={displayTitle}
         fill
@@ -74,7 +74,7 @@ export function MovieHero({
               className={cn('relative', compact ? 'self-start' : 'hidden md:block')}
             >
               <div className="aspect-[2/3] overflow-hidden rounded-sm ring-1 ring-border">
-                <Image
+                <AppImage
                   src={`https://image.tmdb.org/t/p/w500${movie.posterUrl}`}
                   alt={displayTitle}
                   fill

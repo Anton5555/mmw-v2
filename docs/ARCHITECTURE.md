@@ -97,6 +97,12 @@ Sentry (org `anton-uc`, project `mmw-v2`, free Developer plan) receives errors f
 - `/api/cron/daily-events` runs inside `Sentry.withMonitor('daily-events')` (`50 2 * * *` UTC, same as `vercel.json`), so a missed or failed run opens an issue. Only production sends check-ins (Vercel runs crons only there), so a manual call on a preview does not create a monitor environment that then misses every day.
 - No session replays, profiling or Sentry logs.
 
+## Images
+
+- TMDB posters and logos go through `AppImage` (`src/components/ui/app-image.tsx`), which sets a loader (`src/lib/tmdb-image-loader.ts`) that points at TMDB's own fixed sizes (`w92` to `w780`, then `original`). The browser loads them from TMDB's CDN, so they cost no Vercel image transformations. The loader never goes above the size already in `src` (a `w500` src never loads `w780`), and only an `original` src can scale up to `original`. Next's smallest requested width is 300 (`imageSizes`). In dev, Next logs a "loader does not implement width" warning for `fill` images whose `src` already equals the picked size; that is expected and production is unaffected. Use `AppImage` for any new TMDB image. Supabase, Letterboxd and `/brand` images keep the default `next/image` loader.
+- Preview deployments set `images.unoptimized` (`VERCEL_ENV === 'preview'` in `next.config.ts`), so every image on a preview loads straight from its source with no Vercel resizing. Why: the Hobby plan includes 5,000 transformations a month, and new ones fail with HTTP 402 once it is used up; previews are not used yet. Revisit when previews get their own database and are used for real review: decide whether to turn optimization back on there, knowing previews then share the production project's transformation allowance.
+- `imageSizes` / `deviceSizes` stay as they are: new widths would make the remaining Supabase and Letterboxd images transform again.
+
 ## Mobile app (PWA and Android TWA)
 
 **Verified** for the repo side. The APK build itself happens on a developer machine (see [android/README.md](../android/README.md)).

@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import Link from 'next/link';
 import type { MyNominationSummary } from '@/lib/api/imdb-lta';
 import { posterSrc } from '@/lib/poster-src';
@@ -75,7 +75,7 @@ export function RevisarMyNominations({
                 className="relative block aspect-[2/3] overflow-hidden rounded-xl border border-border bg-zinc-900 transition-colors hover:border-yellow-400/60"
               >
                 {src ? (
-                  <Image
+                  <AppImage
                     src={src}
                     alt={movie.title}
                     fill

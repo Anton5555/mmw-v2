@@ -233,6 +233,12 @@ Rejected: showing the member's own scores after close (same rule as Estadística
 
 Rejected: `next-safe-action` (a dependency for a 40-line helper); calling `Sentry.captureException` next to the console capture (two events per bug).
 
+### TMDB images bypass Vercel image optimization; previews do not optimize images
+
+**Verified.** The Hobby plan includes 5,000 image transformations a month and reached 5,501 in Dec 2026; new ones then fail with HTTP 402. Nearly all of them were TMDB posters and provider logos, which TMDB's CDN already serves at fixed sizes. `AppImage` gives those images a loader that requests the closest TMDB size directly, so they cost nothing and still scale responsively. Supabase, Letterboxd and `/brand` images keep Vercel optimization. Preview deployments set `images.unoptimized` (`VERCEL_ENV === 'preview'`): previews are not used yet. Revisit when previews get their own database.
+
+Rejected: a global `loaderFile` (`images.loader: 'custom'` may stop `/_next/image` working for the other hosts); changing `imageSizes` / `deviceSizes` (new widths make the remaining images transform again).
+
 ### Lock down the Supabase Data API in a migration
 
 **Verified.** The Supabase anon key is public (`NEXT_PUBLIC_SUPABASE_ANON_KEY`, Realtime only), and Supabase's default grants let `anon` use the Data API on every `public` table, including `user`, `account` and `session`. Migration `supabase_rls_lockdown` enables RLS on every table, revokes `anon`/`authenticated` grants except `SELECT` on the three Realtime tables, and adds SELECT-only policies there. The app connects as the table owner, which bypasses RLS, so never use `FORCE ROW LEVEL SECURITY`. Role-naming statements are guarded because CI and fresh local Postgres without `scripts/db/supabase-roles.sql` have no such roles.

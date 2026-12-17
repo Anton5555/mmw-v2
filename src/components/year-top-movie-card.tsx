@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import Link from 'next/link';
 import { InfoPopover } from '@/components/ui/info-popover';
 import { ParticipantAvatar, getParticipantDisplayName } from './participant-avatar';
@@ -37,7 +37,7 @@ export function YearTopMovieCard({ movie, totalPoints, pickType }: YearTopMovieC
         >
           <div className="aspect-[2/3] relative overflow-hidden bg-background">
             {movie.posterUrl ? (
-              <Image
+              <AppImage
                 src={movie.posterUrl.startsWith('http') ? movie.posterUrl : `https://image.tmdb.org/t/p/w500${movie.posterUrl}`}
                 alt={displayTitle}
                 fill
