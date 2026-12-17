@@ -36,6 +36,8 @@
 5. `pnpm db:migrate:deploy` against your local database (the one in `.env` `DIRECT_URL`).
 6. Commit the migration folder with the schema change. Production applies it on its own: the Vercel production build runs `pnpm db:migrate:deploy` before `pnpm build` (`vercel.json`), and a failed migration fails the deploy. Previews do not migrate. Do not also run it against production by hand ([DECISIONS.md](DECISIONS.md) "Production migrations belong on the Vercel production build").
 
+A migration that creates a table in `public` also adds `ALTER TABLE "<name>" ENABLE ROW LEVEL SECURITY;` to its SQL. Never grant anything to `anon` or `authenticated`, except SELECT on a table Supabase Realtime streams. The app connects as the table owner, so RLS does not affect Prisma. It keeps the table out of the public Data API (see [SUPABASE_REALTIME.md](SUPABASE_REALTIME.md)).
+
 `postinstall` runs `prisma generate`, so install needs `DIRECT_URL` (CI sets a dummy localhost URL).
 
 If `generated/prisma` is half-written and generate fails, delete that directory and run `pnpm db:generate` again.
