@@ -7,6 +7,7 @@ import { signIn, signUp } from '@/lib/auth-client';
 import { useEffect } from 'react';
 import { AuthDivider, GoogleButton } from '@/components/auth/google-button';
 import { toast } from 'sonner';
+import type { VerifyVipCodeResult } from './actions';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -22,8 +23,17 @@ import {
 } from '@/components/ui/form';
 
 interface SignUpFormProps {
-  verifyVipCode: (code: string) => Promise<boolean>;
+  verifyVipCode: (code: string) => Promise<VerifyVipCodeResult>;
 }
+
+const VIP_ERROR_MESSAGES: Record<
+  Extract<VerifyVipCodeResult, { ok: false }>['error'],
+  string
+> = {
+  invalid: 'El código VIP es incorrecto',
+  rate_limited: 'Demasiados intentos. Probá de nuevo en unos minutos.',
+  unavailable: 'No pudimos verificar el código. Probá de nuevo.',
+};
 
 export default function SignUpForm({ verifyVipCode }: SignUpFormProps) {
   const router = useRouter();
@@ -57,8 +67,9 @@ export default function SignUpForm({ verifyVipCode }: SignUpFormProps) {
     try {
       if (!(await form.trigger('vipCode'))) return;
 
-      if (!(await verifyVipCode(form.getValues('vipCode')))) {
-        form.setError('vipCode', { message: 'El código VIP es incorrecto' });
+      const vip = await verifyVipCode(form.getValues('vipCode'));
+      if (!vip.ok) {
+        form.setError('vipCode', { message: VIP_ERROR_MESSAGES[vip.error] });
         return;
       }
 
@@ -76,12 +87,10 @@ export default function SignUpForm({ verifyVipCode }: SignUpFormProps) {
 
   const onSubmit = async (data: SignUpFormValues) => {
     try {
-      const isValidVipCode = await verifyVipCode(data.vipCode);
+      const vip = await verifyVipCode(data.vipCode);
 
-      if (!isValidVipCode) {
-        form.setError('vipCode', {
-          message: 'El código VIP es incorrecto',
-        });
+      if (!vip.ok) {
+        form.setError('vipCode', { message: VIP_ERROR_MESSAGES[vip.error] });
         return;
       }
 
