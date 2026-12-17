@@ -21,6 +21,8 @@ const IMAGE_ORIGINS = [
   'https://image.tmdb.org',
   'https://a.ltrbxd.com',
   'https://lh3.googleusercontent.com',
+  // react-country-flag's `svg` mode loads flag SVGs from its default CDN.
+  'https://cdn.jsdelivr.net',
 ];
 
 function parseUrl(value: string): URL | undefined {

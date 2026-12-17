@@ -47,6 +47,13 @@ describe('buildCsp', () => {
     );
   });
 
+  it('allows the country-flag CDN in img-src', () => {
+    const img = buildCsp(base)
+      .policy.split('; ')
+      .find((d) => d.startsWith('img-src'));
+    expect(img).toContain('https://cdn.jsdelivr.net');
+  });
+
   it('adds unsafe-eval only in development', () => {
     expect(buildCsp(base).policy).not.toContain("'unsafe-eval'");
     expect(buildCsp({ ...base, isDev: true }).policy).toContain(
