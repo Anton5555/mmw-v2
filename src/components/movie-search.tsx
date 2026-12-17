@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import Image from 'next/image';
 import { toast } from 'sonner';
+import * as Sentry from '@sentry/nextjs';
 import { Film, Loader2, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -11,7 +12,8 @@ import { searchNominationsAction } from '@/lib/actions/imdb-lta/search-nominatio
 import { importTmdbMovieAction } from '@/lib/actions/movies/import-tmdb-movie';
 import { searchTmdbMoviesAction } from '@/lib/actions/movies/search-tmdb';
 import type { MovieCardData, TmdbSearchResult } from '@/lib/api/movies';
-import type { ListActionResult } from '@/lib/lists/action-result';
+import type { ActionResult } from '@/lib/errors';
+import { CONNECTION_ERROR } from '@/lib/run-action';
 import { posterSrc } from '@/lib/poster-src';
 import { IMDB_ID_REGEX } from '@/lib/validations/imdb-lta';
 
@@ -19,7 +21,7 @@ type MovieSearchProps = {
   /** Called with the movie the user picked (suggestion click, Enter, or IMDb id lookup). */
   onSelect: (
     movie: MovieCardData
-  ) => Promise<ListActionResult | void> | ListActionResult | void;
+  ) => Promise<ActionResult | void> | ActionResult | void;
   /** Movie ids already in the target: shown as "Ya está en la lista" and not selectable. */
   excludedIds?: number[];
   disabled?: boolean;
@@ -45,7 +47,8 @@ async function fetchTmdbResults(q: string): Promise<TmdbSearchResult[] | null> {
   try {
     const res = await searchTmdbMoviesAction(q);
     return res.ok ? res.results : null;
-  } catch {
+  } catch (error) {
+    Sentry.captureException(error);
     return null;
   }
 }
@@ -143,7 +146,8 @@ export function MovieSearch({
             });
           }
         }
-      } catch {
+      } catch (error) {
+        Sentry.captureException(error);
         if (reqId.current === id) setSuggestions([]);
       } finally {
         if (reqId.current === id) setIsSearching(false);
@@ -192,9 +196,9 @@ export function MovieSearch({
       }
       reset();
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'Error al agregar la película'
-      );
+      // The call itself failed (network, deploy skew); action failures return above.
+      Sentry.captureException(error);
+      toast.error(CONNECTION_ERROR);
     } finally {
       setPendingId(null);
       setTimeout(() => inputRef.current?.focus(), 0);
@@ -211,8 +215,9 @@ export function MovieSearch({
         return;
       }
       await select(res.movie, true);
-    } catch {
-      toast.error('Error al agregar la película');
+    } catch (error) {
+      Sentry.captureException(error);
+      toast.error(CONNECTION_ERROR);
     } finally {
       setPendingTmdbId(null);
     }
@@ -248,8 +253,9 @@ export function MovieSearch({
           return;
         }
         setMessage(result.message);
-      } catch {
-        setMessage('No se pudo conectar. Probá de nuevo.');
+      } catch (error) {
+        Sentry.captureException(error);
+        setMessage(CONNECTION_ERROR);
       }
     });
   };

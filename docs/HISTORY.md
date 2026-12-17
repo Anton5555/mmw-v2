@@ -40,7 +40,7 @@ The proxy treated a leftover cookie as a logged-in user and the layout then fail
 
 ## UI history worth not repeating
 
-- Post-it board (2026-01) went through grid libraries, realtime, and a "maximum update depth" loop on create. The feature shipped and was later disabled with `BOARD_ENABLED`. Do not revive a second board implementation.
+- Post-it board (2026-01) went through grid libraries, realtime, and a "maximum update depth" loop on create. The feature shipped and was later disabled with `BOARD_ENABLED`; the code stayed in the tree behind the flag (proxy redirected `/board` to `/home`, sidebar entry hidden) until Dec 2026, when it was deleted with its table (see DECISIONS "Board deleted"). Do not revive a second board implementation.
 - Country filters were duplicated on list and MAM toolbars (three country comboboxes). The fix was to delete the extras, not to add another. Source: [Broken search filter in movie lists](e8ac3853-c253-4b3a-8758-6910c5c8f2ba).
 - MAM rank is a cached column. Changing pick scores in SQL without `mam:refresh-scores` leaves the grid lying. That happened during early imports.
 - Home spotlight's first sketch was weekday-themed (top 100 on one day, a member's five on another). The code that landed is a three-way rotation by date seed, with movies limited to `mamRank <= 100`. The weekday script is **historical**.

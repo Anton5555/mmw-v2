@@ -239,7 +239,7 @@ describe('announcing winners', () => {
         categoryId: edition.categories[0].id,
         nomineeId: edition.categories[0].nominees[0].id,
       })
-    ).resolves.toMatchObject({ ok: false, error: expect.stringContaining('No tienes permisos') });
+    ).resolves.toMatchObject({ ok: false, error: 'No autorizado' });
 
     expect((await prisma.oscarCategory.findMany()).every((c) => c.winnerId === null)).toBe(true);
   });

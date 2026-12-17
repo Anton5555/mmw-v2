@@ -8,6 +8,8 @@ export const getMonthEventsSchema = z.object({
 
 export type GetMonthEventsSchema = z.infer<typeof getMonthEventsSchema>;
 
+export const eventIdSchema = z.string().min(1);
+
 export const createEventSchema = z
   .object({
     title: z.string().min(1, { error: 'El título es requerido' }),

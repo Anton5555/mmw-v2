@@ -1,6 +1,10 @@
 'use server';
 
-import { UpdateEventFormValues } from '@/lib/validations/events';
+import {
+  eventIdSchema,
+  updateEventSchema,
+  type UpdateEventFormValues,
+} from '@/lib/validations/events';
 import { updateTag } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { AppError, NOT_AUTHORIZED, serverAction } from '@/lib/errors';
@@ -14,10 +18,12 @@ export async function updateEventAction(
     { name: 'updateEventAction', fallback: 'Error al actualizar el evento' },
     async () => {
       const session = await requireUser();
+      const id = eventIdSchema.parse(eventId);
+      const data = updateEventSchema.parse(input);
 
       // Verify event exists and user is the creator
       const event = await prisma.event.findUnique({
-        where: { id: eventId },
+        where: { id },
         select: { createdBy: true },
       });
 
@@ -31,15 +37,15 @@ export async function updateEventAction(
 
       // Update the event
       const updatedEvent = await prisma.event.update({
-        where: { id: eventId },
+        where: { id },
         data: {
-          title: input.title,
-          description: input.description,
-          month: input.month,
-          day: input.day,
-          year: input.year,
-          time: input.time,
-          type: input.type,
+          title: data.title,
+          description: data.description,
+          month: data.month,
+          day: data.day,
+          year: data.year,
+          time: data.time,
+          type: data.type,
         },
       });
 

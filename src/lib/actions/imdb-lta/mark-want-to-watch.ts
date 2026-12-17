@@ -1,5 +1,6 @@
 'use server';
 
+import { logBackgroundTelegramError } from '@/lib/utils/telegram-error';
 import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { markWantToWatch } from '@/lib/api/imdb-lta';
@@ -24,7 +25,7 @@ export async function markWantToWatchAction(movieId: number) {
       // serverless and can flush on the next action (one-step-behind notifications).
       after(() =>
         notifyWantToWatch(userId, pinnedMovieId).catch((error) => {
-          console.error('Failed to notify Quiero ver on Telegram:', error);
+          logBackgroundTelegramError('Failed to notify Quiero ver on Telegram:', error);
         })
       );
 

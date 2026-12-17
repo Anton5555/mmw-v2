@@ -5,6 +5,8 @@ import {
   type User,
 } from '@generated/prisma/client';
 import { prisma } from '@/lib/db';
+import { AppError } from '@/lib/errors';
+import { withTelegramError } from '@/lib/utils/telegram-error';
 import {
   getMovieBackdrops,
   getMovieById,
@@ -130,14 +132,14 @@ async function resolveTmdbId(movie: {
   if (movie.tmdbId) return movie.tmdbId;
   const found = await getMovieById(movie.imdbId);
   if (!found?.id) {
-    throw new Error('No se encontró la película en TMDB');
+    throw new AppError('No se encontró la película en TMDB');
   }
   return found.id;
 }
 
 function pickBackdrop(backdrops: TMDBBackdrop[]): TMDBBackdrop {
   if (backdrops.length === 0) {
-    throw new Error('Esta película no tiene fotogramas en TMDB');
+    throw new AppError('Esta película no tiene fotogramas en TMDB');
   }
   const pool = backdrops.slice(0, BACKDROP_CANDIDATE_CAP);
   return pool[Math.floor(Math.random() * pool.length)]!;
@@ -218,7 +220,7 @@ function assertCanRun(
   actor: TriviaActor
 ) {
   if (!canRunTriviaGame(game, actor)) {
-    throw new Error('No estás conduciendo esta trivia');
+    throw new AppError('No estás conduciendo esta trivia');
   }
 }
 
@@ -243,12 +245,12 @@ export async function createTriviaDraft(
 ): Promise<TriviaGameView> {
   const existing = await getOpenGame();
   if (existing) {
-    throw new Error('Ya hay una trivia en curso o en borrador');
+    throw new AppError('Ya hay una trivia en curso o en borrador');
   }
 
   const eligible = await loadEligibleMovies();
   if (eligible.length === 0) {
-    throw new Error('No quedan películas sin lotear para la trivia');
+    throw new AppError('No quedan películas sin lotear para la trivia');
   }
 
   // Try a few times in case a movie has no backdrops.
@@ -276,7 +278,7 @@ export async function createTriviaDraft(
       lastError =
         error instanceof Error ? error : new Error('Error al armar el borrador');
       if (isUniqueViolation(error)) {
-        throw new Error('Ya hay una trivia en curso o en borrador');
+        throw new AppError('Ya hay una trivia en curso o en borrador');
       }
     }
   }
@@ -288,7 +290,7 @@ export async function discardTriviaDraft(): Promise<void> {
   const game = await getOpenGame();
   if (!game) return;
   if (game.status !== ImdbLtaTriviaStatus.DRAFT) {
-    throw new Error('Solo se puede descartar un borrador');
+    throw new AppError('Solo se puede descartar un borrador');
   }
   await prisma.imdbLtaTriviaGame.delete({ where: { id: game.id } });
 }
@@ -298,7 +300,7 @@ export async function rerollTriviaMovie(
 ): Promise<TriviaGameView> {
   const game = await getOpenGame();
   if (!game || game.status !== ImdbLtaTriviaStatus.DRAFT) {
-    throw new Error('No hay un borrador para cambiar de película');
+    throw new AppError('No hay un borrador para cambiar de película');
   }
 
   await prisma.imdbLtaTriviaGame.delete({ where: { id: game.id } });
@@ -308,7 +310,7 @@ export async function rerollTriviaMovie(
 export async function rerollTriviaImage(): Promise<TriviaGameView> {
   const game = await getOpenGame();
   if (!game || game.status !== ImdbLtaTriviaStatus.DRAFT) {
-    throw new Error('No hay un borrador para cambiar de imagen');
+    throw new AppError('No hay un borrador para cambiar de imagen');
   }
 
   const tmdbId = await resolveTmdbId(game.movie);
@@ -396,16 +398,16 @@ export async function startTriviaGame(
       select: { id: true },
     });
     if (!host) {
-      throw new Error('No se encontró a quien va a conducir');
+      throw new AppError('No se encontró a quien va a conducir');
     }
   }
 
   const game = await getOpenGame();
   if (!game || game.status !== ImdbLtaTriviaStatus.DRAFT) {
-    throw new Error('No hay un borrador para empezar');
+    throw new AppError('No hay un borrador para empezar');
   }
   if (!matchesExpectation(game, expected)) {
-    throw new Error(STALE_DRAFT_MESSAGE);
+    throw new AppError(STALE_DRAFT_MESSAGE);
   }
 
   // The crop fields are part of the claim so a reroll that lands between the
@@ -432,17 +434,19 @@ export async function startTriviaGame(
       current?.status === ImdbLtaTriviaStatus.DRAFT &&
       current.id === expected.gameId
     ) {
-      throw new Error(STALE_DRAFT_MESSAGE);
+      throw new AppError(STALE_DRAFT_MESSAGE);
     }
-    throw new Error('La trivia ya fue iniciada');
+    throw new AppError('La trivia ya fue iniciada');
   }
 
   try {
     const photo = await renderStepBuffer(game, 1);
-    const sent = await sendTelegramPhotoUpload(photo, {
-      chatId: getLtaTelegramChatId(),
-      caption: formatTriviaStartCaption(game.number),
-    });
+    const sent = await withTelegramError(() =>
+      sendTelegramPhotoUpload(photo, {
+        chatId: getLtaTelegramChatId(),
+        caption: formatTriviaStartCaption(game.number),
+      })
+    );
     const messageId = sent.result?.message_id;
     if (messageId == null) {
       throw new Error('Telegram no devolvió message_id');
@@ -474,14 +478,14 @@ export async function revealNextImage(
 ): Promise<TriviaGameView> {
   const game = await getOpenGame();
   if (!game || game.status !== ImdbLtaTriviaStatus.ACTIVE) {
-    throw new Error('No hay una trivia activa');
+    throw new AppError('No hay una trivia activa');
   }
   assertCanRun(game, actor);
   if (game.rootMessageId == null) {
     throw new Error('Falta el mensaje raíz de Telegram');
   }
   if (game.imageStep >= TRIVIA_IMAGE_STEP_COUNT) {
-    throw new Error('La imagen ya está completamente revelada');
+    throw new AppError('La imagen ya está completamente revelada');
   }
 
   const nextStep = game.imageStep + 1;
@@ -494,16 +498,18 @@ export async function revealNextImage(
     data: { imageStep: nextStep },
   });
   if (claimed.count !== 1) {
-    throw new Error('Alguien ya reveló este paso');
+    throw new AppError('Alguien ya reveló este paso');
   }
 
   try {
     const photo = await renderStepBuffer(game, nextStep);
-    await sendTelegramPhotoUpload(photo, {
-      chatId: getLtaTelegramChatId(),
-      replyToMessageId: game.rootMessageId,
-      caption: `Revelación ${nextStep}/${TRIVIA_IMAGE_STEP_COUNT}`,
-    });
+    await withTelegramError(() =>
+      sendTelegramPhotoUpload(photo, {
+        chatId: getLtaTelegramChatId(),
+        replyToMessageId: game.rootMessageId!,
+        caption: `Revelación ${nextStep}/${TRIVIA_IMAGE_STEP_COUNT}`,
+      })
+    );
   } catch (error) {
     await prisma.imdbLtaTriviaGame.update({
       where: { id: game.id },
@@ -529,7 +535,7 @@ async function finishGame(input: {
     include: gameInclude,
   });
   if (!game || game.status !== ImdbLtaTriviaStatus.ACTIVE) {
-    throw new Error('No hay una trivia activa');
+    throw new AppError('No hay una trivia activa');
   }
   if (game.rootMessageId == null) {
     throw new Error('Falta el mensaje raíz de Telegram');
@@ -548,16 +554,18 @@ async function finishGame(input: {
     },
   });
   if (claimed.count !== 1) {
-    throw new Error('La trivia ya fue cerrada');
+    throw new AppError('La trivia ya fue cerrada');
   }
 
   try {
     if (game.imageStep < TRIVIA_IMAGE_STEP_COUNT) {
       const photo = await renderStepBuffer(game, TRIVIA_IMAGE_STEP_COUNT);
-      await sendTelegramPhotoUpload(photo, {
-        chatId: getLtaTelegramChatId(),
-        replyToMessageId: game.rootMessageId,
-      });
+      await withTelegramError(() =>
+        sendTelegramPhotoUpload(photo, {
+          chatId: getLtaTelegramChatId(),
+          replyToMessageId: game.rootMessageId!,
+        })
+      );
     }
 
     const directors = game.movie.directors.map((d) => d.director.name);
@@ -582,19 +590,21 @@ async function finishGame(input: {
       scoreboard = await listTriviaScoreboard();
     }
 
-    await sendTelegramMessage(
-      formatTriviaSolvedMessage({
-        title: game.movie.title,
-        year,
-        directors,
-        winnerName,
-        winnerWins,
-        scoreboard,
-      }),
-      {
-        chatId: getLtaTelegramChatId(),
-        replyToMessageId: game.rootMessageId,
-      }
+    await withTelegramError(() =>
+      sendTelegramMessage(
+        formatTriviaSolvedMessage({
+          title: game.movie.title,
+          year,
+          directors,
+          winnerName,
+          winnerWins,
+          scoreboard,
+        }),
+        {
+          chatId: getLtaTelegramChatId(),
+          replyToMessageId: game.rootMessageId!,
+        }
+      )
     );
   } catch (error) {
     await prisma.imdbLtaTriviaGame.update({
@@ -625,16 +635,16 @@ export async function solveTriviaGame(
     select: { id: true },
   });
   if (!winner) {
-    throw new Error('Usuario ganador no encontrado');
+    throw new AppError('Usuario ganador no encontrado');
   }
 
   const game = await getOpenGame();
   if (!game || game.status !== ImdbLtaTriviaStatus.ACTIVE) {
-    throw new Error('No hay una trivia activa');
+    throw new AppError('No hay una trivia activa');
   }
   assertCanRun(game, actor);
   if (game.hostUserId === winnerUserId) {
-    throw new Error('Quien conduce la trivia no puede ganarla');
+    throw new AppError('Quien conduce la trivia no puede ganarla');
   }
 
   return finishGame({
@@ -649,7 +659,7 @@ export async function abandonTriviaGame(
 ): Promise<TriviaGameView> {
   const game = await getOpenGame();
   if (!game || game.status !== ImdbLtaTriviaStatus.ACTIVE) {
-    throw new Error('No hay una trivia activa');
+    throw new AppError('No hay una trivia activa');
   }
   assertCanRun(game, actor);
 

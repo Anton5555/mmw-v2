@@ -1,5 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppError } from '@/lib/errors';
+import { TelegramSendError } from '@/lib/utils/telegram-error';
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -68,7 +70,7 @@ describe('openBonusNominationWindowAction', () => {
     mocks.getSession.mockResolvedValue(USER);
     await expect(openBonusNominationWindowAction()).resolves.toEqual({
       ok: false,
-      error: 'Solo admins pueden manejar la nominación extra',
+      error: 'No autorizado',
     });
     expect(mocks.bonus.openBonusNominationWindow).not.toHaveBeenCalled();
   });
@@ -85,7 +87,9 @@ describe('openBonusNominationWindowAction', () => {
   });
 
   it('says the window is open when only Telegram failed', async () => {
-    mocks.notify.notifyBonusOpened.mockRejectedValue(new Error('chat not found'));
+    mocks.notify.notifyBonusOpened.mockRejectedValue(
+      new TelegramSendError('chat not found')
+    );
     const result = await openBonusNominationWindowAction();
     expect(result).toMatchObject({ ok: false });
     expect(result.ok === false && result.error).toBe(
@@ -93,9 +97,20 @@ describe('openBonusNominationWindowAction', () => {
     );
   });
 
+  it('a database error while announcing gets the fallback, not its message', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.notify.notifyBonusOpened.mockRejectedValue(
+      new Error('Invalid prisma.imdbLtaNotification.create() invocation')
+    );
+    await expect(openBonusNominationWindowAction()).resolves.toEqual({
+      ok: false,
+      error: 'No se pudo abrir la nominación extra',
+    });
+  });
+
   it('passes the one-shot refusal through', async () => {
     mocks.bonus.openBonusNominationWindow.mockRejectedValue(
-      new Error('La nominación extra ya se usó esta temporada')
+      new AppError('La nominación extra ya se usó esta temporada')
     );
     await expect(openBonusNominationWindowAction()).resolves.toEqual({
       ok: false,
@@ -149,7 +164,7 @@ describe('addBonusNominationAction', () => {
   it('returns the rule that blocked the add', async () => {
     mocks.getSession.mockResolvedValue(USER);
     mocks.bonus.addBonusNomination.mockRejectedValue(
-      new Error('Ya elegiste tu película extra')
+      new AppError('Ya elegiste tu película extra')
     );
     await expect(addBonusNominationAction(7)).resolves.toEqual({
       ok: false,
@@ -161,12 +176,14 @@ describe('addBonusNominationAction', () => {
 describe('search and lookup', () => {
   it('require a session', async () => {
     mocks.getSession.mockResolvedValue(null);
-    await expect(searchBonusCandidatesAction('Heat')).rejects.toThrow(
-      'No autorizado'
-    );
-    await expect(lookupBonusCandidateAction('Heat')).rejects.toThrow(
-      'No autorizado'
-    );
+    await expect(searchBonusCandidatesAction('Heat')).resolves.toEqual({
+      ok: false,
+      error: 'No autorizado',
+    });
+    await expect(lookupBonusCandidateAction('Heat')).resolves.toEqual({
+      ok: false,
+      error: 'No autorizado',
+    });
     expect(mocks.bonus.searchBonusCandidates).not.toHaveBeenCalled();
     expect(mocks.bonus.lookupBonusCandidate).not.toHaveBeenCalled();
   });

@@ -1,7 +1,5 @@
 'use server';
 
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
 import { revalidatePath, updateTag } from 'next/cache';
 import { z } from 'zod';
 import {
@@ -15,28 +13,10 @@ import {
   startTriviaGame,
   type TriviaActor,
 } from '@/lib/api/imdb-lta-trivia';
+import { serverAction } from '@/lib/errors';
+import { requireAdmin, requireUser } from '@/lib/auth-guards';
 
-async function requireUser() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user) {
-    throw new Error('No autorizado');
-  }
-
-  return session;
-}
-
-async function requireAdmin() {
-  const session = await requireUser();
-
-  if (session.user.role !== 'admin') {
-    throw new Error('Solo admins pueden manejar la trivia');
-  }
-
-  return session;
-}
+const FALLBACK = 'No se pudo completar la acción';
 
 /**
  * Admins, or the member hosting the ACTIVE game. The API checks the host
@@ -68,112 +48,106 @@ const winnerSchema = z.object({
   winnerUserId: z.string().min(1),
 });
 
-export type TriviaActionResult<T> =
-  | ({ ok: true } & T)
-  | { ok: false; error: string };
-
-/**
- * Next.js replaces the message of an error thrown from a server action with a
- * generic one in production (React #441), so the admin never saw why a button
- * failed. Return the message instead, and keep the full error in the logs.
- */
-async function runTriviaAction<T extends object>(
-  name: string,
-  action: () => Promise<T>
-): Promise<TriviaActionResult<T>> {
-  try {
-    return { ok: true, ...(await action()) };
-  } catch (error) {
-    console.error(`[trivia] ${name} failed:`, error);
-    if (error instanceof z.ZodError) {
-      return { ok: false, error: 'Datos inválidos' };
-    }
-    return {
-      ok: false,
-      error:
-        error instanceof Error && error.message
-          ? error.message
-          : 'No se pudo completar la acción',
-    };
-  }
-}
-
 export async function createTriviaDraftAction() {
-  return runTriviaAction('createDraft', async () => {
-    const session = await requireAdmin();
-    const game = await createTriviaDraft(session.user.id);
-    revalidateTrivia();
-    return { gameId: game.id, number: game.number };
-  });
+  return serverAction(
+    { name: 'createTriviaDraftAction', fallback: FALLBACK },
+    async () => {
+      const session = await requireAdmin();
+      const game = await createTriviaDraft(session.user.id);
+      revalidateTrivia();
+      return { gameId: game.id, number: game.number };
+    }
+  );
 }
 
 export async function discardTriviaDraftAction() {
-  return runTriviaAction('discardDraft', async () => {
-    await requireAdmin();
-    await discardTriviaDraft();
-    revalidateTrivia();
-    return {};
-  });
+  return serverAction(
+    { name: 'discardTriviaDraftAction', fallback: FALLBACK },
+    async () => {
+      await requireAdmin();
+      await discardTriviaDraft();
+      revalidateTrivia();
+      return {};
+    }
+  );
 }
 
 export async function rerollTriviaMovieAction() {
-  return runTriviaAction('rerollMovie', async () => {
-    const session = await requireAdmin();
-    const game = await rerollTriviaMovie(session.user.id);
-    revalidateTrivia();
-    return { gameId: game.id, number: game.number };
-  });
+  return serverAction(
+    { name: 'rerollTriviaMovieAction', fallback: FALLBACK },
+    async () => {
+      const session = await requireAdmin();
+      const game = await rerollTriviaMovie(session.user.id);
+      revalidateTrivia();
+      return { gameId: game.id, number: game.number };
+    }
+  );
 }
 
 export async function rerollTriviaImageAction() {
-  return runTriviaAction('rerollImage', async () => {
-    await requireAdmin();
-    const game = await rerollTriviaImage();
-    revalidateTrivia();
-    return { gameId: game.id };
-  });
+  return serverAction(
+    { name: 'rerollTriviaImageAction', fallback: FALLBACK },
+    async () => {
+      await requireAdmin();
+      const game = await rerollTriviaImage();
+      revalidateTrivia();
+      return { gameId: game.id };
+    }
+  );
 }
 
 export async function startTriviaGameAction(input: unknown) {
-  return runTriviaAction('start', async () => {
-    await requireAdmin();
-    const { hostUserId, ...expected } = startSchema.parse(input);
-    const game = await startTriviaGame(expected, hostUserId);
-    revalidateTrivia();
-    return { gameId: game.id, rootMessageId: game.rootMessageId };
-  });
+  return serverAction(
+    { name: 'startTriviaGameAction', fallback: FALLBACK },
+    async () => {
+      await requireAdmin();
+      const { hostUserId, ...expected } = startSchema.parse(input);
+      const game = await startTriviaGame(expected, hostUserId);
+      revalidateTrivia();
+      return { gameId: game.id, rootMessageId: game.rootMessageId };
+    }
+  );
 }
 
 export async function revealNextImageAction() {
-  return runTriviaAction('revealNextImage', async () => {
-    const actor = await requireTriviaActor();
-    const game = await revealNextImage(actor);
-    revalidateTrivia();
-    return { imageStep: game.imageStep };
-  });
+  return serverAction(
+    { name: 'revealNextImageAction', fallback: FALLBACK },
+    async () => {
+      const actor = await requireTriviaActor();
+      const game = await revealNextImage(actor);
+      revalidateTrivia();
+      return { imageStep: game.imageStep };
+    }
+  );
 }
 
 export async function solveTriviaGameAction(input: unknown) {
-  return runTriviaAction('solve', async () => {
-    const actor = await requireTriviaActor();
-    const { winnerUserId } = winnerSchema.parse(input);
-    try {
-      const game = await solveTriviaGame(winnerUserId, actor);
-      revalidateTrivia();
-      return { gameId: game.id, status: game.status };
-    } finally {
-      // Also on failure: a failed Telegram send reverts the game to ACTIVE,
-      // and a profile cached in between would show the answer for hours.
-      updateTag(`member:${winnerUserId}`);
+  return serverAction(
+    { name: 'solveTriviaGameAction', fallback: FALLBACK },
+    async () => {
+      const actor = await requireTriviaActor();
+      const { winnerUserId } = winnerSchema.parse(input);
+      try {
+        const game = await solveTriviaGame(winnerUserId, actor);
+        revalidateTrivia();
+        return { gameId: game.id, status: game.status };
+      } finally {
+        // Also on failure: a failed Telegram send reverts the game to ACTIVE,
+        // and a profile cached in between would show the answer for hours.
+        updateTag(`member:${winnerUserId}`);
+      }
     }
-  });
+  );
 }
 
 export async function abandonTriviaGameAction() {
-  return runTriviaAction('abandon', async () => {
-    const actor = await requireTriviaActor();
-    const game = await abandonTriviaGame(actor);
-    revalidateTrivia();
-    return { gameId: game.id, status: game.status };
-  });
+  return serverAction(
+    { name: 'abandonTriviaGameAction', fallback: FALLBACK },
+    async () => {
+      const actor = await requireTriviaActor();
+      const game = await abandonTriviaGame(actor);
+      revalidateTrivia();
+      return { gameId: game.id, status: game.status };
+    }
+  );
 }

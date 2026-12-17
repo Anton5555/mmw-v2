@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { runAction } from '@/lib/run-action';
 import {
   Bell,
   Dices,
@@ -75,14 +76,8 @@ export function ImdbLtaAdminBatchPanel({
   const handleRotate = () => {
     if (isPending) return;
     startRotate(async () => {
-      try {
-        const result = await rotateBatchNowAction();
-        if (!result.ok) {
-          toast.error(result.error);
-          // The lote may have rotated even though the announce failed.
-          router.refresh();
-          return;
-        }
+      const result = await runAction(rotateBatchNowAction());
+      if (result) {
         if (
           !result.rotation.rotated &&
           result.rotation.reason?.includes('anuncio')
@@ -97,25 +92,18 @@ export function ImdbLtaAdminBatchPanel({
         } else {
           toast.message(result.rotation.reason ?? 'Sin cambios');
         }
-        router.refresh();
-      } catch {
-        toast.error('No se pudo rotar el lote');
       }
+      // The lote may have rotated even though the announce failed.
+      router.refresh();
     });
   };
 
   const handleRemind = () => {
     if (isPending || !openBatch) return;
     startRemind(async () => {
-      try {
-        const result = await remindOpenBatchAction();
-        if (!result.ok) {
-          toast.error(result.error);
-          return;
-        }
+      const result = await runAction(remindOpenBatchAction());
+      if (result) {
         toast.success(`Recordatorio del lote #${result.batchNumber} enviado`);
-      } catch {
-        toast.error('No se pudo mandar el recordatorio');
       }
     });
   };
@@ -127,16 +115,12 @@ export function ImdbLtaAdminBatchPanel({
   const handleSendDiscussion = () => {
     if (isPending || !discussionMovie) return;
     startDiscuss(async () => {
-      try {
-        const result = await sendBatchDiscussionAction(discussionMovie.id);
-        if (!result.ok) {
-          toast.error(result.error);
-          return;
-        }
+      const result = await runAction(
+        sendBatchDiscussionAction(discussionMovie.id)
+      );
+      if (result) {
         toast.success(`"Charlemos de ${result.title}" enviado`);
         setDiscussionMovieId(null);
-      } catch {
-        toast.error('No se pudo mandar el mensaje');
       }
     });
   };

@@ -31,7 +31,7 @@ vi.mock('@/lib/api/year-top-submission', () => ({
   removeDraft: mocks.removeDraft,
 }));
 
-import { ListActionError } from '@/lib/lists/action-result';
+import { AppError } from '@/lib/errors';
 import { openSeasonAction } from './open-season';
 import { closeSeasonAction } from './close-season';
 import { reopenSeasonAction } from './reopen-season';
@@ -89,7 +89,7 @@ describe('admin-only season actions', () => {
 
   it('returns expected failures as { ok, error }, not thrown', async () => {
     mocks.getSession.mockResolvedValue(admin);
-    mocks.openSeason.mockRejectedValue(new ListActionError('Ese año ya está abierto'));
+    mocks.openSeason.mockRejectedValue(new AppError('Ese año ya está abierto'));
     expect(await openSeasonAction({ year: 2026 })).toEqual({
       ok: false,
       error: 'Ese año ya está abierto',
@@ -130,7 +130,7 @@ describe('member pick actions', () => {
     expect(
       await addYearTopPickAction({ year: 2026, movieId: 5, pickType: 'NOPE' } as never)
     ).toMatchObject({ ok: false });
-    mocks.addPick.mockRejectedValue(new ListActionError('Ya tenés 10 películas en el Top 10'));
+    mocks.addPick.mockRejectedValue(new AppError('Ya tenés 10 películas en el Top 10'));
     expect(await addYearTopPickAction({ year: 2026, movieId: 5, pickType: 'TOP_10' })).toEqual({
       ok: false,
       error: 'Ya tenés 10 películas en el Top 10',
@@ -169,7 +169,7 @@ describe('placeYearTopPickAction', () => {
     expect(await placeYearTopPickAction({ ...input, position: 1.5 })).toMatchObject({ ok: false });
     expect(mocks.placePick).not.toHaveBeenCalled();
 
-    mocks.placePick.mockRejectedValue(new ListActionError('Ya tenés 10 películas en el Top 10'));
+    mocks.placePick.mockRejectedValue(new AppError('Ya tenés 10 películas en el Top 10'));
     expect(await placeYearTopPickAction(input)).toEqual({
       ok: false,
       error: 'Ya tenés 10 películas en el Top 10',
@@ -200,7 +200,7 @@ describe('moveYearTopPickToDraftAction', () => {
   });
 
   it('returns rule errors as { ok: false, error }', async () => {
-    mocks.movePickToDraft.mockRejectedValue(new ListActionError('Esa película no está en tu lista'));
+    mocks.movePickToDraft.mockRejectedValue(new AppError('Esa película no está en tu lista'));
     expect(await moveYearTopPickToDraftAction(input)).toEqual({
       ok: false,
       error: 'Esa película no está en tu lista',

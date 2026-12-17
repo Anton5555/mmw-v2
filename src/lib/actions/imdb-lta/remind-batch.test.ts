@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppError } from '@/lib/errors';
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -28,7 +29,7 @@ describe('remindOpenBatchAction', () => {
     mocks.getSession.mockResolvedValue({ user: { id: 'u1', role: 'user' } });
     await expect(remindOpenBatchAction()).resolves.toEqual({
       ok: false,
-      error: 'Solo admins pueden mandar el recordatorio',
+      error: 'No autorizado',
     });
     expect(mocks.remindOpenBatch).not.toHaveBeenCalled();
   });
@@ -41,11 +42,22 @@ describe('remindOpenBatchAction', () => {
     expect(mocks.remindOpenBatch).toHaveBeenCalledOnce();
   });
 
-  it('returns the Telegram error instead of throwing', async () => {
-    mocks.remindOpenBatch.mockRejectedValueOnce(new Error('Telegram caído'));
+  it('hides an unexpected error behind the fallback', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.remindOpenBatch.mockRejectedValueOnce(new Error('db exploded'));
     await expect(remindOpenBatchAction()).resolves.toEqual({
       ok: false,
-      error: 'Telegram caído',
+      error: 'No se pudo mandar el recordatorio',
+    });
+  });
+
+  it('returns the Telegram error instead of throwing', async () => {
+    mocks.remindOpenBatch.mockRejectedValueOnce(
+      new AppError('No se pudo enviar a Telegram: Telegram caído')
+    );
+    await expect(remindOpenBatchAction()).resolves.toEqual({
+      ok: false,
+      error: 'No se pudo enviar a Telegram: Telegram caído',
     });
   });
 });

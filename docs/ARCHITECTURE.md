@@ -15,12 +15,12 @@
 ## Request path
 
 ```
-proxy.ts (cookie present? board off? public routes?)
+proxy.ts (cookie present? public routes?)
   → (authed)/layout.tsx  Suspense + getCurrentSession()
   → page / server action
 ```
 
-`src/proxy.ts` is an optimistic gate. It redirects a missing cookie to sign-in and redirects `/board` to `/home` while `BOARD_ENABLED` is false. It does not load the user.
+`src/proxy.ts` is an optimistic gate. It redirects a missing cookie to sign-in. It does not load the user.
 
 `getCurrentSession` (`src/lib/get-session.ts`) is `React.cache` around `auth.api.getSession`. Authed pages wrap that read in `<Suspense>` so Next can prerender the shell. A missing session redirects to `/api/auth/clear-session`, which drops a stale cookie. That pattern replaced an attempt to mark every authed page `instant = false` (see [HISTORY.md](HISTORY.md)).
 
@@ -28,8 +28,8 @@ Server actions still call `auth.api.getSession` (or an equivalent) themselves. L
 
 ## Security
 
-- `next.config.ts` sends `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY` and `Permissions-Policy` on every route. It also sends a `Content-Security-Policy-Report-Only` header built in `src/lib/security/csp.ts` (with `Reporting-Endpoints`); violations are reported to Sentry's security endpoint, derived from `NEXT_PUBLIC_SENTRY_DSN`, and only where that variable is set (Vercel; local and CI send the policy with no report target). Preview deployments also allow the Vercel toolbar origins (`vercel.live`, `wss://*.pusher.com`) so they do not flood the reports. Nothing is blocked yet: enforcing the policy is a later change. No HSTS (Vercel sends it).
-- RLS is on for every `public` table, and `anon`/`authenticated` are revoked except `SELECT` on `BoardPost`, `OscarCategory` and `OscarBallot` (migration `supabase_rls_lockdown`). The Supabase Data API exposes nothing else.
+- `next.config.ts` sends `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY` and `Permissions-Policy` on every route. It also sends a `Content-Security-Policy-Report-Only` header built in `src/lib/security/csp.ts` (with `Reporting-Endpoints`); violations are reported to Sentry's security endpoint, derived from `NEXT_PUBLIC_SENTRY_DSN`, and only where that variable is set (Vercel; local and CI send the policy with no report target). Preview deployments also allow the Vercel toolbar origins (`vercel.live`, `wss://*.pusher.com`) so they do not flood the reports. `img-src` also allows `cdn.jsdelivr.net/gh/lipis/flag-icons/flags/4x3/`, where `react-country-flag` loads its SVG flags; only that path, since the rest of jsDelivr serves any GitHub or npm file. Nothing is blocked yet: enforcing the policy is a later change. No HSTS (Vercel sends it).
+- RLS is on for every `public` table, and `anon`/`authenticated` are revoked except `SELECT` on `OscarCategory` and `OscarBallot` (migration `supabase_rls_lockdown`). The Supabase Data API exposes nothing else.
 - Better Auth rate limiting stores its counters in Postgres (`RateLimit` model, table `rateLimit`) so serverless instances share them. Sign-in, sign-up, `/request-password-reset` and `/reset-password` allow 5 requests per 60 s; `/get-session` is excluded. Every other HTTP call to `/api/auth/*` does a small Postgres read and write; server-side `auth.api` calls are not limited.
 - Avatar uploads (`src/lib/uploads/avatar.ts`, `updateUser`): the server detects JPEG, PNG or WebP from the first bytes, ignores the file name and `file.type`, caps size at 4 MB, and sets the storage key extension and `ContentType` itself. `experimental.serverActions.bodySizeLimit` is `4.5mb` so those files reach the action (Next's default is 1 MB). New keys are `users/<userId>/<uuid>.<ext>`; the old image is deleted only when it is in the member's own `<userId>/` folder (flat legacy keys and Google URLs are left alone), because `User.image` is a plain string a member could otherwise point at someone else's file. A Better Auth `hooks.before` (`blockClientImage`, `src/lib/auth.ts`) makes `/api/auth/update-user` and `/api/auth/sign-up/email` refuse `image` over HTTP; the profile action's server-side `auth.api.updateUser` call has no `request` and still works.
 - The VIP code check (`verifyVipCode` in `src/app/(auth)/sign-up/actions.ts`) is a server action, outside Better Auth's limiter. It allows 5 attempts (right or wrong, junk input included) per 15 minutes per client IP (IPv6 grouped by /64), counted by `consumeRateLimit` (`src/lib/rate-limit.ts`) in its own `appRateLimit` table (`AppRateLimit` model, `vip-code:` key prefix). It is not stored in Better Auth's `rateLimit` table because Better Auth deletes expired rows there without filtering by key, which would erase these counters after about a minute. Each call also deletes rows whose window started over 24 hours ago. The table has RLS on and `anon`/`authenticated` revoked. If the counter cannot be written the check fails closed (`unavailable`).
@@ -57,7 +57,6 @@ Server actions still call `auth.api.getSession` (or an equivalent) themselves. L
 | ¿Qué veo hoy? | `/que-veo` | `src/lib/api/watch-availability.ts`, `src/app/(authed)/que-veo/` | MAM top, published-list and released IMDB LTA movies streamable in the member's country and services. The page passes the member's seen-or-rated ids (`getSeenOrRatedMovieIds`) into the cached section queries; seen movies are hidden unless `mostrarVistas`. Home card in `home/_components/que-veo-home.tsx`; the MAM grid has the same filter (`disponible`). |
 | Perfil de miembro | `/miembro/[slug]`, `/miembros` (directory) | `src/lib/api/member-profile.ts`, `src/lib/api/members.ts` (tag `members`, invalidated by the profile update action and sign-up), `src/lib/users/slug.ts`, `getSeenProgress` (`movie-seen.ts`) | `User.slug` (nullable, unique, set once); `/miembro/<id>` redirects to the slug. Cached with tags `member:<id>`, `mam`, `oscars`, `lists`, `imdb-lta-phase`. The Vistas block calls `getSeenProgress(userId)` separately in the page (tag `seen:<id>`), not inside the cached `getMemberProfile`. |
 | Calendar | `/calendar` | `src/lib/api/events.ts`, `src/lib/api/telegram-events.ts` | Cron: `/api/cron/daily-events`. |
-| Board | `/board` | `src/lib/actions/board/`, `src/lib/hooks/useBoardStream.ts` | **Off.** `BOARD_ENABLED` in `src/lib/config/features.ts` is `false`. Routes, actions, and the API return early. |
 
 There is no separate admin app. Admin UI is a tab or a page inside the feature (`/imdb-lta/admin`, `/oscars/admin`, `/year-tops/admin`, list creation).
 
@@ -73,9 +72,9 @@ Trivia is an admin-operated game (`ImdbLtaTriviaGame`), not a cron. One active g
 
 ## Realtime
 
-Board posts and Oscar results subscribe from the browser. Postgres changes reach the client only if those tables are in the Supabase Realtime publication and `anon` can `SELECT` them. Steps: [SUPABASE_REALTIME.md](SUPABASE_REALTIME.md). Writes still go through server actions.
+Oscar results subscribe from the browser. Postgres changes reach the client only if those tables are in the Supabase Realtime publication and `anon` can `SELECT` them. Steps: [SUPABASE_REALTIME.md](SUPABASE_REALTIME.md). Writes still go through server actions.
 
-The board subscription is unused while the feature flag is off. The Oscar results page turns the stream on once `ceremonyDate` is in the past.
+The Oscar results page turns the stream on once `ceremonyDate` is in the past.
 
 ## Jobs and long requests
 

@@ -1,6 +1,6 @@
 # MMW v2
 
-Private film-club app (Next.js App Router, React 19, Prisma 7, Better Auth). UI copy is Spanish. The sidebar is ¿Qué veo?, Listas, Calendario, MAM, IMDB LTA, Top del Año, Oscalos, and Sobre la app; below `lg` a bottom tab bar (Inicio, ¿Qué veo?, MAM, IMDB LTA, Más) replaces the header hamburger. The community board exists in code and is turned off.
+Private film-club app (Next.js App Router, React 19, Prisma 7, Better Auth). UI copy is Spanish. The sidebar is ¿Qué veo?, Listas, Calendario, MAM, IMDB LTA, Top del Año, Oscalos, and Sobre la app; below `lg` a bottom tab bar (Inicio, ¿Qué veo?, MAM, IMDB LTA, Más) replaces the header hamburger.
 
 Read [docs/INDEX.md](docs/INDEX.md) before changing a feature. Product rules live in [docs/BUSINESS_LOGIC.md](docs/BUSINESS_LOGIC.md). Why those rules exist, and what was rejected, lives in [docs/DECISIONS.md](docs/DECISIONS.md). Decisions made but not built yet are open GitHub issues labelled `decision`, recorded with `/decide` and no PR; the PR that builds one closes it and moves its rule into the docs. The docs describe only what this tree does.
 
@@ -22,7 +22,7 @@ Read [docs/INDEX.md](docs/INDEX.md) before changing a feature. Product rules liv
 
 - Admin checks in pages and IMDB LTA / Oscars / list actions use the string `admin` (Better Auth). The profile form compares against `ADMIN`. The Prisma `UserRole` enum is not the column type; `User.role` is a string.
 - The member profile (`/miembro/[slug]`) shows IMDB LTA only as trivia wins and, at `RATING_CLOSED`, nominations: no scores, counts or rankings, ever. `User.slug` is set once in `user.create.after` (never fails sign-up).
-- Every `'use server'` export returns `serverAction({ name, fallback }, fn)` from `@/lib/errors`, and a message meant for the user is `throw new AppError('…')`. A plain `Error` is a bug: Sentry gets it and the user sees the fallback. Production replaces a thrown message with React #441, which is why actions never throw to the client. Clients read the result through `runAction` (`@/lib/run-action`). `src/lib/actions/server-actions.guard.test.ts` fails for an action that skips the wrapper; its allowlist is the actions not moved yet.
+- Every `'use server'` export returns `serverAction({ name, fallback }, fn)` from `@/lib/errors`, and a message meant for the user is `throw new AppError('…')`. A plain `Error` is a bug: Sentry gets it and the user sees the fallback. Production replaces a thrown message with React #441, which is why actions never throw to the client. Clients read the result through `runAction` (`@/lib/run-action`). `src/lib/actions/server-actions.guard.test.ts` fails for an action that skips the wrapper; the only file it allows is the sign-up VIP check (`verifyVipCode`).
 - Sign-up is VIP-gated on the server (`src/lib/vip.ts`), not only in the form. Google cannot create a user on sign-in (`disableImplicitSignUp`).
 - App rate limits use the `appRateLimit` table (`src/lib/rate-limit.ts`), never Better Auth's `rateLimit`. Better Auth deletes every `rateLimit` row older than its longest window (60 s), whatever its key.
 - IMDB LTA scores are hidden from members until `RATING_CLOSED`. Admins can see them on `/imdb-lta/admin` during the season.

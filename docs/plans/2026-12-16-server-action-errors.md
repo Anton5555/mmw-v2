@@ -1,5 +1,7 @@
 # One way to handle server action errors
 
+> **Status:** both PRs are built. PR 2 is stacked on PR 1 (branch `fix/server-action-errors`, PR #159) instead of being cut from master after the merge.
+
 ## Goal
 
 When a server action fails for a reason the member should know about ("Ya puntuaste esta película", "Esta edición ya no acepta votos"), the member sees that message in production. Today 20 actions throw those messages, and in production Next.js replaces them with React #441, so the member sees a generic error instead. The rest of the actions already return `{ ok, error }`, but through three different helpers that disagree on when an internal message reaches the UI.
