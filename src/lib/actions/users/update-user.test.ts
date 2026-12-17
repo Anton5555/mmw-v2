@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
 
@@ -39,6 +39,7 @@ describe('updateUserAction', () => {
       body: { name: 'Ana (saved)', image: 'https://img/saved.png' },
     });
     expect(revalidatePath).toHaveBeenCalledWith('/');
+    expect(updateTag).toHaveBeenCalledWith('members');
     expect(result).toEqual({ ok: true });
   });
 

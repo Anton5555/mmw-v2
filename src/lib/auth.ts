@@ -1,4 +1,5 @@
 import { betterAuth } from 'better-auth';
+import { revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { env } from '@/env';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
@@ -82,6 +83,12 @@ export const auth = betterAuth({
           ctx?.setCookie(VIP_COOKIE, '', { maxAge: 0, path: '/' });
           // Never fails sign-up: errors are only logged
           await assignUserSlugSafely(user);
+          try {
+            revalidateTag('members', { expire: 0 });
+          } catch (error) {
+            // The hourly cache life covers it; never fail sign-up
+            console.error('[auth] Could not refresh the members cache:', error);
+          }
         },
       },
     },
