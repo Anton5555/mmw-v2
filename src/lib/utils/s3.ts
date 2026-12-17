@@ -17,23 +17,26 @@ const getS3Client = () => {
 };
 
 type UploadFileProps = {
-  file: File;
+  body: Buffer;
+  contentType: string;
   key: string;
   bucket: string;
 };
 
-export const uploadFile = async ({ file, key, bucket }: UploadFileProps) => {
+export const uploadFile = async ({
+  body,
+  contentType,
+  key,
+  bucket,
+}: UploadFileProps) => {
   const client = getS3Client();
   const { PutObjectCommand } = await import('@aws-sdk/client-s3');
-
-  const arrayBuffer = await file.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
 
   const command = new PutObjectCommand({
     Bucket: bucket,
     Key: key,
-    Body: buffer,
-    ContentType: file.type,
+    Body: body,
+    ContentType: contentType,
     ACL: 'public-read',
   });
 

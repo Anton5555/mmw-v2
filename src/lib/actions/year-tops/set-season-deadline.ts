@@ -25,6 +25,7 @@ export async function setSeasonDeadlineAction(input: SeasonDeadlineInput) {
       }
 
       revalidatePath('/year-tops');
+      revalidatePath('/year-tops/admin');
       revalidatePath('/year-tops/mi-top');
       return {};
     }

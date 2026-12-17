@@ -45,6 +45,11 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ProfileFormValues, profileFormSchema } from '@/lib/validations/users';
 import { toast } from 'sonner';
+import {
+  AVATAR_ACCEPT,
+  AVATAR_ERRORS,
+  AVATAR_MAX_BYTES,
+} from '@/lib/uploads/avatar';
 import { updateUserAction } from '@/lib/actions/users/update-user';
 import { runAction } from '@/lib/run-action';
 import { User } from 'better-auth';
@@ -100,13 +105,13 @@ export default function ProfileForm({
   ) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error('La imagen no puede ser mayor a 5MB');
+      if (file.size > AVATAR_MAX_BYTES) {
+        toast.error(AVATAR_ERRORS.size);
         return;
       }
 
-      if (!file.type.startsWith('image/')) {
-        toast.error('El archivo debe ser una imagen');
+      if (!AVATAR_ACCEPT.split(',').includes(file.type)) {
+        toast.error(AVATAR_ERRORS.type);
         return;
       }
 
@@ -207,7 +212,7 @@ export default function ProfileForm({
                       id="image-upload"
                       type="file"
                       className="hidden"
-                      accept="image/*"
+                      accept={AVATAR_ACCEPT}
                       onChange={(e) => handleImageChange(e, field)}
                     />
                   )}

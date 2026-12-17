@@ -71,7 +71,7 @@ describe('SignUpForm', () => {
   });
 
   it('rejects a wrong VIP code without creating the account', async () => {
-    const verifyVipCode = vi.fn().mockResolvedValue(false);
+    const verifyVipCode = vi.fn().mockResolvedValue({ ok: false, error: 'invalid' });
     const user = userEvent.setup();
     render(<SignUpForm verifyVipCode={verifyVipCode} />);
 
@@ -86,7 +86,7 @@ describe('SignUpForm', () => {
   it('creates the account with the full name and redirects to sign-in on success', async () => {
     mocks.signUpEmail.mockImplementation(async ({ fetchOptions }) => fetchOptions.onSuccess());
     const user = userEvent.setup();
-    render(<SignUpForm verifyVipCode={vi.fn().mockResolvedValue(true)} />);
+    render(<SignUpForm verifyVipCode={vi.fn().mockResolvedValue({ ok: true })} />);
 
     await fillForm(user);
     await submit(user);
@@ -108,7 +108,7 @@ describe('SignUpForm', () => {
       fetchOptions.onError({ error: { message: 'Email already in use' } })
     );
     const user = userEvent.setup();
-    render(<SignUpForm verifyVipCode={vi.fn().mockResolvedValue(true)} />);
+    render(<SignUpForm verifyVipCode={vi.fn().mockResolvedValue({ ok: true })} />);
 
     await fillForm(user);
     await submit(user);
@@ -122,7 +122,7 @@ describe('SignUpForm', () => {
       fetchOptions.onError({ error: { message: 'Something broke' } })
     );
     const user = userEvent.setup();
-    render(<SignUpForm verifyVipCode={vi.fn().mockResolvedValue(true)} />);
+    render(<SignUpForm verifyVipCode={vi.fn().mockResolvedValue({ ok: true })} />);
 
     await fillForm(user);
     await submit(user);
@@ -146,7 +146,7 @@ describe('SignUpForm', () => {
     });
 
     it('shows an error and does not redirect with a wrong VIP code', async () => {
-      const verifyVipCode = vi.fn().mockResolvedValue(false);
+      const verifyVipCode = vi.fn().mockResolvedValue({ ok: false, error: 'invalid' });
       const user = userEvent.setup();
       render(<SignUpForm verifyVipCode={verifyVipCode} />);
 
@@ -158,7 +158,7 @@ describe('SignUpForm', () => {
     });
 
     it('starts the Google flow with requestSignUp for a valid VIP code', async () => {
-      const verifyVipCode = vi.fn().mockResolvedValue(true);
+      const verifyVipCode = vi.fn().mockResolvedValue({ ok: true });
       const user = userEvent.setup();
       render(<SignUpForm verifyVipCode={verifyVipCode} />);
 
@@ -172,6 +172,33 @@ describe('SignUpForm', () => {
       );
       expect(verifyVipCode).toHaveBeenCalledWith('vip');
     });
+  });
+
+  it('shows the rate limit message on the VIP field', async () => {
+    const verifyVipCode = vi.fn().mockResolvedValue({ ok: false, error: 'rate_limited' });
+    const user = userEvent.setup();
+    render(<SignUpForm verifyVipCode={verifyVipCode} />);
+
+    await fillForm(user);
+    await submit(user);
+
+    expect(
+      await screen.findByText('Demasiados intentos. Probá de nuevo en unos minutos.')
+    ).toBeInTheDocument();
+    expect(mocks.signUpEmail).not.toHaveBeenCalled();
+  });
+
+  it('shows the unavailable message on the VIP field', async () => {
+    const verifyVipCode = vi.fn().mockResolvedValue({ ok: false, error: 'unavailable' });
+    const user = userEvent.setup();
+    render(<SignUpForm verifyVipCode={verifyVipCode} />);
+
+    await fillForm(user);
+    await submit(user);
+
+    expect(
+      await screen.findByText('No pudimos verificar el código. Probá de nuevo.')
+    ).toBeInTheDocument();
   });
 
   it('shows a generic toast when the request throws', async () => {

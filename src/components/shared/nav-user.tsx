@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LogOut, User as UserIcon } from 'lucide-react';
+import { LogOut, Settings, User as UserIcon, Users } from 'lucide-react';
 import { User } from 'better-auth';
 import { signOut } from '@/lib/auth-client';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -74,9 +74,15 @@ export function NavUser({ user }: { user: User }) {
                 Mi perfil
               </Link>
             </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/miembros">
+                <Users className="mr-2 h-4 w-4" />
+                Miembros
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setIsProfileOpen(true)}>
-              <UserIcon className="mr-2 h-4 w-4" />
-              Cuenta y perfil
+              <Settings className="mr-2 h-4 w-4" />
+              Ajustes
             </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
