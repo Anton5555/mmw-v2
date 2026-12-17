@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import { withSentryConfig } from '@sentry/nextjs/config';
+import { buildCsp } from './src/lib/security/csp';
 
 const nextConfig: NextConfig = {
   // Lets the browser Sentry config know it runs on a Vercel deployment
@@ -20,8 +21,16 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    // No CSP (Supabase Realtime, TMDB images and Google sign-in need a careful
-    // allowlist) and no HSTS (Vercel already sends it).
+    // CSP is report-only until the allowlist is tuned against real reports (see
+    // src/lib/security/csp.ts). No HSTS: Vercel already sends it.
+    const csp = buildCsp({
+      supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '',
+      storagePublicUrl: process.env.STORAGE_PUBLIC_URL ?? '',
+      sentryDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+      environment: process.env.VERCEL_ENV,
+      isDev: process.env.NODE_ENV === 'development',
+      isPreview: process.env.VERCEL_ENV === 'preview',
+    });
     return [
       {
         source: '/:path*',
@@ -33,6 +42,15 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
           },
+          { key: 'Content-Security-Policy-Report-Only', value: csp.policy },
+          ...(csp.reportingEndpoint
+            ? [
+                {
+                  key: 'Reporting-Endpoints',
+                  value: `csp-endpoint="${csp.reportingEndpoint}"`,
+                },
+              ]
+            : []),
         ],
       },
     ];
