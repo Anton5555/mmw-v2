@@ -67,25 +67,25 @@ afterEach(() => {
 describe('submitBallotAction — guards', () => {
   it('requires a session', async () => {
     mocks.getSession.mockResolvedValue(null);
-    await expect(submitBallotAction(input)).rejects.toThrow('No autorizado');
+    await expect(submitBallotAction(input)).resolves.toEqual({ ok: false, error: 'No autorizado' });
   });
 
   it('validates the payload shape', async () => {
-    await expect(submitBallotAction({ editionId: -1, selections: {} })).rejects.toThrow();
+    await expect(submitBallotAction({ editionId: -1, selections: {} })).resolves.toMatchObject({ ok: false });
     await expect(
       submitBallotAction({ editionId: 7, selections: { '1': 0 } })
-    ).rejects.toThrow();
+    ).resolves.toMatchObject({ ok: false });
     expect(mocks.prisma.oscarEdition.findUnique).not.toHaveBeenCalled();
   });
 
   it('404s for an unknown edition', async () => {
     mocks.prisma.oscarEdition.findUnique.mockResolvedValue(null);
-    await expect(submitBallotAction(input)).rejects.toThrow('Edición no encontrada');
+    await expect(submitBallotAction(input)).resolves.toEqual({ ok: false, error: 'Edición no encontrada' });
   });
 
   it('rejects inactive editions', async () => {
     mocks.prisma.oscarEdition.findUnique.mockResolvedValue({ isActive: false, ceremonyDate: null, year: 2026 });
-    await expect(submitBallotAction(input)).rejects.toThrow('Esta edición ya no acepta votos');
+    await expect(submitBallotAction(input)).resolves.toEqual({ ok: false, error: 'Esta edición ya no acepta votos' });
   });
 });
 
@@ -107,7 +107,10 @@ describe('submitBallotAction — ceremony cutoff (3h before)', () => {
       ceremonyDate: ceremonyIn(2.9),
       year: 2026,
     });
-    await expect(submitBallotAction(input)).rejects.toThrow(/formulario está bloqueado/);
+    await expect(submitBallotAction(input)).resolves.toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/formulario está bloqueado/),
+    });
     expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
   });
 
@@ -117,7 +120,10 @@ describe('submitBallotAction — ceremony cutoff (3h before)', () => {
       ceremonyDate: ceremonyIn(3),
       year: 2026,
     });
-    await expect(submitBallotAction(input)).rejects.toThrow(/bloqueado/);
+    await expect(submitBallotAction(input)).resolves.toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/bloqueado/),
+    });
   });
 
   it('allows submissions before the cutoff', async () => {
@@ -126,29 +132,25 @@ describe('submitBallotAction — ceremony cutoff (3h before)', () => {
       ceremonyDate: ceremonyIn(3.1),
       year: 2026,
     });
-    await expect(submitBallotAction(input)).resolves.toMatchObject({ success: true });
+    await expect(submitBallotAction(input)).resolves.toMatchObject({ ok: true });
   });
 });
 
 describe('submitBallotAction — selection validation', () => {
   it('requires one selection per category (count mismatch)', async () => {
     mocks.prisma.oscarCategory.findMany.mockResolvedValue([{ id: 1 }, { id: 2 }, { id: 3 }]);
-    await expect(submitBallotAction(input)).rejects.toThrow(
-      'Debes seleccionar un nominado para cada categoría'
-    );
+    await expect(submitBallotAction(input)).resolves.toEqual({ ok: false, error: 'Debes seleccionar un nominado para cada categoría' });
   });
 
   it('rejects selections for categories outside the edition', async () => {
     await expect(
       submitBallotAction({ editionId: 7, selections: { '1': 11, '99': 5 } })
-    ).rejects.toThrow('Falta la selección para la categoría 2');
+    ).resolves.toEqual({ ok: false, error: 'Falta la selección para la categoría 2' });
   });
 
   it("rejects nominees that don't belong to their category", async () => {
     mocks.prisma.oscarNominee.findFirst.mockResolvedValueOnce({ id: 11 }).mockResolvedValueOnce(null);
-    await expect(submitBallotAction(input)).rejects.toThrow(
-      'El nominado 21 no pertenece a la categoría 2'
-    );
+    await expect(submitBallotAction(input)).resolves.toEqual({ ok: false, error: 'El nominado 21 no pertenece a la categoría 2' });
     expect(mocks.prisma.oscarNominee.findFirst).toHaveBeenCalledWith({
       where: { id: 21, categoryId: 2 },
       select: { id: true },
@@ -161,7 +163,7 @@ describe('submitBallotAction — saving', () => {
   it('creates the ballot and one pick per category, then revalidates', async () => {
     const result = await submitBallotAction(input);
 
-    expect(result).toEqual({ success: true, ballotId: 'ballot-1' });
+    expect(result).toEqual({ ok: true, ballotId: 'ballot-1' });
     expect(mocks.tx.oscarBallot.create).toHaveBeenCalledWith({ data: { userId: 'u1', editionId: 7 } });
     expect(mocks.tx.oscarPick.create).toHaveBeenCalledTimes(2);
     expect(mocks.tx.oscarPick.create).toHaveBeenCalledWith({
@@ -187,28 +189,29 @@ describe('submitBallotAction — saving', () => {
 
   it('skips the email when the user has none', async () => {
     mocks.getSession.mockResolvedValue({ user: { id: 'u1', email: '', name: 'Ana' } });
-    await expect(submitBallotAction(input)).resolves.toMatchObject({ success: true });
+    await expect(submitBallotAction(input)).resolves.toMatchObject({ ok: true });
     expect(mocks.sendBallotEmail).not.toHaveBeenCalled();
   });
 
   it('still succeeds when the confirmation email fails', async () => {
     mocks.sendBallotEmail.mockRejectedValue(new Error('resend down'));
-    await expect(submitBallotAction(input)).resolves.toEqual({ success: true, ballotId: 'ballot-1' });
+    await expect(submitBallotAction(input)).resolves.toEqual({ ok: true, ballotId: 'ballot-1' });
   });
 
   it('maps a duplicate ballot (unique violation) to a friendly error', async () => {
     mocks.prisma.$transaction.mockRejectedValue(uniqueViolation());
-    await expect(submitBallotAction(input)).rejects.toThrow(
-      'Ya has enviado Los Oscalos para esta edición'
-    );
+    await expect(submitBallotAction(input)).resolves.toEqual({ ok: false, error: 'Ya has enviado Los Oscalos para esta edición' });
     expect(revalidatePath).not.toHaveBeenCalled();
     expect(updateTag).not.toHaveBeenCalled();
     expect(mocks.sendBallotEmail).not.toHaveBeenCalled();
   });
 
-  it('rethrows unexpected database errors', async () => {
+  it('shows the fallback for unexpected database errors', async () => {
     mocks.prisma.$transaction.mockRejectedValue(new Error('db down'));
-    await expect(submitBallotAction(input)).rejects.toThrow('db down');
+    await expect(submitBallotAction(input)).resolves.toEqual({
+      ok: false,
+      error: 'Error al enviar Los Oscalos',
+    });
     expect(updateTag).not.toHaveBeenCalled();
   });
 });

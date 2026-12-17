@@ -9,7 +9,7 @@ import { EditPostDialog } from './edit-post-dialog';
 import { DeletePostDialog } from './delete-post-dialog';
 import { useBoardStream } from '@/lib/hooks/useBoardStream';
 import type { BoardPost, BoardEvent } from '@/lib/types/board';
-import { toast } from 'sonner';
+import { runAction } from '@/lib/run-action';
 import { reorderBoardPostsAction } from '@/lib/actions/board/reorder-board-posts';
 
 interface BoardPageClientProps {
@@ -111,12 +111,9 @@ export function BoardPageClient({
           order,
         }));
 
-        await reorderBoardPostsAction(updates);
-        router.refresh();
-      } catch (error) {
-        console.error('[BoardPageClient] Error saving order:', error);
-        toast.error('Error al guardar el orden del tablero');
-        // Revert by refreshing server data
+        await runAction(reorderBoardPostsAction(updates));
+        // On failure the toast is already shown; refreshing reverts the order
+        // to the server's.
         router.refresh();
       } finally {
         saveTimeoutRef.current = null;

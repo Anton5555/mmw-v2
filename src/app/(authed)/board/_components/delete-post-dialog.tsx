@@ -18,8 +18,8 @@ export function DeletePostDialog({
   onDeleted,
 }: DeletePostDialogProps) {
   const handleDelete = async () => {
-    if (!post) return;
-    await deleteBoardPostAction(post.id);
+    if (!post) return { ok: true as const };
+    return deleteBoardPostAction(post.id);
   };
 
   return (
@@ -31,7 +31,6 @@ export function DeletePostDialog({
       onDelete={handleDelete}
       onDeleted={onDeleted}
       successMessage="Post-it eliminado definitivamente"
-      errorMessage="No se pudo eliminar el post-it"
     />
   );
 }

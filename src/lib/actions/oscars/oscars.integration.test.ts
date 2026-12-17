@@ -58,7 +58,7 @@ describe('submitting a ballot', () => {
 
     const result = await submitAs(user, edition, [0, 1, 2]);
 
-    expect(result.success).toBe(true);
+    if (!result.ok) throw new Error(result.error);
     const ballot = await prisma.oscarBallot.findUniqueOrThrow({
       where: { id: result.ballotId },
       include: { picks: { orderBy: { categoryId: 'asc' } } },
@@ -77,7 +77,7 @@ describe('submitting a ballot', () => {
     const edition = await createOscarEdition();
     await submitAs(user, edition, [0, 0]);
 
-    await expect(submitAs(user, edition, [1, 1])).rejects.toThrow('Ya has enviado Los Oscalos para esta edición');
+    await expect(submitAs(user, edition, [1, 1])).resolves.toEqual({ ok: false, error: 'Ya has enviado Los Oscalos para esta edición' });
 
     expect(await prisma.oscarBallot.count()).toBe(1);
     const ballot = await getUserBallot(user.id, edition.id);
@@ -97,7 +97,9 @@ describe('submitting a ballot', () => {
 
     const results = await Promise.allSettled([submitBallotAction(input), submitBallotAction(input)]);
 
-    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(
+      results.filter((r) => r.status === 'fulfilled' && r.value.ok)
+    ).toHaveLength(1);
     expect(await prisma.oscarBallot.count()).toBe(1);
     expect(await prisma.oscarPick.count()).toBe(2);
   });
@@ -113,7 +115,10 @@ describe('submitting a ballot', () => {
         editionId: edition.id,
         selections: { [String(first.id)]: first.nominees[0].id, [String(second.id)]: first.nominees[1].id },
       })
-    ).rejects.toThrow(/no pertenece a la categoría/);
+    ).resolves.toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/no pertenece a la categoría/),
+    });
 
     expect(await prisma.oscarBallot.count()).toBe(0);
     expect(await prisma.oscarPick.count()).toBe(0);
@@ -130,8 +135,8 @@ describe('submitting a ballot', () => {
         editionId: edition.id,
         selections: { [String(edition.categories[0].id)]: edition.categories[0].nominees[0].id },
       })
-    ).rejects.toThrow('Debes seleccionar un nominado para cada categoría');
-    await expect(submitAs(user, closed, [0, 0])).rejects.toThrow('Esta edición ya no acepta votos');
+    ).resolves.toEqual({ ok: false, error: 'Debes seleccionar un nominado para cada categoría' });
+    await expect(submitAs(user, closed, [0, 0])).resolves.toEqual({ ok: false, error: 'Esta edición ya no acepta votos' });
 
     expect(await prisma.oscarBallot.count()).toBe(0);
   });
@@ -140,7 +145,10 @@ describe('submitting a ballot', () => {
     const user = await createUser();
     const edition = await createOscarEdition({ ceremonyDate: new Date(Date.now() + 2 * 3_600_000) });
 
-    await expect(submitAs(user, edition, [0, 0])).rejects.toThrow(/formulario está bloqueado/);
+    await expect(submitAs(user, edition, [0, 0])).resolves.toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/formulario está bloqueado/),
+    });
     expect(await prisma.oscarBallot.count()).toBe(0);
   });
 

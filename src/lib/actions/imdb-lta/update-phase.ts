@@ -1,32 +1,34 @@
 'use server';
 
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
 import { revalidatePath, updateTag } from 'next/cache';
 import { updateImdbLtaPhase } from '@/lib/api/imdb-lta';
 import { updateImdbLtaPhaseSchema } from '@/lib/validations/imdb-lta';
 import type { ImdbLtaPhaseValue } from '@/lib/validations/imdb-lta';
+import { serverAction } from '@/lib/errors';
+import { requireAdmin } from '@/lib/auth-guards';
 
 /**
  * Admin-only phase flip. UI: ImdbLtaAdminPhaseSwitcher on /imdb-lta/admin.
  */
 export async function updateImdbLtaPhaseAction(phase: ImdbLtaPhaseValue) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  return serverAction(
+    {
+      name: 'updateImdbLtaPhaseAction',
+      fallback: 'No se pudo cambiar la fase',
+    },
+    async () => {
+      await requireAdmin();
 
-  if (!session?.user || session.user.role !== 'admin') {
-    throw new Error('No autorizado');
-  }
+      const validated = updateImdbLtaPhaseSchema.parse({ phase });
+      const result = await updateImdbLtaPhase(validated.phase);
 
-  const validated = updateImdbLtaPhaseSchema.parse({ phase });
-  const result = await updateImdbLtaPhase(validated.phase);
-
-  revalidatePath('/imdb-lta');
-  revalidatePath('/imdb-lta/admin');
-  revalidatePath('/imdb-lta/lote');
-  revalidatePath('/imdb-lta/rate');
-  revalidatePath('/imdb-lta/ranking');
-  updateTag('imdb-lta-phase');
-  return result;
+      revalidatePath('/imdb-lta');
+      revalidatePath('/imdb-lta/admin');
+      revalidatePath('/imdb-lta/lote');
+      revalidatePath('/imdb-lta/rate');
+      revalidatePath('/imdb-lta/ranking');
+      updateTag('imdb-lta-phase');
+      return result;
+    }
+  );
 }

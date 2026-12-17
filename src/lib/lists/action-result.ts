@@ -15,7 +15,7 @@ export type ListActionResult =
   | { ok: true; telegramFailed?: true }
   | { ok: false; error: string };
 
-export const NOT_AUTHORIZED = 'No autorizado';
+export { NOT_AUTHORIZED } from '@/lib/errors';
 
 /**
  * Turns a caught error into a result. Expected errors keep their message;

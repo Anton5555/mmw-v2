@@ -220,7 +220,7 @@ describe('OscarBallotForm — review step', () => {
 
 describe('OscarBallotForm — submitting', () => {
   it('sends selections keyed by category id, then redirects to the summary', async () => {
-    mocks.submitBallotAction.mockResolvedValue({ success: true, ballotId: 'b1' });
+    mocks.submitBallotAction.mockResolvedValue({ ok: true, ballotId: 'b1' });
     const user = userEvent.setup();
     renderForm();
     await reachReview(user);
@@ -247,15 +247,17 @@ describe('OscarBallotForm — submitting', () => {
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
-  it('toasts the server error message and does not redirect', async () => {
-    mocks.submitBallotAction.mockRejectedValue(new Error('Ya enviaste tus apuestas'));
+  it('toasts a connection message when the call itself fails', async () => {
+    mocks.submitBallotAction.mockRejectedValue(new Error('Failed to fetch'));
     const user = userEvent.setup();
     renderForm();
     await reachReview(user);
 
     await click(user, /Enviar Los Oscalos/);
 
-    expect(mocks.toastError).toHaveBeenCalledWith('Ya enviaste tus apuestas');
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      'No se pudo conectar. Probá de nuevo.'
+    );
     expect(mocks.push).not.toHaveBeenCalled();
     // The transition's pending state clears a tick after the error is handled.
     expect(
@@ -263,7 +265,7 @@ describe('OscarBallotForm — submitting', () => {
     ).toBeEnabled();
   });
 
-  it('falls back to a generic message for non-Error rejections', async () => {
+  it('handles non-Error rejections the same way', async () => {
     mocks.submitBallotAction.mockRejectedValue('boom');
     const user = userEvent.setup();
     renderForm();
@@ -271,7 +273,9 @@ describe('OscarBallotForm — submitting', () => {
 
     await click(user, /Enviar Los Oscalos/);
 
-    expect(mocks.toastError).toHaveBeenCalledWith('Error al enviar Los Oscalos');
+    expect(mocks.toastError).toHaveBeenCalledWith(
+      'No se pudo conectar. Probá de nuevo.'
+    );
   });
 });
 

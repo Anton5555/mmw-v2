@@ -33,18 +33,18 @@ describe.each([
 ] as const)('%s guards', (_name, run) => {
   it('requires a session', async () => {
     mocks.getSession.mockResolvedValue(null);
-    await expect(run()).rejects.toThrow('No autorizado');
+    await expect(run()).resolves.toEqual({ ok: false, error: 'No autorizado' });
     expect(mocks.event.findUnique).not.toHaveBeenCalled();
   });
 
   it('404s for unknown events', async () => {
     mocks.event.findUnique.mockResolvedValue(null);
-    await expect(run()).rejects.toThrow('Evento no encontrado');
+    await expect(run()).resolves.toEqual({ ok: false, error: 'Evento no encontrado' });
   });
 
   it("only lets the creator touch an event", async () => {
     mocks.event.findUnique.mockResolvedValue({ createdBy: 'someone-else' });
-    await expect(run()).rejects.toThrow('No autorizado');
+    await expect(run()).resolves.toEqual({ ok: false, error: 'No autorizado' });
     expect(mocks.event.update).not.toHaveBeenCalled();
     expect(mocks.event.delete).not.toHaveBeenCalled();
     expect(updateTag).not.toHaveBeenCalled();
@@ -70,7 +70,7 @@ describe('updateEventAction', () => {
       type: 'OTHER',
     });
     expect(call.data).not.toHaveProperty('createdBy');
-    expect(result).toMatchObject({ success: true, event: { id: 'e1', title: 'Renamed' } });
+    expect(result).toMatchObject({ ok: true, event: { id: 'e1', title: 'Renamed' } });
     expect(updateTag).toHaveBeenCalledWith('events');
   });
 });
@@ -79,7 +79,7 @@ describe('deleteEventAction', () => {
   it('deletes the event and invalidates the events cache', async () => {
     mocks.event.findUnique.mockResolvedValue({ createdBy: 'me' });
 
-    await expect(deleteEventAction('e1')).resolves.toEqual({ success: true });
+    await expect(deleteEventAction('e1')).resolves.toEqual({ ok: true });
 
     expect(mocks.event.delete).toHaveBeenCalledWith({ where: { id: 'e1' } });
     expect(updateTag).toHaveBeenCalledWith('events');

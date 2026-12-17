@@ -1,34 +1,35 @@
 'use server';
 
 import { z } from 'zod';
-import { auth } from '@/lib/auth';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
-import { headers } from 'next/headers';
 import {
   getListMovies,
   listMoviesSchema,
   type ListMoviesInput,
 } from '@/lib/api/lists';
+import { serverAction } from '@/lib/errors';
+import { requireUser } from '@/lib/auth-guards';
 
 export const loadMoreMoviesAction = async (
   input: ListMoviesInput & { hideSeen?: boolean }
-) => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+) =>
+  serverAction(
+    {
+      name: 'loadMoreMoviesAction',
+      fallback: 'Error al cargar más películas',
+    },
+    async () => {
+      const session = await requireUser();
 
-  if (!session?.user) {
-    throw new Error('No autorizado');
-  }
+      const { hideSeen: rawHideSeen, ...rest } = input;
+      const hideSeen = z.boolean().optional().parse(rawHideSeen);
+      const excludeMovieIds = hideSeen
+        ? await getSeenMovieIds(session.user.id)
+        : undefined;
 
-  const { hideSeen: rawHideSeen, ...rest } = input;
-  const hideSeen = z.boolean().optional().parse(rawHideSeen);
-  const excludeMovieIds = hideSeen
-    ? await getSeenMovieIds(session.user.id)
-    : undefined;
-
-  return await getListMovies({
-    ...listMoviesSchema.parse(rest),
-    excludeMovieIds,
-  });
-};
+      return await getListMovies({
+        ...listMoviesSchema.parse(rest),
+        excludeMovieIds,
+      });
+    }
+  );

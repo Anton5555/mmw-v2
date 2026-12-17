@@ -27,7 +27,7 @@ import {
 import { LexicalEditor } from '@/components/board/lexical-editor';
 import { Loader2 } from 'lucide-react';
 import { useEffect } from 'react';
-import { toast } from 'sonner';
+import { runAction } from '@/lib/run-action';
 import type { BoardPost } from '@/lib/types/board';
 import { updateBoardPostAction } from '@/lib/actions/board/update-board-post';
 
@@ -75,17 +75,12 @@ export function EditPostDialog({
   const onSubmit = async (data: UpdateBoardPostFormValues) => {
     if (!post) return;
 
-    try {
-      await updateBoardPostAction(data);
-      toast.success('Post-It actualizado exitosamente');
-      onOpenChange(false);
-      onSuccess?.();
-    } catch (error) {
-      console.error('Post update error:', error);
-      toast.error(
-        error instanceof Error ? error.message : 'Error al actualizar el post-it'
-      );
-    }
+    const result = await runAction(updateBoardPostAction(data), {
+      success: 'Post-It actualizado exitosamente',
+    });
+    if (!result) return;
+    onOpenChange(false);
+    onSuccess?.();
   };
 
   if (!post) return null;

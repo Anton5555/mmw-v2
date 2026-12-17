@@ -16,8 +16,17 @@
 - Keep server actions authenticated and Zod-parsed even if the page already redirected.
 - Do not pass whole Prisma rows into client components. Pass the fields the client renders.
 - Independent fetches in one function should start together (`Promise.all`). The IMDB LTA candidate loader already does this; match it.
-- For errors you catch and handle, `console.error` on the server reaches Sentry; on the client, call `Sentry.captureException`.
+- For errors you catch and handle, `console.error` on the server reaches Sentry; on the client, call `Sentry.captureException`. Server actions are the exception to "catch it yourself": `serverAction` logs the error with the action name as the Sentry tag `action`.
 - Client filter and pagination state goes through nuqs, not `useState`, when it should survive a reload.
+
+### Server action errors
+
+- Every `'use server'` export returns `serverAction({ name, fallback }, fn)` from `@/lib/errors`. It returns `{ ok: true, ...fn() }` or `{ ok: false, error }`; `fn` returns an object (wrap a plain value as `{ data }`). `fallback` is Spanish and specific to the action ("Error al guardar el puntaje").
+- Authenticate inside `fn` with `requireUser()` / `requireAdmin()` from `@/lib/auth-guards`. The wrapper does not authenticate.
+- `throw new AppError('…')` for a failure the user should read. It is shown as is and not sent to Sentry. Any other `Error` is a bug: Sentry gets it, the user sees `fallback`. A `ZodError` shows `Los datos enviados no son válidos`.
+- Never put action input, a password, the VIP code or a score in an `AppError` message or a log line.
+- Clients call `runAction(action(...), { success })` from `@/lib/run-action`: it toasts the error, returns `null` on failure and reports a rejected call (network) to Sentry. Check `result.ok` yourself where the failure needs custom UI, and keep optimistic rollbacks on a failed result.
+- `src/lib/actions/server-actions.guard.test.ts` fails for a `'use server'` export that does not `return serverAction(...)`. Its allowlist can only shrink: it holds the actions that still use the older helpers (`toFailure`, `runTriviaAction`, `failure`) until they move.
 
 ## Auth
 

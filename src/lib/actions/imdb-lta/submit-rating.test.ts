@@ -31,7 +31,7 @@ describe('submitRatingAction', () => {
 
   it('requires a session', async () => {
     mocks.getSession.mockResolvedValue(null);
-    await expect(submitRatingAction(1, 5)).rejects.toThrow('No autorizado');
+    await expect(submitRatingAction(1, 5)).resolves.toEqual({ ok: false, error: 'No autorizado' });
     expect(mocks.submitRating).not.toHaveBeenCalled();
   });
 
@@ -42,7 +42,7 @@ describe('submitRatingAction', () => {
     [0, 5],
   ])('validates input before calling the API (movieId=%d, score=%d)', async (movieId, score) => {
     mocks.getSession.mockResolvedValue({ user: { id: 'u1' } });
-    await expect(submitRatingAction(movieId, score)).rejects.toThrow();
+    await expect(submitRatingAction(movieId, score)).resolves.toMatchObject({ ok: false });
     expect(mocks.submitRating).not.toHaveBeenCalled();
   });
 
@@ -50,7 +50,12 @@ describe('submitRatingAction', () => {
     mocks.getSession.mockResolvedValue({ user: { id: 'u1' } });
     mocks.submitRating.mockResolvedValue({ id: 1, movieId: 3, score: 9 });
 
-    await expect(submitRatingAction(3, 9)).resolves.toEqual({ id: 1, movieId: 3, score: 9 });
+    await expect(submitRatingAction(3, 9)).resolves.toEqual({
+      ok: true,
+      id: 1,
+      movieId: 3,
+      score: 9,
+    });
     expect(mocks.submitRating).toHaveBeenCalledWith('u1', 3, 9);
     expect(mocks.after).toHaveBeenCalledOnce();
     expect(mocks.notifyBatchAllRatedIfDone).toHaveBeenCalledWith('u1', 3);

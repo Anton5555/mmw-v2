@@ -23,6 +23,13 @@ vi.mock('@/lib/api/movie-search', () => ({
 
 import { getMovieSheetDataAction } from './get-movie-sheet-data';
 
+/** Unwraps the action result: sheet data, or null when there is none. */
+async function load(...args: Parameters<typeof getMovieSheetDataAction>) {
+  const result = await getMovieSheetDataAction(...args);
+  if (!result.ok) throw new Error(result.error);
+  return result.data;
+}
+
 const detail = (id: number) => ({
   movie: { id, rank: 1 },
   otherLists: [],
@@ -41,8 +48,8 @@ beforeEach(() => {
 
 describe('getMovieSheetDataAction seen', () => {
   it('reads seen ids for the session user and flags membership', async () => {
-    const seen = await getMovieSheetDataAction(7, 'mam');
-    const unseen = await getMovieSheetDataAction(8, 'mam');
+    const seen = await load(7, 'mam');
+    const unseen = await load(8, 'mam');
     expect(mocks.getSeenMovieIds).toHaveBeenCalledWith('u1');
     expect(seen?.seen).toBe(true);
     expect(unseen?.seen).toBe(false);
@@ -50,23 +57,23 @@ describe('getMovieSheetDataAction seen', () => {
 
   it('rejects unauthenticated callers without reading seen ids', async () => {
     mocks.getSession.mockResolvedValue(null);
-    await expect(getMovieSheetDataAction(7, 'mam')).rejects.toThrow();
+    await expect(getMovieSheetDataAction(7, 'mam')).resolves.toMatchObject({ ok: false });
     expect(mocks.getSeenMovieIds).not.toHaveBeenCalled();
   });
 
   it.each([0, -1, 1.5, 2_147_483_648])('returns null for movieId %s', async (id) => {
-    await expect(getMovieSheetDataAction(id, 'mam')).resolves.toBeNull();
+    await expect(load(id, 'mam')).resolves.toBeNull();
     expect(mocks.getMam).not.toHaveBeenCalled();
   });
 
   it('returns null for an unknown kind', async () => {
     await expect(
-      getMovieSheetDataAction(7, 'nope' as unknown as 'mam')
+      load(7, 'nope' as unknown as 'mam')
     ).resolves.toBeNull();
   });
 
   it('returns null for a non-numeric listId without loading anything', async () => {
-    await expect(getMovieSheetDataAction(1, 'list', 'abc')).resolves.toBeNull();
+    await expect(load(1, 'list', 'abc')).resolves.toBeNull();
     expect(mocks.getList).not.toHaveBeenCalled();
   });
 });
@@ -77,7 +84,7 @@ describe('getMovieSheetDataAction context fallback', () => {
     mocks.getYearTop.mockResolvedValue(detail(5));
     mocks.getMoviePrimaryHref.mockResolvedValue('/lists/movie/5?listId=3');
 
-    const data = await getMovieSheetDataAction(5, 'mam');
+    const data = await load(5, 'mam');
 
     expect(data).not.toBeNull();
     expect(data?.movie.id).toBe(5);
@@ -86,7 +93,7 @@ describe('getMovieSheetDataAction context fallback', () => {
   });
 
   it('keeps the page context (no fullPageHref override) when the MAM movie has picks', async () => {
-    const data = await getMovieSheetDataAction(7, 'mam');
+    const data = await load(7, 'mam');
 
     expect(data?.fullPageHref).toBeUndefined();
     expect(mocks.getYearTop).not.toHaveBeenCalled();
@@ -96,14 +103,14 @@ describe('getMovieSheetDataAction context fallback', () => {
     mocks.getMam.mockResolvedValue(null);
     mocks.getYearTop.mockResolvedValue(null);
 
-    expect(await getMovieSheetDataAction(99, 'mam')).toBeNull();
+    expect(await load(99, 'mam')).toBeNull();
   });
 
   it('on a list page, a movie outside that list gets its primary-home href', async () => {
     mocks.getList.mockResolvedValue({ ...detail(8), selectedList: null });
     mocks.getMoviePrimaryHref.mockResolvedValue('/mam/movie/8');
 
-    const data = await getMovieSheetDataAction(8, 'list', '4');
+    const data = await load(8, 'list', '4');
 
     expect(data?.fullPageHref).toBe('/mam/movie/8');
   });
@@ -111,7 +118,7 @@ describe('getMovieSheetDataAction context fallback', () => {
   it('on a list page, a movie of that list keeps the list context', async () => {
     mocks.getList.mockResolvedValue({ ...detail(8), selectedList: { id: 4 } });
 
-    const data = await getMovieSheetDataAction(8, 'list', '4');
+    const data = await load(8, 'list', '4');
 
     expect(data?.fullPageHref).toBeUndefined();
     expect(mocks.getMoviePrimaryHref).not.toHaveBeenCalled();

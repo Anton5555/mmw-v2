@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { toast } from 'sonner';
+import { runAction } from '@/lib/run-action';
 import {
   ArrowRight,
   ExternalLink,
@@ -143,17 +143,13 @@ function ScorePicker({
     setPendingScore(score);
     startTransition(async () => {
       try {
-        await submitRatingAction(movieId, score);
-        toast.success(
-          currentScore === null
-            ? `${score}/10 guardado`
-            : `Actualizado a ${score}/10`
-        );
-        onScored();
-      } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : 'Error al guardar el puntaje'
-        );
+        const result = await runAction(submitRatingAction(movieId, score), {
+          success:
+            currentScore === null
+              ? `${score}/10 guardado`
+              : `Actualizado a ${score}/10`,
+        });
+        if (result) onScored();
       } finally {
         setPendingScore(null);
       }
@@ -216,15 +212,13 @@ function WantToWatchButton({
     const next = !shownPinned;
     setOverride(next);
     startTransition(async () => {
-      try {
-        await setWantToWatchAction(movieId, next);
-        toast.success(next ? 'Pasó a Quiero ver' : 'Volvió a No vistas');
+      const result = await runAction(setWantToWatchAction(movieId, next), {
+        success: next ? 'Pasó a Quiero ver' : 'Volvió a No vistas',
+      });
+      if (result) {
         onChanged();
-      } catch (error) {
+      } else {
         setOverride(null);
-        toast.error(
-          error instanceof Error ? error.message : 'No se pudo guardar'
-        );
       }
     });
   };
@@ -265,15 +259,10 @@ function MarkNotSeenButton({
   const mark = () => {
     if (isPending) return;
     startTransition(async () => {
-      try {
-        await markNotSeenAction(movieId);
-        toast.success('Pasó a No vistas');
-        onChanged();
-      } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : 'No se pudo guardar'
-        );
-      }
+      const result = await runAction(markNotSeenAction(movieId), {
+        success: 'Pasó a No vistas',
+      });
+      if (result) onChanged();
     });
   };
 

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
 import Image from 'next/image';
 import { toast } from 'sonner';
+import { runAction } from '@/lib/run-action';
 import {
   AlertCircle,
   CheckCircle2,
@@ -126,9 +127,11 @@ export function NominationBuilder({
       setIsSearching(true);
       setIsSuggestionsOpen(true);
       try {
-        const results = await searchNominationsAction(q);
+        const result = await searchNominationsAction(q);
         if (searchReqId.current === id) {
-          setSuggestions(results);
+          // Typeahead: a failed search just shows no suggestions (no toast on
+          // every keystroke).
+          setSuggestions(result.ok ? result.movies : []);
         }
       } catch {
         if (searchReqId.current === id) {
@@ -184,6 +187,12 @@ export function NominationBuilder({
       try {
         const result = await lookupMovieAction(trimmed);
 
+        if (!result.ok) {
+          setMessage(result.error);
+          toast.error(result.error);
+          return;
+        }
+
         if (result.status === 'found') {
           await addMovie(result.movie);
           clearSearch();
@@ -197,9 +206,8 @@ export function NominationBuilder({
 
         setMessage(result.message);
         toast.message(result.message);
-      } catch (error) {
-        const msg =
-          error instanceof Error ? error.message : 'Error al buscar la película';
+      } catch {
+        const msg = 'No se pudo conectar. Probá de nuevo.';
         setMessage(msg);
         toast.error(msg);
       }
@@ -266,7 +274,11 @@ export function NominationBuilder({
     setPendingMovieId(movie.id);
     closeSuggestions();
     try {
-      const result = await addNominationAction(movie.id);
+      const result = await runAction(addNominationAction(movie.id));
+      if (!result) {
+        focusSearchInput();
+        return;
+      }
       setMovies((prev) => [
         {
           ...result.movie,
@@ -282,11 +294,6 @@ export function NominationBuilder({
       if (movies.length + 1 < IMDB_LTA_MAX_NOMINATIONS) {
         focusSearchInput();
       }
-    } catch (error) {
-      const msg =
-        error instanceof Error ? error.message : 'Error al agregar la película';
-      toast.error(msg);
-      focusSearchInput();
     } finally {
       setPendingMovieId(null);
     }
@@ -298,20 +305,16 @@ export function NominationBuilder({
     setPendingMovieId(movieId);
     startLookup(async () => {
       try {
-        const result = await removeNominationAction(movieId);
+        const result = await runAction(removeNominationAction(movieId), {
+          success: 'Película eliminada de tu lista',
+        });
+        if (!result) return;
         setMovies((prev) => prev.filter((m) => m.id !== movieId));
         setSubmittedAt(
           result.submittedAt
             ? new Date(result.submittedAt).toISOString()
             : null
         );
-        toast.success('Película eliminada de tu lista');
-      } catch (error) {
-        const msg =
-          error instanceof Error
-            ? error.message
-            : 'Error al eliminar la película';
-        toast.error(msg);
       } finally {
         setPendingMovieId(null);
       }
@@ -322,19 +325,15 @@ export function NominationBuilder({
     if (!canSubmit) return;
 
     startSave(async () => {
-      try {
-        const result = await submitNominationsAction();
-        setSubmittedAt(
-          result.submittedAt
-            ? new Date(result.submittedAt).toISOString()
-            : new Date().toISOString()
-        );
-        toast.success('Lista guardada');
-      } catch (error) {
-        const msg =
-          error instanceof Error ? error.message : 'Error al guardar la lista';
-        toast.error(msg);
-      }
+      const result = await runAction(submitNominationsAction(), {
+        success: 'Lista guardada',
+      });
+      if (!result) return;
+      setSubmittedAt(
+        result.submittedAt
+          ? new Date(result.submittedAt).toISOString()
+          : new Date().toISOString()
+      );
     });
   };
 

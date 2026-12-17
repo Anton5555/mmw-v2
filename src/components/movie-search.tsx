@@ -124,7 +124,9 @@ export function MovieSearch({
       setIsSearching(true);
       setIsOpen(true);
       try {
-        const results = await searchNominationsAction(q);
+        const response = await searchNominationsAction(q);
+        // Typeahead: a failed search just shows no suggestions.
+        const results = response.ok ? response.movies : [];
         if (reqId.current === id) {
           setSuggestions(results);
           if (
@@ -229,6 +231,10 @@ export function MovieSearch({
     startLookup(async () => {
       try {
         const result = await lookupMovieAction(trimmed);
+        if (!result.ok) {
+          setMessage(result.error);
+          return;
+        }
         // A match is only a suggestion: nothing is added until the user picks it.
         if (result.status === 'found' || result.status === 'multiple') {
           reqId.current += 1;
@@ -242,10 +248,8 @@ export function MovieSearch({
           return;
         }
         setMessage(result.message);
-      } catch (error) {
-        setMessage(
-          error instanceof Error ? error.message : 'Error al buscar la película'
-        );
+      } catch {
+        setMessage('No se pudo conectar. Probá de nuevo.');
       }
     });
   };

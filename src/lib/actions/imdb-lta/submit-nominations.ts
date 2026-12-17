@@ -1,21 +1,20 @@
 'use server';
 
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { submitNominations } from '@/lib/api/imdb-lta';
+import { serverAction } from '@/lib/errors';
+import { requireUser } from '@/lib/auth-guards';
 
 export async function submitNominationsAction() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  return serverAction(
+    { name: 'submitNominationsAction', fallback: 'Error al guardar la lista' },
+    async () => {
+      const session = await requireUser();
 
-  if (!session?.user) {
-    throw new Error('No autorizado');
-  }
+      const result = await submitNominations(session.user.id);
 
-  const result = await submitNominations(session.user.id);
-
-  revalidatePath('/imdb-lta');
-  return result;
+      revalidatePath('/imdb-lta');
+      return result;
+    }
+  );
 }

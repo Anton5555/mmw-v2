@@ -10,17 +10,17 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
+import type { ActionResult } from '@/lib/errors';
+import { runAction } from '@/lib/run-action';
 
 type DeleteConfirmationDialogProps = {
   title: string | null | undefined;
   description: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onDelete: () => Promise<void>;
+  onDelete: () => Promise<ActionResult>;
   onDeleted?: () => void;
   successMessage: string;
-  errorMessage: string;
   loadingText?: string;
 };
 
@@ -32,7 +32,6 @@ export function DeleteConfirmationDialog({
   onDelete,
   onDeleted,
   successMessage,
-  errorMessage,
   loadingText = 'Eliminando...',
 }: DeleteConfirmationDialogProps) {
   const [isDeleting, startDelete] = useTransition();
@@ -40,14 +39,10 @@ export function DeleteConfirmationDialog({
   const handleDelete = () => {
     if (!title) return;
     startDelete(async () => {
-      try {
-        await onDelete();
-        toast.success(successMessage);
-        onOpenChange(false);
-        onDeleted?.();
-      } catch {
-        toast.error(errorMessage);
-      }
+      const result = await runAction(onDelete(), { success: successMessage });
+      if (!result) return;
+      onOpenChange(false);
+      onDeleted?.();
     });
   };
 

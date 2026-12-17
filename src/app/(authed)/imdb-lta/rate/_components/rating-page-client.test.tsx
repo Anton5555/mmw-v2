@@ -173,7 +173,11 @@ describe('RatingPageClient tabs', () => {
 describe('RatingPageClient No vistas from Por votar', () => {
   beforeEach(() => {
     mocks.markNotSeenAction.mockReset();
-    mocks.markNotSeenAction.mockResolvedValue({ movieId: 7, skipped: true });
+    mocks.markNotSeenAction.mockResolvedValue({
+      ok: true,
+      movieId: 7,
+      skipped: true,
+    });
     mocks.refresh.mockReset();
     mocks.toastSuccess.mockReset();
     mocks.toastError.mockReset();
@@ -201,7 +205,7 @@ describe('RatingPageClient No vistas from Por votar', () => {
 
   it('reports when the move fails', async () => {
     const user = userEvent.setup();
-    mocks.markNotSeenAction.mockRejectedValue(new Error('Cerrada'));
+    mocks.markNotSeenAction.mockResolvedValue({ ok: false, error: 'Cerrada' });
     renderPage(
       [movie({ userSkipped: false, userScore: null })],
       'pending'
@@ -216,7 +220,11 @@ describe('RatingPageClient No vistas from Por votar', () => {
 describe('RatingPageClient Quiero ver', () => {
   beforeEach(() => {
     mocks.setWantToWatchAction.mockReset();
-    mocks.setWantToWatchAction.mockResolvedValue({ movieId: 7, wantToWatch: true });
+    mocks.setWantToWatchAction.mockResolvedValue({
+      ok: true,
+      movieId: 7,
+      wantToWatch: true,
+    });
     mocks.refresh.mockReset();
     mocks.toastSuccess.mockReset();
     mocks.toastError.mockReset();

@@ -1,36 +1,35 @@
 'use server';
 
-import { auth } from '@/lib/auth';
 import { CreateEventFormValues } from '@/lib/validations/events';
 import { updateTag } from 'next/cache';
-import { headers } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { randomUUID } from 'crypto';
+import { serverAction } from '@/lib/errors';
+import { requireUser } from '@/lib/auth-guards';
 
 export async function createEventAction(input: CreateEventFormValues) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  return serverAction(
+    { name: 'createEventAction', fallback: 'Error al crear el evento' },
+    async () => {
+      const session = await requireUser();
 
-  if (!session) {
-    throw new Error('No autorizado');
-  }
+      const event = await prisma.event.create({
+        data: {
+          id: randomUUID(),
+          title: input.title,
+          description: input.description,
+          month: input.month,
+          day: input.day,
+          year: input.year,
+          time: input.time,
+          type: input.type,
+          createdBy: session.user.id,
+        },
+      });
 
-  const event = await prisma.event.create({
-    data: {
-      id: randomUUID(),
-      title: input.title,
-      description: input.description,
-      month: input.month,
-      day: input.day,
-      year: input.year,
-      time: input.time,
-      type: input.type,
-      createdBy: session.user.id,
-    },
-  });
+      updateTag('events');
 
-  updateTag('events');
-
-  return { success: true, event };
+      return { event };
+    }
+  );
 }

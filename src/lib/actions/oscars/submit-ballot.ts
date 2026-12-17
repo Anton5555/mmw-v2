@@ -1,20 +1,14 @@
 'use server';
 
-import { auth } from '@/lib/auth';
 import { submitBallotSchema, type SubmitBallotFormValues } from '@/lib/validations/oscars';
 import { revalidatePath, updateTag } from 'next/cache';
-import { headers } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { sendBallotEmail } from '@/lib/utils/emails';
+import { AppError, serverAction } from '@/lib/errors';
+import { requireUser } from '@/lib/auth-guards';
 
-export async function submitBallotAction(input: SubmitBallotFormValues) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  if (!session?.user) {
-    throw new Error('No autorizado');
-  }
+async function submitBallot(input: SubmitBallotFormValues) {
+  const session = await requireUser();
 
   // Validate input
   const validatedInput = submitBallotSchema.parse(input);
@@ -32,11 +26,11 @@ export async function submitBallotAction(input: SubmitBallotFormValues) {
   });
 
   if (!edition) {
-    throw new Error('Edición no encontrada');
+    throw new AppError('Edición no encontrada');
   }
 
   if (!edition.isActive) {
-    throw new Error('Esta edición ya no acepta votos');
+    throw new AppError('Esta edición ya no acepta votos');
   }
 
   // Check if form is available (blocked 3 hours before ceremony)
@@ -47,7 +41,7 @@ export async function submitBallotAction(input: SubmitBallotFormValues) {
     const cutoffTime = new Date(ceremony.getTime() - hoursBefore * 60 * 60 * 1000);
 
     if (now >= cutoffTime) {
-      throw new Error(
+      throw new AppError(
         `El formulario está bloqueado. Se bloquea 3 horas antes de la ceremonia. Ceremonia: ${ceremony.toLocaleString('es-ES', {
           dateStyle: 'long',
           timeStyle: 'short',
@@ -69,7 +63,7 @@ export async function submitBallotAction(input: SubmitBallotFormValues) {
 
   // An edition without nominees cannot be voted (an empty ballot would pass the checks below)
   if (categories.length === 0) {
-    return { ok: false as const, error: 'Todavía no están las nominaciones' };
+    throw new AppError('Todavía no están las nominaciones');
   }
 
   // Validate that all categories have selections
@@ -77,12 +71,12 @@ export async function submitBallotAction(input: SubmitBallotFormValues) {
   const selectionCategoryIds = new Set(Object.keys(validatedInput.selections));
 
   if (categoryIds.size !== selectionCategoryIds.size) {
-    throw new Error('Debes seleccionar un nominado para cada categoría');
+    throw new AppError('Debes seleccionar un nominado para cada categoría');
   }
 
   for (const categoryId of categoryIds) {
     if (!selectionCategoryIds.has(categoryId)) {
-      throw new Error(`Falta la selección para la categoría ${categoryId}`);
+      throw new AppError(`Falta la selección para la categoría ${categoryId}`);
     }
   }
 
@@ -100,7 +94,7 @@ export async function submitBallotAction(input: SubmitBallotFormValues) {
     });
 
     if (!nominee) {
-      throw new Error(`El nominado ${nomineeId} no pertenece a la categoría ${categoryId}`);
+      throw new AppError(`El nominado ${nomineeId} no pertenece a la categoría ${categoryId}`);
     }
   }
 
@@ -188,7 +182,7 @@ export async function submitBallotAction(input: SubmitBallotFormValues) {
       console.error('Error sending ballot email:', emailError);
     }
 
-    return { success: true, ballotId: result.ballot.id };
+    return { ballotId: result.ballot.id };
   } catch (error: unknown) {
     // Handle unique constraint violation (user already voted)
     if (
@@ -197,8 +191,15 @@ export async function submitBallotAction(input: SubmitBallotFormValues) {
       'code' in error &&
       error.code === 'P2002'
     ) {
-      throw new Error('Ya has enviado Los Oscalos para esta edición');
+      throw new AppError('Ya has enviado Los Oscalos para esta edición');
     }
     throw error;
   }
+}
+
+export async function submitBallotAction(input: SubmitBallotFormValues) {
+  return serverAction(
+    { name: 'submitBallotAction', fallback: 'Error al enviar Los Oscalos' },
+    () => submitBallot(input)
+  );
 }

@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { runAction } from '@/lib/run-action';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { EASE_OUT } from '@/lib/motion';
 import {
@@ -272,7 +273,7 @@ export function BatchDeckClient({
     dir: ExitDir,
     movie: BatchDeckMovie,
     onDone: () => void,
-    work?: () => Promise<void>
+    work?: () => Promise<boolean>
   ) => {
     if (exitDir) return;
     const instant = reduceMotion || keyboardInput.current;
@@ -288,17 +289,16 @@ export function BatchDeckClient({
     if (work) {
       savePhase.current.set(movie.id, 'pending');
       void work()
-        .then(() => {
+        .then((saved) => {
+          if (!saved) {
+            // runAction already showed the error.
+            restoreFront(movie);
+            return;
+          }
           const phase = savePhase.current.get(movie.id);
           if (phase === 'pending' || phase === 'advanced') {
             savePhase.current.delete(movie.id);
           }
-        })
-        .catch((error: unknown) => {
-          toast.error(
-            error instanceof Error ? error.message : 'No se pudo guardar'
-          );
-          restoreFront(movie);
         });
     }
 
@@ -320,8 +320,10 @@ export function BatchDeckClient({
       movie,
       () => advance(movie.id),
       async () => {
-        await submitRatingAction(movie.id, score);
-        toast.success(`${score}/10 guardado`);
+        const result = await runAction(submitRatingAction(movie.id, score), {
+          success: `${score}/10 guardado`,
+        });
+        return result !== null;
       }
     );
   };
@@ -347,10 +349,12 @@ export function BatchDeckClient({
       movie,
       () => advance(movie.id, true),
       async () => {
-        await markNotSeenAction(movie.id);
+        const result = await runAction(markNotSeenAction(movie.id));
+        if (!result) return false;
         toast.message('Marcada como no vista', {
           description: 'Queda en Tus puntajes → No vistas, por si la ves.',
         });
+        return true;
       }
     );
   };
@@ -364,10 +368,12 @@ export function BatchDeckClient({
       movie,
       () => advance(movie.id, true),
       async () => {
-        await markWantToWatchAction(movie.id);
+        const result = await runAction(markWantToWatchAction(movie.id));
+        if (!result) return false;
         toast.message('Agregada a Quiero ver', {
           description: 'Queda en Tus puntajes → Quiero ver.',
         });
+        return true;
       }
     );
   };
