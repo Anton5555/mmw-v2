@@ -8,47 +8,12 @@ import { describe, expect, it } from 'vitest';
  * `@/lib/errors`, so expected failures reach the user (production replaces a
  * thrown message with React #441) and bugs reach Sentry tagged with the action.
  *
- * The allowlist is the files not migrated yet. It can only shrink: a file on
- * it that already passes fails this test, so remove it from the list.
+ * The allowlist holds the one file that stays out. A file on it that already
+ * passes fails this test, so the list can only shrink.
  */
 const NOT_MIGRATED = new Set([
   // Runs before sign-in and returns a plain boolean. Stays here for good.
   'app/(auth)/sign-up/actions.ts',
-  // Migrated in the follow-up PR.
-  'lib/actions/imdb-lta/bonus-nomination.ts',
-  'lib/actions/imdb-lta/discuss-batch-movie.ts',
-  'lib/actions/imdb-lta/remind-batch.ts',
-  'lib/actions/imdb-lta/rotate-batch.ts',
-  'lib/actions/imdb-lta/trivia.ts',
-  'lib/actions/lists/add-list-movie.ts',
-  'lib/actions/lists/approve-list.ts',
-  'lib/actions/lists/close-list.ts',
-  'lib/actions/lists/create-list.ts',
-  'lib/actions/lists/preview-list.ts',
-  'lib/actions/lists/remove-list-movie.ts',
-  'lib/actions/lists/reopen-list.ts',
-  'lib/actions/lists/resend-list-announcement.ts',
-  'lib/actions/movies/import-tmdb-movie.ts',
-  'lib/actions/movies/palette-context.ts',
-  'lib/actions/movies/search-movies.ts',
-  'lib/actions/movies/search-tmdb.ts',
-  'lib/actions/movies/set-movie-seen.ts',
-  'lib/actions/oscars/edition-setup.ts',
-  'lib/actions/oscars/set-winners.ts',
-  'lib/actions/users/get-streaming-provider-options.ts',
-  'lib/actions/users/update-user.ts',
-  'lib/actions/year-tops/add-draft.ts',
-  'lib/actions/year-tops/add-pick.ts',
-  'lib/actions/year-tops/close-season.ts',
-  'lib/actions/year-tops/move-pick-to-draft.ts',
-  'lib/actions/year-tops/move-pick.ts',
-  'lib/actions/year-tops/open-season.ts',
-  'lib/actions/year-tops/place-pick.ts',
-  'lib/actions/year-tops/publish-season.ts',
-  'lib/actions/year-tops/remove-draft.ts',
-  'lib/actions/year-tops/remove-pick.ts',
-  'lib/actions/year-tops/reopen-season.ts',
-  'lib/actions/year-tops/set-season-deadline.ts',
 ]);
 
 const SRC = path.resolve(__dirname, '../..');

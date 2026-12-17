@@ -51,6 +51,7 @@ import {
   AVATAR_MAX_BYTES,
 } from '@/lib/uploads/avatar';
 import { updateUserAction } from '@/lib/actions/users/update-user';
+import { runAction } from '@/lib/run-action';
 import { User } from 'better-auth';
 import { useWatch } from 'react-hook-form';
 import { cn } from '@/lib/utils';
@@ -122,12 +123,10 @@ export default function ProfileForm({
   };
 
   const onSubmit = async (data: ProfileFormValues) => {
-    const result = await updateUserAction(data);
-    if (!result.ok) {
-      toast.error(result.error);
-      return;
-    }
-    toast.success('Perfil actualizado.');
+    const result = await runAction(updateUserAction(data), {
+      success: 'Perfil actualizado.',
+    });
+    if (!result) return;
     onOpenChange(false);
   };
 

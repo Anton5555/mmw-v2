@@ -1,7 +1,5 @@
 'use server';
 
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import {
   addBonusNomination,
@@ -9,8 +7,6 @@ import {
   lookupBonusCandidate,
   openBonusNominationWindow,
   searchBonusCandidates,
-  type BonusCandidate,
-  type BonusCandidateLookup,
 } from '@/lib/api/imdb-lta-bonus';
 import {
   notifyBonusClosed,
@@ -21,36 +17,14 @@ import {
   movieIdSchema,
   searchNominationsQuerySchema,
 } from '@/lib/validations/imdb-lta';
+import { AppError, serverAction } from '@/lib/errors';
+import { TelegramSendError } from '@/lib/utils/telegram-error';
+import { requireAdmin, requireUser } from '@/lib/auth-guards';
 
-// Production replaces thrown server action messages with React #441, so these
-// return the error for the UI to show instead of throwing it.
-type ActionResult<T> = ({ ok: true } & T) | { ok: false; error: string };
-
-function failure(error: unknown, fallback: string): { ok: false; error: string } {
-  return {
-    ok: false,
-    error: error instanceof Error && error.message ? error.message : fallback,
-  };
-}
-
+/** `: <detail>` of a failed Telegram send. Anything else is a bug: rethrow it. */
 function telegramDetail(error: unknown): string {
-  return error instanceof Error && error.message ? `: ${error.message}` : '';
-}
-
-async function requireUser() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session?.user) {
-    throw new Error('No autorizado');
-  }
-  return session;
-}
-
-async function requireAdmin() {
-  const session = await requireUser();
-  if (session.user.role !== 'admin') {
-    throw new Error('Solo admins pueden manejar la nominación extra');
-  }
-  return session;
+  if (!(error instanceof TelegramSendError)) throw error;
+  return error.detail ? `: ${error.detail}` : '';
 }
 
 function revalidateLta() {
@@ -64,88 +38,99 @@ function revalidateLta() {
  * Opens the 3-day bonus window and announces it. If the window is already open
  * (Telegram failed last time), only retries the announce.
  */
-export async function openBonusNominationWindowAction(): Promise<
-  ActionResult<{ changed: boolean; endsAt: string }>
-> {
-  let announcing = false;
-  try {
-    await requireAdmin();
-    const result = await openBonusNominationWindow();
-    revalidateLta();
-    announcing = true;
-    await notifyBonusOpened(result.window.openedAt!, result.window.endsAt!);
-    return {
-      ok: true,
-      changed: result.changed,
-      endsAt: result.window.endsAt!.toISOString(),
-    };
-  } catch (error) {
-    console.error('[imdb-lta] openBonusNominationWindow failed:', error);
-    if (announcing) {
+export async function openBonusNominationWindowAction() {
+  return serverAction(
+    {
+      name: 'openBonusNominationWindowAction',
+      fallback: 'No se pudo abrir la nominación extra',
+    },
+    async () => {
+      await requireAdmin();
+      const result = await openBonusNominationWindow();
+      revalidateLta();
+      try {
+        await notifyBonusOpened(result.window.openedAt!, result.window.endsAt!);
+      } catch (error) {
+        throw new AppError(
+          `Nominación extra abierta, pero Telegram falló${telegramDetail(error)}. Volvé a tocar el botón para reintentar el anuncio.`
+        );
+      }
       return {
-        ok: false,
-        error: `Nominación extra abierta, pero Telegram falló${telegramDetail(error)}. Volvé a tocar el botón para reintentar el anuncio.`,
+        changed: result.changed,
+        endsAt: result.window.endsAt!.toISOString(),
       };
     }
-    return failure(error, 'No se pudo abrir la nominación extra');
-  }
+  );
 }
 
 /** Closes the window and announces it. A repeat press only retries the announce. */
-export async function closeBonusNominationWindowAction(): Promise<
-  ActionResult<{ changed: boolean }>
-> {
-  let announcing = false;
-  try {
-    await requireAdmin();
-    const result = await closeBonusNominationWindow();
-    revalidateLta();
-    announcing = true;
-    await notifyBonusClosed(result.window.closedAt!);
-    return { ok: true, changed: result.changed };
-  } catch (error) {
-    console.error('[imdb-lta] closeBonusNominationWindow failed:', error);
-    if (announcing) {
-      return {
-        ok: false,
-        error: `Nominación extra cerrada, pero Telegram falló${telegramDetail(error)}. Volvé a tocar el botón para reintentar el aviso.`,
-      };
+export async function closeBonusNominationWindowAction() {
+  return serverAction(
+    {
+      name: 'closeBonusNominationWindowAction',
+      fallback: 'No se pudo cerrar la nominación extra',
+    },
+    async () => {
+      await requireAdmin();
+      const result = await closeBonusNominationWindow();
+      revalidateLta();
+      try {
+        await notifyBonusClosed(result.window.closedAt!);
+      } catch (error) {
+        throw new AppError(
+          `Nominación extra cerrada, pero Telegram falló${telegramDetail(error)}. Volvé a tocar el botón para reintentar el aviso.`
+        );
+      }
+      return { changed: result.changed };
     }
-    return failure(error, 'No se pudo cerrar la nominación extra');
-  }
+  );
 }
 
-export async function addBonusNominationAction(
-  movieId: number
-): Promise<ActionResult<{ title: string }>> {
-  try {
-    const session = await requireUser();
-    const validated = movieIdSchema.parse({ movieId });
-    const { movie } = await addBonusNomination(
-      session.user.id,
-      validated.movieId
-    );
-    revalidateLta();
-    return { ok: true, title: movie.title };
-  } catch (error) {
-    return failure(error, 'No se pudo sumar la película');
-  }
+export async function addBonusNominationAction(movieId: number) {
+  return serverAction(
+    {
+      name: 'addBonusNominationAction',
+      fallback: 'No se pudo sumar la película',
+    },
+    async () => {
+      const session = await requireUser();
+      const validated = movieIdSchema.parse({ movieId });
+      const { movie } = await addBonusNomination(
+        session.user.id,
+        validated.movieId
+      );
+      revalidateLta();
+      return { title: movie.title };
+    }
+  );
 }
 
 /** DB-only typeahead; never hits TMDB. */
-export async function searchBonusCandidatesAction(
-  rawQuery: string
-): Promise<BonusCandidate[]> {
-  await requireUser();
-  const { query } = searchNominationsQuerySchema.parse({ query: rawQuery });
-  return searchBonusCandidates(query);
+export async function searchBonusCandidatesAction(rawQuery: string) {
+  return serverAction(
+    {
+      name: 'searchBonusCandidatesAction',
+      fallback: 'No se pudo buscar. Probá de nuevo.',
+    },
+    async () => {
+      await requireUser();
+      const { query } = searchNominationsQuerySchema.parse({ query: rawQuery });
+      return { candidates: await searchBonusCandidates(query) };
+    }
+  );
 }
 
 /** Enter-key lookup; an IMDb ID missing from the DB is imported from TMDB. */
-export async function lookupBonusCandidateAction(
-  rawQuery: string
-): Promise<BonusCandidateLookup> {
-  await requireUser();
-  const { query } = lookupMovieQuerySchema.parse({ query: rawQuery });
-  return lookupBonusCandidate(query);
+export async function lookupBonusCandidateAction(rawQuery: string) {
+  return serverAction(
+    {
+      name: 'lookupBonusCandidateAction',
+      fallback: 'No pudimos buscar esa película. Probá de nuevo.',
+    },
+    async () => {
+      await requireUser();
+      const { query } = lookupMovieQuerySchema.parse({ query: rawQuery });
+      return { lookup: await lookupBonusCandidate(query) };
+    }
+  );
 }

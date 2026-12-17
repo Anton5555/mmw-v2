@@ -51,7 +51,7 @@ describe('setSingleWinnerAction — authorization', () => {
     mocks.getSession.mockResolvedValue({ user: { id: 'u1', role: 'user' } });
     await expect(setSingleWinnerAction(input)).resolves.toEqual({
       ok: false,
-      error: 'No tienes permisos para realizar esta acción',
+      error: 'No autorizado',
     });
     expect(mocks.prisma.oscarEdition.findUnique).not.toHaveBeenCalled();
     expectNoRevalidation();

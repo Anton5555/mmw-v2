@@ -3,6 +3,7 @@
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { runAction } from '@/lib/run-action';
 import { Loader2, Lock, Shield, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -55,16 +56,15 @@ export function ImdbLtaAdminBonusPanel({
   const handleOpen = () => {
     if (isPending) return;
     startTransition(async () => {
-      const result = await openBonusNominationWindowAction();
-      if (result.ok) {
+      const result = await runAction(openBonusNominationWindowAction());
+      if (result) {
         toast.success(
           result.changed
             ? 'Nominación extra abierta y anunciada'
             : 'Anuncio de la nominación extra enviado'
         );
-      } else {
-        toast.error(result.error);
       }
+      // The window may have opened even though the announce failed.
       router.refresh();
     });
   };
@@ -72,16 +72,15 @@ export function ImdbLtaAdminBonusPanel({
   const handleClose = () => {
     if (isPending) return;
     startTransition(async () => {
-      const result = await closeBonusNominationWindowAction();
-      if (result.ok) {
+      const result = await runAction(closeBonusNominationWindowAction());
+      if (result) {
         toast.success(
           result.changed
             ? 'Nominación extra cerrada y anunciada'
             : 'Anuncio de cierre enviado'
         );
-      } else {
-        toast.error(result.error);
       }
+      // The window may have closed even though the announce failed.
       router.refresh();
     });
   };

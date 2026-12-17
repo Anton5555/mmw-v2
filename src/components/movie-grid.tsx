@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { memberHref } from '@/lib/users/member-href';
-import { toast } from 'sonner';
+import { runAction } from '@/lib/run-action';
 import { useInView } from 'react-intersection-observer';
 import { FocusCards } from './ui/focus-cards';
 import { loadMoreMoviesAction } from '@/lib/actions/lists/load-more-movies';
@@ -51,18 +51,13 @@ export function MovieGrid({
   const handleRemove = async (movieId: number) => {
     setRemovingId(movieId);
     try {
-      const result = await removeListMovieAction({ listId, movieId });
-      if (!result.ok) {
-        toast.error(result.error);
-        return;
-      }
-      setMovies((prev) => prev.filter((m) => m.id !== movieId));
-      toast.success('Película quitada de la lista');
-      router.refresh();
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'Error al quitar la película'
+      const result = await runAction(
+        removeListMovieAction({ listId, movieId }),
+        { success: 'Película quitada de la lista' }
       );
+      if (!result) return;
+      setMovies((prev) => prev.filter((m) => m.id !== movieId));
+      router.refresh();
     } finally {
       setRemovingId(null);
     }

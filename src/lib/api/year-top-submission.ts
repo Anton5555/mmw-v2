@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/db';
-import { ListActionError } from '@/lib/lists/action-result';
+import { AppError } from '@/lib/errors';
 import type { MovieCardData } from '@/lib/api/movies';
 import {
   Prisma,
@@ -39,7 +39,7 @@ const movieSelect = {
 } as const;
 
 const notOpen = (year: number) =>
-  new ListActionError(`El Top del Año ${year} no está abierto`);
+  new AppError(`El Top del Año ${year} no está abierto`);
 
 /** Positions 1..n in the given order; rank 1 of Top 10 and Peores is the 2-point pick. */
 async function renumber(
@@ -133,17 +133,17 @@ export async function openSeason({
     prisma.yearTopPick.count({ where: { year } }),
   ]);
   if (importedPicks > 0 && !(await prisma.yearTopSeason.findUnique({ where: { year } }))) {
-    throw new ListActionError(`El ${year} ya tiene listas importadas: no se puede abrir`);
+    throw new AppError(`El ${year} ya tiene listas importadas: no se puede abrir`);
   }
   if (latest && year === latest.year) {
-    throw new ListActionError(
+    throw new AppError(
       latest.status === 'OPEN'
         ? `El Top del Año ${year} ya está abierto`
         : `Ya hay una temporada para el ${year}`
     );
   }
   if (latest && year < latest.year) {
-    throw new ListActionError(
+    throw new AppError(
       `Solo se puede abrir un año posterior al último (${latest.year})`
     );
   }
@@ -152,7 +152,7 @@ export async function openSeason({
     return await prisma.yearTopSeason.create({ data: { year, closesAt } });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      throw new ListActionError(`El Top del Año ${year} ya está abierto`);
+      throw new AppError(`El Top del Año ${year} ya está abierto`);
     }
     throw error;
   }
@@ -293,7 +293,7 @@ async function loadAllOwnPicks(
 }
 
 function fullListError(pickType: YearTopPickType) {
-  return new ListActionError(
+  return new AppError(
     pickType === 'TOP_10'
       ? 'Ya tenés 10 películas en el Top 10'
       : 'Ya tenés 3 películas en Peores'
@@ -305,13 +305,13 @@ function checkCanAdd(own: OwnPick[], pickType: YearTopPickType, movieId: number)
   const sameType = own.filter((p) => p.pickType === pickType);
 
   if (sameType.some((p) => p.movieId === movieId)) {
-    throw new ListActionError(`Esa película ya está en tu lista de ${PICK_LABELS[pickType]}`);
+    throw new AppError(`Esa película ya está en tu lista de ${PICK_LABELS[pickType]}`);
   }
   if (pickType === 'TOP_10' && own.some((p) => p.pickType === 'WORST_3' && p.movieId === movieId)) {
-    throw new ListActionError('Esa película ya está en tus Peores: no puede estar también en el Top 10');
+    throw new AppError('Esa película ya está en tus Peores: no puede estar también en el Top 10');
   }
   if (pickType === 'WORST_3' && own.some((p) => p.pickType === 'TOP_10' && p.movieId === movieId)) {
-    throw new ListActionError('Esa película ya está en tu Top 10: no puede estar también en Peores');
+    throw new AppError('Esa película ya está en tu Top 10: no puede estar también en Peores');
   }
   if (pickType !== 'BEST_SEEN' && sameType.length >= PICK_LIMITS[pickType]) {
     throw fullListError(pickType);
@@ -421,7 +421,7 @@ export async function placePick({
     if (isMove) {
       const source = own.filter((p) => p.pickType === from);
       const moving = source.find((p) => p.movieId === movieId);
-      if (!moving) throw new ListActionError('Esa película no está en tu lista');
+      if (!moving) throw new AppError('Esa película no está en tu lista');
       if (sameType.length >= PICK_LIMITS[pickType]) throw fullListError(pickType);
 
       await tx.yearTopPick.delete({ where: { id: moving.id } });
@@ -472,7 +472,7 @@ async function loadOwnPicks(
 async function removeOwnPick(tx: Prisma.TransactionClient, target: PickTarget) {
   const picks = await loadOwnPicks(tx, target);
   const found = picks.find((p) => p.movieId === target.movieId);
-  if (!found) throw new ListActionError('Esa película no está en tu lista');
+  if (!found) throw new AppError('Esa película no está en tu lista');
 
   await tx.yearTopPick.delete({ where: { id: found.id } });
   await renumber(
@@ -522,7 +522,7 @@ export async function movePick(
     await assertOpen(tx, target.year);
     const picks = await loadOwnPicks(tx, target);
     const index = picks.findIndex((p) => p.movieId === target.movieId);
-    if (index === -1) throw new ListActionError('Esa película no está en tu lista');
+    if (index === -1) throw new AppError('Esa película no está en tu lista');
 
     const swapWith = target.direction === 'up' ? index - 1 : index + 1;
     if (swapWith < 0 || swapWith >= picks.length) return;
@@ -541,7 +541,7 @@ async function assertDraftsEditable(year: number) {
   const season = await prisma.yearTopSeason.findUnique({ where: { year } });
   if (!season) throw notOpen(year);
   if (season.status === 'PUBLISHED') {
-    throw new ListActionError(`El Top del Año ${year} ya se publicó`);
+    throw new AppError(`El Top del Año ${year} ya se publicó`);
   }
 }
 

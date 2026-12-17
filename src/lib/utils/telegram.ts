@@ -121,7 +121,12 @@ export async function sendTelegramAlbum(
         'Telegram could not fetch a photo URL; uploading the album instead:',
         error.message
       );
-      return await uploadTelegramAlbum(photos.slice(0, 10), chatId);
+      try {
+        return await uploadTelegramAlbum(photos.slice(0, 10), chatId);
+      } catch (uploadError) {
+        console.error('Failed to upload Telegram album:', uploadError);
+        throw uploadError;
+      }
     }
     console.error('Failed to send Telegram album:', error);
     throw error;

@@ -20,7 +20,6 @@ import {
 } from '@/components/ui/dialog';
 import {
   getPaletteContextAction,
-  type PaletteContextResult,
 } from '@/lib/actions/movies/palette-context';
 import {
   getMoviePrimaryHrefAction,
@@ -37,7 +36,10 @@ import { useOpenMovieSheet } from './movie-sheet-host';
 const MIN_LENGTH = 2;
 const DEBOUNCE_MS = 200;
 
-type PaletteContext = Extract<PaletteContextResult, { ok: true }>;
+type PaletteContext = Extract<
+  Awaited<ReturnType<typeof getPaletteContextAction>>,
+  { ok: true }
+>;
 
 const MovieSearchContext = createContext<{ open: () => void } | null>(null);
 

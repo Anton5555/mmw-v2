@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
+import type { ActionResult } from '@/lib/errors';
+import { runAction } from '@/lib/run-action';
 import {
   Dices,
   ImageIcon,
@@ -93,25 +94,12 @@ export function ImdbLtaTriviaPanel({
   );
   const router = useRouter();
 
-  const run = (
-    label: string,
-    action: () => Promise<{ ok: true } | { ok: false; error: string }>
-  ) => {
+  const run = (label: string, action: () => Promise<ActionResult>) => {
     if (isPending) return;
     startTransition(async () => {
-      try {
-        const result = await action();
-        if (!result.ok) {
-          toast.error(result.error);
-          // The server may have changed state (a rollback, a stale draft).
-          router.refresh();
-          return;
-        }
-        toast.success(label);
-        router.refresh();
-      } catch {
-        toast.error('No se pudo completar la acción');
-      }
+      await runAction(action(), { success: label });
+      // The server may have changed state (a rollback, a stale draft).
+      router.refresh();
     });
   };
 

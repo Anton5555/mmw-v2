@@ -24,9 +24,11 @@
 - Every `'use server'` export returns `serverAction({ name, fallback }, fn)` from `@/lib/errors`. It returns `{ ok: true, ...fn() }` or `{ ok: false, error }`; `fn` returns an object (wrap a plain value as `{ data }`). `fallback` is Spanish and specific to the action ("Error al guardar el puntaje").
 - Authenticate inside `fn` with `requireUser()` / `requireAdmin()` from `@/lib/auth-guards`. The wrapper does not authenticate.
 - `throw new AppError('…')` for a failure the user should read. It is shown as is and not sent to Sentry. Any other `Error` is a bug: Sentry gets it, the user sees `fallback`. A `ZodError` shows `Los datos enviados no son válidos`.
+- Admin-only actions follow the same rule: an admin sees an `AppError` message, never a raw one. Where the detail helps, build it into the `AppError` (a failed Telegram send is `No se pudo enviar a Telegram: <detail>`, `src/lib/utils/telegram-error.ts`), and never include what was sent.
+- `console.warn` does not reach Sentry (only `console.error` is captured). A catch around a Telegram send must not `console.error` a `TelegramSendError` again, because the send already logged it: use `logBackgroundTelegramError` (`src/lib/utils/telegram-error.ts`).
 - Never put action input, a password, the VIP code or a score in an `AppError` message or a log line.
 - Clients call `runAction(action(...), { success })` from `@/lib/run-action`: it toasts the error, returns `null` on failure and reports a rejected call (network) to Sentry. Check `result.ok` yourself where the failure needs custom UI, and keep optimistic rollbacks on a failed result.
-- `src/lib/actions/server-actions.guard.test.ts` fails for a `'use server'` export that does not `return serverAction(...)`. Its allowlist can only shrink: it holds the actions that still use the older helpers (`toFailure`, `runTriviaAction`, `failure`) until they move.
+- `src/lib/actions/server-actions.guard.test.ts` fails for a `'use server'` export that does not `return serverAction(...)`. The one allowlisted file is `src/app/(auth)/sign-up/actions.ts` (`verifyVipCode` runs before sign-in and returns a plain boolean); a file on the list that already passes fails the test too.
 
 ## Auth
 

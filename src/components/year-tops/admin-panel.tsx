@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -18,7 +17,8 @@ import { closeSeasonAction } from '@/lib/actions/year-tops/close-season';
 import { reopenSeasonAction } from '@/lib/actions/year-tops/reopen-season';
 import { publishSeasonAction } from '@/lib/actions/year-tops/publish-season';
 import { setSeasonDeadlineAction } from '@/lib/actions/year-tops/set-season-deadline';
-import type { ListActionResult } from '@/lib/lists/action-result';
+import type { ActionResult } from '@/lib/errors';
+import { runAction } from '@/lib/run-action';
 import type { SubmissionStatus } from '@/lib/api/year-top-submission';
 import type { YearTopSeasonStatus } from '@generated/prisma/client';
 
@@ -79,20 +79,12 @@ export function YearTopAdminPanel({ season, submissions, defaultYear }: AdminPan
   const [newDeadline, setNewDeadline] = useState('');
   const [confirmPublish, setConfirmPublish] = useState(false);
 
-  const run = (action: () => Promise<ListActionResult>, success: string, after?: () => void) => {
+  const run = (action: () => Promise<ActionResult>, success: string, after?: () => void) => {
     startTransition(async () => {
-      try {
-        const result = await action();
-        if (!result.ok) {
-          toast.error(result.error);
-          return;
-        }
-        toast.success(success);
-        after?.();
-        router.refresh();
-      } catch {
-        toast.error('No se pudo completar la acción');
-      }
+      const result = await runAction(action(), { success });
+      if (!result) return;
+      after?.();
+      router.refresh();
     });
   };
 
