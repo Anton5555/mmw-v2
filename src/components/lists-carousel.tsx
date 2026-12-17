@@ -82,7 +82,7 @@ export const ListsCarousel = ({
                 <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-transparent" />
                 <div className="absolute inset-0 bg-gradient-to-r from-zinc-950/70 via-transparent to-transparent hidden md:block" />
 
-                <div className="absolute inset-0 flex flex-col items-center justify-end pb-16 px-6 md:items-start md:px-20 lg:pb-24">
+                <div className="absolute inset-0 flex flex-col items-start justify-end pb-16 px-6 md:px-20 lg:pb-24">
                   <div className="space-y-5 max-w-2xl">
                     <h2 className="text-balance text-3xl font-bold tracking-tight text-white drop-shadow-lg sm:text-4xl md:text-5xl xl:text-6xl">
                       {list.name}
@@ -108,7 +108,7 @@ export const ListsCarousel = ({
       </Carousel>
 
       {lists.length <= MAX_DOTS ? (
-        <div className="absolute bottom-6 right-0 left-0 flex justify-center gap-2 md:justify-start md:left-20">
+        <div className="absolute bottom-6 right-0 left-6 flex justify-start gap-2 md:left-20">
           {lists.map((_, i) => (
             <button
               key={i}
@@ -125,7 +125,7 @@ export const ListsCarousel = ({
           ))}
         </div>
       ) : (
-        <div className="pointer-events-none absolute bottom-4 right-0 left-0 flex items-center justify-center gap-1 md:justify-start md:left-20">
+        <div className="pointer-events-none absolute bottom-4 right-0 left-3 flex items-center justify-start gap-1 md:left-20">
           <button
             type="button"
             onClick={() => api?.scrollPrev()}
