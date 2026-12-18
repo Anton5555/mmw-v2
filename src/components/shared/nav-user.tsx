@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LogOut, Settings, User as UserIcon, Users } from 'lucide-react';
+import { Bug, Lightbulb, LogOut, Settings, User as UserIcon, Users } from 'lucide-react';
 import { User } from 'better-auth';
 import { signOut } from '@/lib/auth-client';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -18,6 +18,11 @@ import {
 } from '@/components/ui/dropdown-menu';
 import ProfileForm from '../profile-form';
 import { memberHref } from '@/lib/users/member-href';
+
+// The issue forms in .github/ISSUE_TEMPLATE. Filing one needs a GitHub account.
+const NEW_ISSUE_URL = 'https://github.com/Anton5555/mmw-v2/issues/new';
+const REPORT_BUG_URL = `${NEW_ISSUE_URL}?template=bug.yml`;
+const PROPOSE_IDEA_URL = `${NEW_ISSUE_URL}?template=idea.yml`;
 
 export function NavUser({ user }: { user: User }) {
   const router = useRouter();
@@ -85,6 +90,19 @@ export function NavUser({ user }: { user: User }) {
               Ajustes
             </DropdownMenuItem>
           </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <a href={REPORT_BUG_URL} target="_blank" rel="noopener noreferrer">
+              <Bug className="mr-2 h-4 w-4" />
+              Reportar un problema
+            </a>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <a href={PROPOSE_IDEA_URL} target="_blank" rel="noopener noreferrer">
+              <Lightbulb className="mr-2 h-4 w-4" />
+              Proponer una idea
+            </a>
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="text-red-400 focus:bg-red-500/10 focus:text-red-400"
