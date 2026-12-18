@@ -643,3 +643,56 @@ export async function announceQueueEmpty(): Promise<void> {
     { chatId: getLtaTelegramChatId() }
   );
 }
+
+/** Distinct movies the member already rated or skipped. Exported for unit tests. */
+export function countDoneMovies(
+  ratedMovieIds: readonly number[],
+  skippedMovieIds: readonly number[]
+): number {
+  return new Set([...ratedMovieIds, ...skippedMovieIds]).size;
+}
+
+export type OpenBatchHomeSummary = {
+  batchNumber: number;
+  movies: Array<Pick<Movie, 'id' | 'title' | 'originalTitle' | 'posterUrl'>>;
+  doneCount: number;
+  total: number;
+};
+
+/**
+ * Home-page summary of the open lote for one member: posters and how many they
+ * already voted or skipped. Never returns scores or anything about other members.
+ */
+export async function getOpenBatchHomeSummary(
+  userId: string
+): Promise<OpenBatchHomeSummary | null> {
+  const open = await getOpenBatch();
+  if (!open) return null;
+
+  const movieIds = open.movies.map((m) => m.id);
+  const [ratings, skips] = await Promise.all([
+    prisma.imdbLtaRating.findMany({
+      where: { userId, movieId: { in: movieIds } },
+      select: { movieId: true },
+    }),
+    prisma.imdbLtaSkip.findMany({
+      where: { userId, movieId: { in: movieIds } },
+      select: { movieId: true },
+    }),
+  ]);
+
+  return {
+    batchNumber: open.batch.number,
+    movies: open.movies.map(({ id, title, originalTitle, posterUrl }) => ({
+      id,
+      title,
+      originalTitle,
+      posterUrl,
+    })),
+    doneCount: countDoneMovies(
+      ratings.map((r) => r.movieId),
+      skips.map((s) => s.movieId)
+    ),
+    total: movieIds.length,
+  };
+}

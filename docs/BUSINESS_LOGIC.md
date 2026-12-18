@@ -195,6 +195,8 @@ While `RATING_OPEN`:
 
 The original plan's "live/provisional ranking during `RATING_OPEN`" is **historical**.
 
+On `/home`, right after the lists carousel, an IMDB LTA section (`home/_components/imdb-lta-home.tsx`, `getOpenBatchHomeSummary`). While `RATING_OPEN` with an `OPEN` batch it shows "Lote #N", the lote's posters and the member's own progress, "Votaste X de N" (rated or "no vista", as on the lote deck), with "Votar el lote" → `/imdb-lta/lote`; once done, "Ya votaste este lote" with "Ver Revisar" → `/imdb-lta/rate`. In every other state it is a static teaser linking to `/imdb-lta`. Only the member's own count: no scores, rating counts or other members' progress.
+
 `/imdb-lta` still shows the nomination builder and, for admins, the phase switcher, batch panel, and group nomination overview. The Nominaciones tab stays visible in every phase (`visible: () => true`).
 
 ### Estadísticas
