@@ -8,6 +8,10 @@ import {
   HomeNextEventsSkeleton,
 } from './_components/home-sections';
 import Link from 'next/link';
+import {
+  ImdbLtaHome,
+  ImdbLtaHomeSkeleton,
+} from './_components/imdb-lta-home';
 import { QueVeoHome } from './_components/que-veo-home';
 import { Calendar } from 'lucide-react';
 import { staggerDelay } from '@/lib/utils';
@@ -22,6 +26,12 @@ export default function Home({
       <section className="relative w-full overflow-hidden animate-fade-in">
         <Suspense fallback={<HomeListsCarouselSkeleton />}>
           <HomeListsCarousel searchParams={searchParams} />
+        </Suspense>
+      </section>
+
+      <section className="container mx-auto px-4 lg:px-8 animate-fade-in-up" style={staggerDelay(1, 60)}>
+        <Suspense fallback={<ImdbLtaHomeSkeleton />}>
+          <ImdbLtaHome />
         </Suspense>
       </section>
 

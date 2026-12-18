@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  countDoneMovies,
   formatBatchDiscussionMessage,
   formatOpenBatchCaption,
   pickNextBatchMovieIds,
@@ -199,5 +200,15 @@ describe('formatBatchDiscussionMessage', () => {
     ).toBe(
       '💬 Charlemos de <b>A &amp; B</b> (2010), bardeenla, digan por qué les gusta, lo que les pinte, quiero ver sangre.'
     );
+  });
+});
+
+describe('countDoneMovies', () => {
+  it('counts a movie once when it is both rated and skipped', () => {
+    expect(countDoneMovies([1, 2], [2, 3])).toBe(3);
+  });
+
+  it('is zero with nothing rated or skipped', () => {
+    expect(countDoneMovies([], [])).toBe(0);
   });
 });
