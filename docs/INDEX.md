@@ -33,6 +33,10 @@ Keep these. Do not treat them as the only source of truth.
 
 Open GitHub issues labelled `decision` (`gh issue list --label decision`). `/decide` writes them, with no branch or PR. They are direction, not current behavior: the PR that builds one closes it and moves its rule into BUSINESS_LOGIC and its reason into DECISIONS. Issues also labelled `decision:docs-only` have nothing to build and get recorded in DECISIONS by the next PR that edits it.
 
+## Backlog
+
+Bugs and ideas not decided yet are open GitHub issues: `bug` for something broken, `idea` for a possible change, plus one `area:*` label for the section of the app. The issue forms (`.github/ISSUE_TEMPLATE/`) are in Spanish so members can file them; the repo is public, so issues never carry member names, emails or scores. The [MMW v2 board](https://github.com/users/Anton5555/projects/1) shows them by status. `/feature #N` builds one and its PR closes it. Once an idea is agreed but not built, record it with `/decide`.
+
 ## Plans
 
 `docs/plans/YYYY-MM-DD-<slug>.md` are the approved plans the `/feature` workflow writes for Large changes, committed with the change. Like the specs above, each is true for the day it was approved; what was built afterwards is in the current reference docs.

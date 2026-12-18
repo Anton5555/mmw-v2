@@ -1,0 +1,32 @@
+name: Proponer una idea
+description: Algo nuevo o un cambio que te gustaría ver en la app.
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Este repositorio es público.** No pongas nombres, emails, puntajes ni otros datos personales de miembros.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Sección
+      options:
+        - "¿Qué veo?"
+        - Listas
+        - Calendario
+        - MAM
+        - IMDB LTA
+        - Top del Año
+        - Oscalos
+        - Miembros / perfil
+        - Inicio de sesión / registro
+        - Otra / no sé
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: La idea
+      description: Qué te gustaría poder hacer y por qué.
+    validations:
+      required: true
