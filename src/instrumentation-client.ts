@@ -1,5 +1,11 @@
 import * as Sentry from '@sentry/nextjs';
+import { z } from 'zod';
 import { getSentryOptions, SENTRY_TUNNEL_PATH } from '@/lib/sentry/options';
+
+// Zod probes `new Function('')` on its first object parse to pick its JIT path.
+// The probe is caught, but the CSP (no 'unsafe-eval') still reports it as a
+// violation (Sentry MMW-V2-C). jitless skips the probe; parsing is unchanged.
+z.config({ jitless: true });
 
 Sentry.init({
   // Literal process.env reads: Next.js only inlines NEXT_PUBLIC_* values into
