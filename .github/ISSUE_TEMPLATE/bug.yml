@@ -1,0 +1,42 @@
+name: Reportar un problema
+description: Algo de la app no funciona como debería.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Este repositorio es público.** No pongas nombres, emails, puntajes ni otros datos personales de miembros.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Sección
+      options:
+        - "¿Qué veo?"
+        - Listas
+        - Calendario
+        - MAM
+        - IMDB LTA
+        - Top del Año
+        - Oscalos
+        - Miembros / perfil
+        - Inicio de sesión / registro
+        - Otra / no sé
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasó
+      description: Qué hiciste, qué esperabas y qué pasó en cambio.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Dispositivo y navegador
+      placeholder: "Ej.: iPhone, Safari"
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Capturas
+      description: Opcional. Tapa cualquier dato personal antes de subirlas.
