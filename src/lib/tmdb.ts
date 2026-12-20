@@ -38,10 +38,9 @@ export async function getMovieById(imdbId: string) {
     const result = (await response.json()) as TMDBMovieResponse;
 
     if (!movieValidator(result)) {
-      console.error(
-        `Invalid movie data received from TMDB for IMDb ID ${imdbId}`,
-        result
-      );
+      // An IMDb ID TMDB has no movie for (a series, an episode, a typo) is
+      // expected user input, not a bug: warn so Sentry's console capture skips it.
+      console.warn(`TMDB has no movie for IMDb ID ${imdbId}`);
       return null;
     }
 
