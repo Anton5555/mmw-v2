@@ -47,4 +47,4 @@ Bugs and ideas not decided yet are open GitHub issues: `bug` for something broke
 | --- | --- |
 | [HISTORY.md](HISTORY.md) | Superseded rules, data incidents, and ideas that were discussed and not built in this tree. |
 
-`README.md` is still the Next.js starter plus a MAM import runbook and the test/CI section. Import commands there match `package.json`. The sentence that a special mention can coexist with a regular pick for the same participant and movie does not match the schema: `MamPick` is unique on `(participantId, movieId)`.
+`README.md` is the project overview (features, engineering highlights, agentic workflow) followed by the test/CI section, database setup and a MAM import runbook. Import commands there match `package.json`. The sentence that a special mention can coexist with a regular pick for the same participant and movie does not match the schema: `MamPick` is unique on `(participantId, movieId)`.
