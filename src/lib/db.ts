@@ -2,6 +2,9 @@ import { PrismaClient } from '@generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import { env } from '@/env';
+import { assertPreviewDatabase } from '../../scripts/db/db-projects.mjs';
+
+assertPreviewDatabase(process.env.VERCEL_ENV, env.DATABASE_URL);
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;

@@ -46,7 +46,7 @@
 3. `pnpm db:migrate:create <snake_name>` — writes SQL, does not apply it.
 4. Read the SQL.
 5. `pnpm db:migrate:deploy` against your local database (the one in `.env` `DIRECT_URL`).
-6. Commit the migration folder with the schema change. Production applies it on its own: the Vercel production build runs `pnpm db:migrate:deploy` before `pnpm build` (`vercel.json`), and a failed migration fails the deploy. Previews do not migrate. Do not also run it against production by hand ([DECISIONS.md](DECISIONS.md) "Production migrations belong on the Vercel production build").
+6. Commit the migration folder with the schema change. Production applies it on its own: the Vercel production build runs `pnpm db:migrate:deploy` before `pnpm build` (`vercel.json`), and a failed migration fails the deploy. Preview builds migrate only the `mmw-v2-dev` database and fail if the Preview env vars point anywhere else (`scripts/db/vercel-migrate.mjs`). Do not also run it against production by hand ([DECISIONS.md](DECISIONS.md) "Production migrations belong on the Vercel production build").
 
 A migration that creates a table in `public` also adds `ALTER TABLE "<name>" ENABLE ROW LEVEL SECURITY;` to its SQL. Never grant anything to `anon` or `authenticated`, except SELECT on a table Supabase Realtime streams. The app connects as the table owner, so RLS does not affect Prisma. It keeps the table out of the public Data API (see [SUPABASE_REALTIME.md](SUPABASE_REALTIME.md)).
 
@@ -57,6 +57,19 @@ If `generated/prisma` is half-written and generate fails, delete that directory 
 Local app database is Postgres database `mmw_dev`, often on port **5433** because 5432 may already be another instance. `.env` should point at that local database. `.env.prod` is for deliberate dumps; Next and Prisma do not load it automatically.
 
 `scripts/db/refresh-dev-db.ps1` dumps `public` from the prod `DIRECT_URL` and restores into the local `DIRECT_URL`. It refuses a non-localhost target. `scripts/db/scrub-dev-db.sql` then deletes sessions and OAuth tokens and rewrites accounts into local-only emails (`userN@mmw.test`). Dumps under `.db-dumps/` are gitignored and still contain production data until scrubbed. Do not commit them, quote them, or put the scrubbed password into docs.
+
+`scripts/db/refresh-dev-db.ps1 -Target preview` does the same for the Supabase project `mmw-v2-dev` used by Vercel previews. It reads the target `DIRECT_URL` from `.env.preview` (gitignored, written by hand) and refuses unless it contains the dev project ref and not the production one. It drops `public` there, so run it only on purpose. A restore wipes the Realtime publication and the `anon` grants: afterwards redo the setup in [SUPABASE_REALTIME.md](SUPABASE_REALTIME.md). Open branches share this database; if a preview meets a schema from another branch, refresh it and redeploy.
+
+One-time setup of the preview project (by hand, because it involves secrets):
+
+1. Supabase project `mmw-v2-dev` (free, `sa-east-1`) exists.
+2. Create a public storage bucket with the same name as production's and an S3 access key for it.
+3. Write `DIRECT_URL` for the dev project into `.env.preview`, then run `scripts/db/refresh-dev-db.ps1 -Target preview`.
+4. After the refresh, redo the Realtime setup from [SUPABASE_REALTIME.md](SUPABASE_REALTIME.md) on the dev project: publish `OscarCategory` and `OscarBallot`, and re-grant `SELECT` to `anon` with the recovery SQL (the restore drops both).
+5. Create a private Telegram test group with the bot and note its chat id.
+6. In Vercel, Preview scope only, set the variables listed under Env. Remove any Preview value that is a copy of production's.
+7. Keep Vercel Deployment Protection (Vercel Authentication) on for Preview: scrubbed accounts share the dev password in the committed scrub SQL and keep admin roles, so in-season IMDB LTA scores in the copy would otherwise be reachable.
+8. Redeploy a preview and sign in as a scrubbed user.
 
 Do not point `.env` at production for day-to-day `pnpm dev`.
 
@@ -78,6 +91,8 @@ Client: `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE
 Optional Sentry vars (`NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`) are set on Vercel only. They are left out of `tests/env.ts` and CI on purpose, so tests and CI send nothing.
 
 Add a variable in all three places that must agree: `src/env.ts`, `tests/env.ts`, and the dummy env in CI. A missing Better Auth or Google variable fails the Vercel build even when the auth code is fine.
+
+Preview-scoped Vercel vars (Preview scope only, never copies of production's): `DATABASE_URL`, `DIRECT_URL` (dev project poolers), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `STORAGE_PUBLIC_URL`, `TELEGRAM_CHAT_ID`, `TELEGRAM_LTA_CHAT_ID`, `BETTER_AUTH_SECRET`, `CRON_SECRET`. `NEXT_PUBLIC_APP_URL` on previews is overridden from `VERCEL_BRANCH_URL`. A preview build fails if `DATABASE_URL`, `DIRECT_URL`, `STORAGE_ENDPOINT`, `STORAGE_PUBLIC_URL` or `NEXT_PUBLIC_SUPABASE_URL` points at production, and the S3 client refuses production storage at runtime. `.env.preview` (gitignored) holds the dev project's `DIRECT_URL` for the refresh script only.
 
 `DIRECT_URL` is read by Prisma config via `process.env`, not by the t3 env schema. It still has to exist wherever you generate or migrate.
 

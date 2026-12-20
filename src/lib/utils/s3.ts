@@ -1,9 +1,15 @@
 import { S3Client } from '@aws-sdk/client-s3';
 import { env } from '@/env';
+import { assertPreviewStorage } from '../../../scripts/db/db-projects.mjs';
 
 const getS3Client = () => {
   const { STORAGE_ENDPOINT, REGION, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY } =
     env;
+
+  assertPreviewStorage(process.env.VERCEL_ENV, {
+    storageEndpoint: STORAGE_ENDPOINT,
+    storagePublicUrl: env.STORAGE_PUBLIC_URL,
+  });
 
   return new S3Client({
     forcePathStyle: true,
