@@ -89,7 +89,7 @@ Add a variable in all three places that must agree: `src/env.ts`, `tests/env.ts`
 
 ## MAM operations
 
-Follow `README.md` for SQL generation. Always `pnpm mam:refresh-scores` after pick or review imports. Special-mention SQL expects participants to exist already. Name mismatches between CSV and `MamParticipant.slug` are handled by the mapping table in `scripts/generate-mam-special-mentions-sql.ts`; extend that table instead of hand-editing production rows when a known alias shows up.
+Follow [MAM_IMPORT.md](MAM_IMPORT.md) for SQL generation. Always `pnpm mam:refresh-scores` after pick or review imports. Special-mention SQL expects participants to exist already. Name mismatches between CSV and `MamParticipant.slug` are handled by the mapping table in `scripts/generate-mam-special-mentions-sql.ts`; extend that table instead of hand-editing production rows when a known alias shows up.
 
 ## Copy and language
 

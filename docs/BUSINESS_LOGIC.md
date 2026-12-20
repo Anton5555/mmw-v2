@@ -24,7 +24,7 @@ The country filter (`getMamCountriesWithMovieCounts`) only counts movies with `m
 
 A comment in `src/lib/api/mam.ts` says a movie that only has special mentions does not count toward `mamTotalPicks`. That is not what `scripts/refresh-mam-scores.ts` does. Treat the script as the writer of those columns.
 
-Import order and file names: `README.md` (MAM Data Import). After any pick or review SQL, run `mam:refresh-scores` or ranks stay stale.
+Import order and file names: [MAM_IMPORT.md](MAM_IMPORT.md). After any pick or review SQL, run `mam:refresh-scores` or ranks stay stale.
 
 ## Year tops (Top del Año)
 
