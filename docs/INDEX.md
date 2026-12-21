@@ -26,6 +26,7 @@ Keep these. Do not treat them as the only source of truth.
 | Doc | Status |
 | --- | --- |
 | [IMDB_LTA.md](IMDB_LTA.md) | Original nominate → score → rank plan. The banner at the top lists rules that later changed. |
+| [MAM_IMPORT.md](MAM_IMPORT.md) | Runbook for generating and importing MAM picks, reviews and special mentions from the JSON/CSV sources. |
 | [SUPABASE_REALTIME.md](SUPABASE_REALTIME.md) | How to enable Realtime for `OscarCategory` and `OscarBallot` after a database reset. |
 | [superpowers/specs/2026-11-09-imdb-lta-admin-votes-design.md](superpowers/specs/2026-11-09-imdb-lta-admin-votes-design.md) | Design for the read-only admin votes page. The page exists; filters and lote tabs were added afterwards. |
 
@@ -47,4 +48,4 @@ Bugs and ideas not decided yet are open GitHub issues: `bug` for something broke
 | --- | --- |
 | [HISTORY.md](HISTORY.md) | Superseded rules, data incidents, and ideas that were discussed and not built in this tree. |
 
-`README.md` is still the Next.js starter plus a MAM import runbook and the test/CI section. Import commands there match `package.json`. The sentence that a special mention can coexist with a regular pick for the same participant and movie does not match the schema: `MamPick` is unique on `(participantId, movieId)`.
+`README.md` is the public project overview (features, engineering highlights, agentic workflow) plus the test/CI section and database setup. The MAM import runbook is [MAM_IMPORT.md](MAM_IMPORT.md); its commands match `package.json`. The sentence there that a special mention can coexist with a regular pick for the same participant and movie does not match the schema: `MamPick` is unique on `(participantId, movieId)`.
