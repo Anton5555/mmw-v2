@@ -82,6 +82,25 @@ describe('Discord client', () => {
     expect(http).toMatchObject({ status: 401 });
   });
 
+  it('carries the numeric error code, never the body text', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ code: 180000, message: 'secret detail' }), { status: 400 })
+    );
+    const error = await modifyScheduledEvent('d1', { title: 'Cine', description: null, start }).catch((e) => e);
+    expect(error).toMatchObject({ status: 400, code: 180000 });
+    expect(error.message).toBe('Discord API error (PATCH): 400 code 180000');
+  });
+
+  it.each(['<html>Bad gateway</html>', 'null', '{"code":"x"}'])(
+    'tolerates an error body without a numeric code (%s)',
+    async (body) => {
+      fetchMock.mockResolvedValue(new Response(body, { status: 502 }));
+      const error = await modifyScheduledEvent('d1', { title: 'Cine', description: null, start }).catch((e) => e);
+      expect(error).toMatchObject({ status: 502, code: undefined });
+      expect(error.message).toBe('Discord API error (PATCH): 502');
+    }
+  );
+
   it('builds a link only for a synced DISCORD event', () => {
     const event = { type: 'DISCORD' as const, discordSync: true, discordEventId: 'd1' };
     expect(discordUrlFor(event)).toBe('https://discord.com/events/guild/d1');

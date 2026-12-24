@@ -101,7 +101,7 @@ export function EditEventSheet({
     resolver: zodResolver(discordEnabled ? updateEventSchemaFor(event) : eventSchema),
     defaultValues: getDefaultValues(),
   });
-  const { isSubmitting } = form.formState;
+  const { isSubmitting, isSubmitted } = form.formState;
 
   const eventType = useWatch({ control: form.control, name: 'type' });
   const isDateOnlyEvent = ['BIRTHDAY', 'ANNIVERSARY'].includes(eventType);
@@ -156,7 +156,8 @@ export function EditEventSheet({
 
     if (!isDateOnlyEvent) {
       form.setValue('year', date.getFullYear());
-      form.setValue('time', date);
+      // After a submit, so a start time error clears as soon as it is fixed.
+      form.setValue('time', date, { shouldValidate: isSubmitted });
     } else {
       form.setValue('year', undefined);
       form.setValue('time', undefined);

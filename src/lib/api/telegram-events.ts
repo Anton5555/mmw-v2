@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/db';
-import { formatArgentinaTime } from '@/lib/utils/telegram';
+import { hasChosenTime } from '@/lib/utils/event-time';
 
 const REMINDER_LEAD_MS = 60 * 60 * 1000;
 
@@ -43,8 +43,7 @@ export async function getEventsToRemind(now: Date) {
   });
 
   // The filter above already excludes null times; this also narrows the type.
-  return events.filter(
-    (event): event is typeof event & { time: Date } =>
-      event.time !== null && formatArgentinaTime(event.time) !== '00:00'
+  return events.filter((event): event is typeof event & { time: Date } =>
+    hasChosenTime(event.time)
   );
 }

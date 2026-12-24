@@ -2,7 +2,7 @@
 
 **Status:** approved 2026-12-24. **Size: Large** (schema change, server actions that write data, new external service).
 
-**Order:** built from `master` in its own worktree while `feat/event-reminders` is open. Only the link inside the 1-hour reminder (`formatEventReminder`) waits for that branch; add it after rebasing on its merge.
+**Order:** built from `master` in its own worktree while `feat/event-reminders` was open. That branch is merged (#186), this one is rebased on it, and the link in the 1-hour reminder (`formatEventReminder`) is included.
 
 ## Goal
 

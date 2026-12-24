@@ -44,6 +44,18 @@ export async function updateEventAction(
         throw new AppError(DISCORD_TIME_ERROR);
       }
 
+      // About to create in Discord: no id yet, or a started event moving to
+      // the future. Stored as pending in case the outcome cannot be written.
+      const now = new Date();
+      const movesToNewEvent = !!(
+        event.discordEventId &&
+        event.time &&
+        event.time <= now &&
+        data.time &&
+        data.time > now
+      );
+      const willCreate = !!discordSync && (!event.discordEventId || movesToNewEvent);
+
       // Update the event
       const updatedEvent = await prisma.event.update({
         where: { id },
@@ -56,6 +68,8 @@ export async function updateEventAction(
           time: data.time,
           type: data.type,
           discordSync,
+          discordEventId: willCreate && movesToNewEvent ? null : undefined,
+          discordSyncFailed: willCreate ? true : undefined,
         },
       });
 

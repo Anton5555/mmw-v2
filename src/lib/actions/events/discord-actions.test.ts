@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
-  event: { create: vi.fn(), findUnique: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  event: { create: vi.fn(), findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn(), delete: vi.fn() },
   env: {} as Record<string, string | undefined>,
   fetch: vi.fn(),
   captureException: vi.fn(),
@@ -74,6 +74,7 @@ beforeEach(() => {
   });
   mocks.getSession.mockResolvedValue({ user: { id: 'me' } });
   row = { ...stored };
+  mocks.event.findMany.mockResolvedValue([]);
   mocks.event.findUnique.mockImplementation(async () => ({ ...row }));
   mocks.event.create.mockImplementation(async ({ data }) => {
     row = { discordEventId: null, discordSyncFailed: false, ...data };
@@ -231,6 +232,46 @@ describe('start time with the control on', () => {
     });
     expect(row).toMatchObject({ title: 'Cine (fix)', discordEventId: 'd1' });
     expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('the outcome cannot be stored', () => {
+  const failOutcomeWrite = () => {
+    const apply = mocks.event.update.getMockImplementation()!;
+    mocks.event.update.mockImplementation(async (args) => {
+      // The outcome write is the only one without a title.
+      if (!('title' in args.data)) throw new Error('db down');
+      return apply(args);
+    });
+  };
+
+  it('leaves a created event pending, so it can be retried', async () => {
+    failOutcomeWrite();
+    await expect(createEventAction(input)).resolves.toMatchObject({ discordWarning: SYNC_WARNING });
+    expect(row).toMatchObject({ discordSync: true, discordEventId: null, discordSyncFailed: true });
+  });
+
+  it.each([
+    ['sync is newly turned on', { discordSync: false, discordEventId: null }],
+    ['a started event moves to the future', { time: past }],
+  ])('leaves an edit pending when %s', async (_name, before) => {
+    Object.assign(row, before);
+    failOutcomeWrite();
+    await expect(updateEventAction('e1', input)).resolves.toMatchObject({ discordWarning: SYNC_WARNING });
+    expect(row).toMatchObject({ discordEventId: null, discordSyncFailed: true });
+  });
+
+  it('clears the pending mark when the create succeeds, without a lookup', async () => {
+    Object.assign(row, { discordSync: false, discordEventId: null });
+    await updateEventAction('e1', input);
+    expect(methods()).toEqual(['POST']);
+    expect(row).toMatchObject({ discordEventId: 'd2', discordSyncFailed: false });
+  });
+
+  it('does not mark an event pending without Discord configured', async () => {
+    mocks.env.DISCORD_BOT_TOKEN = undefined;
+    await createEventAction(input);
+    expect(row).toMatchObject({ discordSyncFailed: false });
   });
 });
 

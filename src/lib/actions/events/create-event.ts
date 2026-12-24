@@ -37,6 +37,9 @@ export async function createEventAction(input: CreateEventFormValues) {
           time: data.time,
           type: data.type,
           discordSync,
+          // Pending until the outcome is stored: if that write fails, the
+          // retry is offered and looks for the event before creating another.
+          discordSyncFailed: discordSync,
           createdBy: session.user.id,
         },
       });

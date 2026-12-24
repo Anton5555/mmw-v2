@@ -3,8 +3,9 @@ import type { Event } from '@generated/prisma/client';
 
 /**
  * Discord REST API v10, scheduled events only. Server only: the bot token must
- * not reach a client, a log or an error message, so errors carry the method and
- * status and nothing from the request or response.
+ * not reach a client, a log or an error message, so errors carry the method, the
+ * status and Discord's numeric error code, and no text from the request or
+ * response.
  */
 const API = 'https://discord.com/api/v10';
 const TIMEOUT_MS = 5000;
@@ -42,10 +43,21 @@ export function discordUrlFor(
 export class DiscordError extends Error {
   constructor(
     message: string,
-    readonly status?: number
+    readonly status?: number,
+    readonly code?: number
   ) {
     super(message);
     this.name = 'DiscordError';
+  }
+}
+
+/** The numeric `code` of Discord's error JSON. The body may not be JSON. */
+async function errorCode(response: Response): Promise<number | undefined> {
+  try {
+    const body = (await response.json()) as { code?: unknown } | null;
+    return typeof body?.code === 'number' ? body.code : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -77,7 +89,13 @@ async function request<T>(
   }
 
   if (!response.ok) {
-    throw new DiscordError(`Discord API error (${method}): ${response.status}`, response.status);
+    const code = await errorCode(response);
+    const suffix = code === undefined ? '' : ` code ${code}`;
+    throw new DiscordError(
+      `Discord API error (${method}): ${response.status}${suffix}`,
+      response.status,
+      code
+    );
   }
   return data as T;
 }
@@ -126,10 +144,10 @@ export async function deleteScheduledEvent(id: string): Promise<void> {
 }
 
 /**
- * The id of an event this bot created with the same title, channel and start:
- * what a create that timed out but worked leaves behind.
+ * The ids of the events this bot created with the same title, channel and start.
+ * What a create that timed out but worked leaves behind is among them.
  */
-export async function findOwnScheduledEvent(input: DiscordEventInput): Promise<string | null> {
+export async function findOwnScheduledEvents(input: DiscordEventInput): Promise<string[]> {
   const events = await request<
     Array<{
       id: string;
@@ -141,12 +159,13 @@ export async function findOwnScheduledEvent(input: DiscordEventInput): Promise<s
   >('GET', eventsPath);
   const bot = await request<{ id: string }>('GET', () => '/users/@me');
   const channelId = getConfig()?.channelId;
-  const match = events.find(
-    (event) =>
-      event.creator_id === bot.id &&
-      event.channel_id === channelId &&
-      event.name === cut(input.title, NAME_LIMIT) &&
-      Date.parse(event.scheduled_start_time) === input.start.getTime()
-  );
-  return match?.id ?? null;
+  return events
+    .filter(
+      (event) =>
+        event.creator_id === bot.id &&
+        event.channel_id === channelId &&
+        event.name === cut(input.title, NAME_LIMIT) &&
+        Date.parse(event.scheduled_start_time) === input.start.getTime()
+    )
+    .map((event) => event.id);
 }

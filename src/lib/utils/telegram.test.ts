@@ -248,6 +248,8 @@ describe('formatEventReminder', () => {
     description: 'Vemos Ronin',
     type: 'DISCORD' as const,
     time: new Date('2026-03-06T00:00:00Z'), // 21:00 on 5 March in Argentina
+    discordSync: false,
+    discordEventId: null as string | null,
     ...over,
   });
   const now = new Date('2026-03-05T23:00:00Z'); // 20:00 on 5 March in Argentina
@@ -274,6 +276,14 @@ describe('formatEventReminder', () => {
     );
     expect(message).toContain('<b>Tom &amp; &lt;Jerry&gt;</b>');
     expect(message).toContain('a &lt; b &gt; c &amp; d');
+  });
+
+  it('ends with the Discord link when the event has a Discord event', () => {
+    const message = formatEventReminder(event({ discordSync: true, discordEventId: 'd1' }), now);
+    expect(message.endsWith(
+      'Vemos Ronin\n<a href="https://discord.com/events/guild/d1">Abrir en Discord</a>'
+    )).toBe(true);
+    expect(formatEventReminder(event({ discordSync: true }), now)).not.toContain('discord.com');
   });
 
   it.each([null, ''])('leaves no trailing line without a description (%j)', (description) => {

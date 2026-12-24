@@ -1,11 +1,12 @@
 import * as Sentry from '@sentry/nextjs';
 import type { Event } from '@generated/prisma/client';
+import { prisma } from '@/lib/db';
 import { hasChosenTime } from '@/lib/utils/event-time';
 import {
   createScheduledEvent,
   deleteScheduledEvent,
   DiscordError,
-  findOwnScheduledEvent,
+  findOwnScheduledEvents,
   isDiscordConfigured,
   modifyScheduledEvent,
 } from './client';
@@ -44,11 +45,32 @@ function failed(error: unknown, discordEventId: string | null): SyncOutcome {
 
 const isGone = (error: unknown) => error instanceof DiscordError && error.status === 404;
 
+/** "Cannot update a finished event": it was cancelled or ended in Discord. */
+const FINISHED_EVENT = 180000;
+const isFinished = (error: unknown) =>
+  error instanceof DiscordError && error.code === FINISHED_EVENT;
+
 const toInput = (event: SyncState, start: Date) => ({
   title: event.title,
   description: event.description,
   start,
 });
+
+/**
+ * The Discord event a create may have left behind without us learning its id:
+ * a match that no calendar row holds. `before` must be pending.
+ */
+async function findLeftover(before: SyncState): Promise<string | null> {
+  if (!before.discordSyncFailed || !hasChosenTime(before.time)) return null;
+  const ids = await findOwnScheduledEvents(toInput(before, before.time));
+  if (ids.length === 0) return null;
+  const rows = await prisma.event.findMany({
+    where: { discordEventId: { in: ids } },
+    select: { discordEventId: true },
+  });
+  const claimed = new Set(rows.map((row) => row.discordEventId));
+  return ids.find((id) => !claimed.has(id)) ?? null;
+}
 
 async function remove(id: string): Promise<SyncOutcome> {
   try {
@@ -75,7 +97,14 @@ export async function syncDiscordEvent(
   if (!isDiscordConfigured()) return unchanged;
 
   if (!after || after.type !== 'DISCORD' || !after.discordSync) {
-    return existingId ? remove(existingId) : done(null);
+    if (existingId) return remove(existingId);
+    // Not `before.discordSync`: on a retry after "control off" it is false.
+    try {
+      const leftoverId = before ? await findLeftover(before) : null;
+      return leftoverId ? remove(leftoverId) : done(null);
+    } catch (error) {
+      return failed(error, null);
+    }
   }
 
   const now = new Date();
@@ -93,16 +122,16 @@ export async function syncDiscordEvent(
       await modifyScheduledEvent(reusableId, input);
       return done(reusableId);
     } catch (error) {
-      // 404: deleted in Discord, so create it again below.
-      if (!isGone(error)) return failed(error, reusableId);
+      // Deleted, cancelled or ended in Discord, so create it again below.
+      if (!isGone(error) && !isFinished(error)) return failed(error, reusableId);
     }
   }
 
   let foundId: string | null = null;
   try {
     // An earlier create may have worked even though we got no answer.
-    if (!existingId && before?.discordSyncFailed && before.discordSync && hasChosenTime(before.time)) {
-      foundId = await findOwnScheduledEvent(toInput(before, before.time));
+    if (!existingId && before) {
+      foundId = await findLeftover(before);
     }
     if (foundId) {
       await modifyScheduledEvent(foundId, input);
