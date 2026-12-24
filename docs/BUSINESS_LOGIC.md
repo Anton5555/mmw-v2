@@ -65,7 +65,7 @@ An admin creates a list in one of two modes (`/lists/new`), and both require pic
 - **Lista abierta**: starts `OPEN`, no movies required (at most one example movie), Letterboxd URL optional (stored as `''`).
 - **Lista completa**: today's IMDb-id paste, created `PUBLISHED`.
 
-The movie picker (`MovieSearch`: Crear lista, the open-list panel, Top del Año) searches our movies by name first. With no match, it searches TMDB by name on its own; with matches, a "¿No está? Buscar en TMDB" row at the end does it on demand. TMDB needs at least 3 characters, and results already shown from our database are hidden. A TMDB result is imported only when picked, and one without an IMDb id can't be added. Pasting an IMDb id and pressing Enter still works. IMDB LTA nominations stay DB-only.
+The movie picker (`MovieSearch`: Crear lista, the open-list panel, Top del Año) searches our movies by name first. With no match, it searches TMDB by name on its own; with matches, a "¿No está? Buscar en TMDB" row at the end does it on demand. TMDB needs at least 3 characters, and results already shown from our database are hidden. A TMDB result is imported only when picked, and one without an IMDb id can't be added. Pasting an IMDb id and pressing Enter still works. The nominación extra picker searches the same way with its own list (below). The phase-1 nomination builder stays DB-only.
 
 Telegram posts for open lists (announcement, each add, close, approve) are described under [Telegram](#telegram).
 
@@ -180,6 +180,7 @@ A one-shot side window inside `RATING_OPEN`. It is an overlay on `ImdbLtaConfig`
 - Eligible: users with at least one `PHASE1` nomination. Nobody else can join, and no list is created here.
 - Each eligible user adds exactly one movie, saved as a `BONUS` row (`ImdbLtaNomination.source`). It is final: there is no remove or swap. It may take a list past 50.
 - The movie must have no nomination from anyone, including movies that never reached a lote. The search marks those as "Ya está en el pool".
+- The picker finds movies by name like `MovieSearch`: our database first; TMDB on its own when there is no match (Enter with a name we do not have does the same), otherwise a last row "¿No está? Buscar en TMDB". TMDB needs at least 3 characters, is never searched for an IMDb id, and hides results already listed from our database. A TMDB pick is imported, then checked against the pool: an already nominated movie is shown disabled, any other opens the confirm dialog. Nothing is nominated without the dialog.
 - Bonus adds run under a Postgres advisory lock, so two people cannot grab the same movie and nobody gets two picks.
 - Phase-1 add, remove and Guardar stay closed (`assertNominationPhaseOpen`).
 - Members see the picker on Lote and Revisar while it is open. After picking, they see their locked movie. If the deadline passes before they pick, they see one line saying so.
