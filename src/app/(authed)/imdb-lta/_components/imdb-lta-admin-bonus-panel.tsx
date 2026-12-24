@@ -1,11 +1,14 @@
 'use client';
 
+import Image from 'next/image';
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { runAction } from '@/lib/run-action';
-import { Loader2, Lock, Shield, Ticket } from 'lucide-react';
+import { Film, Loader2, Lock, Shield, Ticket } from 'lucide-react';
+import { useOpenMovieSheet } from '@/components/movie/movie-sheet-host';
 import { Button } from '@/components/ui/button';
+import { posterSrc } from '@/lib/poster-src';
 import {
   closeBonusNominationWindowAction,
   openBonusNominationWindowAction,
@@ -26,6 +29,15 @@ type ImdbLtaAdminBonusPanelProps = {
   closeAnnounced: boolean;
   eligibleCount: number;
   usedCount: number;
+  picks: {
+    id: number;
+    movieId: number;
+    title: string;
+    year: number;
+    posterUrl: string;
+    nominatorName: string;
+    createdAt: string;
+  }[];
 };
 
 function formatWhen(iso: string) {
@@ -49,9 +61,11 @@ export function ImdbLtaAdminBonusPanel({
   closeAnnounced,
   eligibleCount,
   usedCount,
+  picks,
 }: ImdbLtaAdminBonusPanelProps) {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
+  const openMovie = useOpenMovieSheet();
 
   const handleOpen = () => {
     if (isPending) return;
@@ -91,6 +105,58 @@ export function ImdbLtaAdminBonusPanel({
       <span className="font-bold">{usedCount}</span> de {eligibleCount}{' '}
       nominadores ya eligieron su película extra.
     </p>
+  );
+
+  const pickList = (
+    <div className="space-y-2 py-2">
+      <h3 className="text-[11px] font-black uppercase tracking-widest text-yellow-400/90">
+        Películas sumadas
+      </h3>
+      {picks.length === 0 ? (
+        <p className="text-xs text-zinc-500">Nadie sumó una película todavía.</p>
+      ) : (
+        <ul className="max-h-[28rem] space-y-2 overflow-y-auto pr-1">
+          {picks.map((pick) => {
+            const src = posterSrc(pick.posterUrl, 'w185');
+            return (
+              <li key={pick.id}>
+                <button
+                  type="button"
+                  onClick={() => openMovie(pick.movieId)}
+                  className="flex w-full gap-3 rounded-xl border border-border bg-zinc-950/50 p-2 text-left hover:border-yellow-500/40"
+                >
+                  <span className="relative block h-14 w-10 shrink-0 overflow-hidden rounded-md border border-border bg-zinc-900">
+                    {src ? (
+                      <Image
+                        src={src}
+                        alt=""
+                        fill
+                        className="object-cover"
+                        sizes="40px"
+                        unoptimized
+                      />
+                    ) : (
+                      <Film className="m-auto mt-4 h-4 w-4 text-zinc-600" />
+                    )}
+                  </span>
+                  <span className="block min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-zinc-100">
+                      {pick.title}
+                    </span>
+                    <span className="block text-[11px] text-zinc-500">
+                      {pick.year}
+                    </span>
+                    <span className="block text-[11px] text-zinc-400">
+                      {pick.nominatorName} · {formatWhen(pick.createdAt)}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 
   return (
@@ -147,6 +213,7 @@ export function ImdbLtaAdminBonusPanel({
               </p>
             )}
             {usage}
+            {pickList}
             {!openAnnounced && (
               <p className="text-xs text-amber-300">
                 Telegram pendiente: el anuncio de apertura no salió.
@@ -183,6 +250,7 @@ export function ImdbLtaAdminBonusPanel({
         <div className="space-y-2 text-sm text-yellow-100/80">
           <p>Subfase cerrada el {formatWhen(window.closedAt!)}.</p>
           {usage}
+          {pickList}
           {!closeAnnounced && (
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xs text-amber-300">

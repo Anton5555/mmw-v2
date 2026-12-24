@@ -138,6 +138,34 @@ export async function getBonusNominationStats(): Promise<{
   return { eligibleCount: eligible.length, usedCount: used };
 }
 
+export type BonusNominationPick = {
+  id: number;
+  movie: MovieCardData;
+  nominatorName: string;
+  createdAt: Date;
+};
+
+/** Admin only: every extra pick with who made it, newest first. */
+export async function listBonusNominations(): Promise<BonusNominationPick[]> {
+  const rows = await prisma.imdbLtaNomination.findMany({
+    where: { source: ImdbLtaNominationSource.BONUS },
+    select: {
+      id: true,
+      createdAt: true,
+      user: { select: { name: true } },
+      movie: { select: movieCardSelect },
+    },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+  });
+
+  return rows.map((row) => ({
+    id: row.id,
+    movie: row.movie,
+    nominatorName: row.user.name,
+    createdAt: row.createdAt,
+  }));
+}
+
 /** Whether the open/close posts went out, so the admin panel can offer a retry. */
 export async function getBonusAnnounceState(window: BonusWindow): Promise<{
   openAnnounced: boolean;
