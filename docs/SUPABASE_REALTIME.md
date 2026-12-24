@@ -26,8 +26,21 @@ The migration skips every statement that names `anon`/`authenticated` when those
 Recovery after a DB reset or a new Supabase project: run the SQL in `prisma/migrations/20261217120000_supabase_rls_lockdown/migration.sql` in the SQL editor with two edits, because migration `remove_board` dropped `BoardPost`: in the `GRANT SELECT` line remove `public."BoardPost", ` (keep the two Oscar tables), and delete the `DROP POLICY` / `CREATE POLICY realtime_read_board_post` statements. With those edits it is safe to re-run. Then:
 
 ```sql
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
 NOTIFY pgrst;
 ```
+
+The `USAGE` grant is needed because dropping and recreating `public` loses it, and the migration does not restore it. Without it the `SELECT` grants have no effect.
+
+After `scripts/db/refresh-dev-db.ps1 -Target preview` the short version is enough, because the restore brings RLS and the policies and only the grants are lost:
+
+```sql
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT ON public."OscarCategory", public."OscarBallot" TO anon, authenticated;
+NOTIFY pgrst;
+```
+
+Check the publication too (section 1).
 
 With RLS on, Realtime DELETE events carry only the primary key in `old`.
 

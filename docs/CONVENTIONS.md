@@ -65,7 +65,7 @@ One-time setup of the preview project (by hand, because it involves secrets):
 1. Supabase project `mmw-v2-dev` (free, `sa-east-1`) exists.
 2. Create a public storage bucket with the same name as production's and an S3 access key for it.
 3. Write `DIRECT_URL` for the dev project into `.env.preview`, then run `scripts/db/refresh-dev-db.ps1 -Target preview`.
-4. After the refresh, redo the Realtime setup from [SUPABASE_REALTIME.md](SUPABASE_REALTIME.md) on the dev project: publish `OscarCategory` and `OscarBallot`, and re-grant `SELECT` to `anon` with the recovery SQL (the restore drops both).
+4. After the refresh, redo the Realtime setup from [SUPABASE_REALTIME.md](SUPABASE_REALTIME.md) on the dev project: check that `OscarCategory` and `OscarBallot` are published, and run the short grant SQL in section 2 (the restore drops the schema `USAGE` and `SELECT` grants).
 5. Create a private Telegram test group with the bot and note its chat id.
 6. In Vercel, Preview scope only, set the variables listed under Env. Remove any Preview value that is a copy of production's.
 7. Keep Vercel Deployment Protection (Vercel Authentication) on for Preview: scrubbed accounts share the dev password in the committed scrub SQL and keep admin roles, so in-season IMDB LTA scores in the copy would otherwise be reachable.
