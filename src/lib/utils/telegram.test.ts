@@ -15,6 +15,7 @@ vi.mock('@/env', () => ({
 import {
   escapeHtml,
   formatEventMessage,
+  formatEventReminder,
   getLtaTelegramChatId,
   sendTelegramAlbum,
   sendTelegramMessage,
@@ -68,6 +69,25 @@ describe('telegram helpers', () => {
         inline_keyboard: [[{ text: 'Votar', url: 'https://example.com' }]],
       },
     });
+  });
+
+  it('sendTelegramMessage gives its call an abort signal', async () => {
+    const signal = new AbortController().signal;
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(signal);
+    await sendTelegramMessage('hola');
+    expect(timeout).toHaveBeenCalledWith(10_000);
+    expect((fetchMock.mock.calls[0] as [string, RequestInit])[1].signal).toBe(signal);
+    timeout.mockRestore();
+  });
+
+  it('sendTelegramAlbum has no abort signal, since Telegram fetches the posters first', async () => {
+    await sendTelegramAlbum([
+      { url: 'https://img/1.jpg' },
+      { url: 'https://img/2.jpg' },
+    ]);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toContain('/sendMediaGroup');
+    expect(init.signal).toBeUndefined();
   });
 
   it('sendTelegramAlbum posts a media group with caption on the first photo', async () => {
@@ -212,5 +232,49 @@ describe('formatEventMessage', () => {
     expect(message).toContain('<b>Tom &amp; &lt;Jerry&gt;</b>');
     expect(message).toContain('a &lt; b &gt; c &amp; d');
     expect(message).not.toContain('<Jerry>');
+  });
+});
+
+describe('formatEventReminder', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const event = (over: Partial<Parameters<typeof formatEventReminder>[0]> = {}) => ({
+    title: 'Noche de Discord',
+    description: 'Vemos Ronin',
+    type: 'DISCORD' as const,
+    time: new Date('2026-03-06T00:00:00Z'), // 21:00 on 5 March in Argentina
+    ...over,
+  });
+  const now = new Date('2026-03-05T23:00:00Z'); // 20:00 on 5 March in Argentina
+
+  it('gives the Argentina clock time, whatever the server zone', () => {
+    vi.stubEnv('TZ', 'UTC');
+    expect(formatEventReminder(event(), now)).toBe(
+      '\u23f0 Hoy a las 21:00\n\u{1f4ac} <b>Noche de Discord</b>\nVemos Ronin'
+    );
+  });
+
+  it('drops "Hoy" when the event is on the next Argentina date', () => {
+    const message = formatEventReminder(
+      event({ time: new Date('2026-03-06T03:30:00Z') }), // 00:30 on 6 March
+      new Date('2026-03-06T02:30:00Z') // 23:30 on 5 March
+    );
+    expect(message.split('\n')[0]).toBe('\u23f0 A las 00:30');
+  });
+
+  it('escapes HTML in the title and description', () => {
+    const message = formatEventReminder(
+      event({ title: 'Tom & <Jerry>', description: 'a < b > c & d' }),
+      now
+    );
+    expect(message).toContain('<b>Tom &amp; &lt;Jerry&gt;</b>');
+    expect(message).toContain('a &lt; b &gt; c &amp; d');
+  });
+
+  it.each([null, ''])('leaves no trailing line without a description (%j)', (description) => {
+    const message = formatEventReminder(event({ description }), now);
+    expect(message.endsWith('</b>')).toBe(true);
   });
 });

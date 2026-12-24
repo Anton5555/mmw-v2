@@ -1,4 +1,5 @@
 import { env } from '@/env';
+import { getArgentinaDateKey } from '@/lib/utils/daily-recommendation';
 import type { Event } from '@generated/prisma/client';
 
 type TelegramReplyMarkup = {
@@ -6,6 +7,11 @@ type TelegramReplyMarkup = {
     Array<{ text: string; url?: string; callback_data?: string }>
   >;
 };
+
+// A hung text message fails, so its claim is released and it can be retried.
+// Albums have no timeout: Telegram downloads the posters before answering, so a
+// late answer may mean the album was posted.
+const MESSAGE_TIMEOUT_MS = 10_000;
 
 type CallTelegramOptions = {
   chatId?: string;
@@ -24,7 +30,8 @@ type TelegramApiResponse<T = unknown> = {
 
 async function callTelegram<T = unknown>(
   method: string,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  timeoutMs?: number
 ): Promise<TelegramApiResponse<T>> {
   const url = `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`;
 
@@ -32,6 +39,7 @@ async function callTelegram<T = unknown>(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
+    ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
   });
 
   const data = (await response.json()) as TelegramApiResponse<T>;
@@ -72,21 +80,25 @@ export async function sendTelegramMessage(
   } = {}
 ) {
   try {
-    return await callTelegram<TelegramMessageResult>('sendMessage', {
-      chat_id: options.chatId ?? env.TELEGRAM_CHAT_ID,
-      text: message,
-      parse_mode: 'HTML',
-      ...(options.replyMarkup
-        ? { reply_markup: options.replyMarkup }
-        : {}),
-      ...(options.replyToMessageId != null
-        ? {
-            reply_parameters: {
-              message_id: options.replyToMessageId,
-            },
-          }
-        : {}),
-    });
+    return await callTelegram<TelegramMessageResult>(
+      'sendMessage',
+      {
+        chat_id: options.chatId ?? env.TELEGRAM_CHAT_ID,
+        text: message,
+        parse_mode: 'HTML',
+        ...(options.replyMarkup
+          ? { reply_markup: options.replyMarkup }
+          : {}),
+        ...(options.replyToMessageId != null
+          ? {
+              reply_parameters: {
+                message_id: options.replyToMessageId,
+              },
+            }
+          : {}),
+      },
+      MESSAGE_TIMEOUT_MS
+    );
   } catch (error) {
     console.error('Failed to send Telegram message:', error);
     throw error;
@@ -271,14 +283,7 @@ export function formatEventMessage(events: Event[], title: string): string {
 
   const eventList = events
     .map((event) => {
-      const time = event.time
-        ? new Date(event.time).toLocaleTimeString('es', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-            timeZone: 'America/Argentina/Buenos_Aires',
-          })
-        : '';
+      const time = event.time ? formatArgentinaTime(event.time) : '';
 
       const icon = getEventIcon(event.type);
       const timeText = time ? ` ⏰ ${time}` : '';
@@ -290,6 +295,35 @@ export function formatEventMessage(events: Event[], title: string): string {
     .join('\n\n');
 
   return `📅 <b>${title}</b>\n\n${eventList}`;
+}
+
+/**
+ * The reminder posted shortly before an event starts. It gives the clock time,
+ * so it stays true when the post is late. "Hoy" only when the event is on the
+ * same Argentina date as `now`.
+ */
+export function formatEventReminder(
+  event: Pick<Event, 'title' | 'description' | 'type'> & { time: Date },
+  now: Date
+): string {
+  const isToday = getArgentinaDateKey(event.time) === getArgentinaDateKey(now);
+  const lines = [
+    `⏰ ${isToday ? 'Hoy a las' : 'A las'} ${formatArgentinaTime(event.time)}`,
+    `${getEventIcon(event.type)} <b>${escapeHtml(event.title)}</b>`,
+  ];
+  if (event.description) lines.push(escapeHtml(event.description));
+
+  return lines.join('\n');
+}
+
+/** `HH:mm` (00:00 to 23:59) in Argentina. */
+export function formatArgentinaTime(date: Date): string {
+  return new Date(date).toLocaleTimeString('es', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: 'America/Argentina/Buenos_Aires',
+  });
 }
 
 function getEventIcon(type: Event['type']): string {
