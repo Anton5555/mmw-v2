@@ -37,6 +37,8 @@ const VIP_ERROR_MESSAGES: Record<
 
 export default function SignUpForm({ verifyVipCode }: SignUpFormProps) {
   const router = useRouter();
+  // Google redirect URIs cannot match every preview URL, so previews sign in with email only
+  const showGoogle = process.env.NEXT_PUBLIC_VERCEL_ENV !== 'preview';
 
   const form = useForm<SignUpFormValues>({
     resolver: zodResolver(signUpSchema),
@@ -167,8 +169,12 @@ export default function SignUpForm({ verifyVipCode }: SignUpFormProps) {
                 )}
               />
 
-              <GoogleButton onClick={onGoogle} />
-              <AuthDivider>o completá tus datos</AuthDivider>
+              {showGoogle && (
+                <>
+                  <GoogleButton onClick={onGoogle} />
+                  <AuthDivider>o completá tus datos</AuthDivider>
+                </>
+              )}
 
               <div className="grid grid-cols-2 gap-4">
                 <FormField

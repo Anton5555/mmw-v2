@@ -8,6 +8,7 @@ import { admin } from 'better-auth/plugins';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { assertVipAllowed, VIP_COOKIE } from '@/lib/vip';
 import { assignUserSlugSafely } from '@/lib/users/slug';
+import { getAuthBaseURL, getSocialProviders } from '@/lib/auth-config';
 
 const IMAGE_BLOCKED_PATHS = new Set(['/update-user', '/sign-up/email']);
 
@@ -52,15 +53,13 @@ export const auth = betterAuth({
     // Serve session reads from a signed cookie for 5 minutes instead of the DB
     cookieCache: { enabled: true, maxAge: 5 * 60 },
   },
-  socialProviders: {
-    google: {
-      clientId: env.GOOGLE_CLIENT_ID,
-      clientSecret: env.GOOGLE_CLIENT_SECRET,
-      // Sign-in never creates users; only the sign-up flow passes requestSignUp
-      disableImplicitSignUp: true,
-      prompt: 'select_account',
-    },
-  },
+  socialProviders: getSocialProviders(process.env.VERCEL_ENV, {
+    clientId: env.GOOGLE_CLIENT_ID,
+    clientSecret: env.GOOGLE_CLIENT_SECRET,
+    // Sign-in never creates users; only the sign-up flow passes requestSignUp
+    disableImplicitSignUp: true,
+    prompt: 'select_account' as const,
+  }),
   user: {
     additionalFields: {
       // "Dónde verla" country. Read into the session; written only by the
@@ -108,6 +107,6 @@ export const auth = betterAuth({
   },
   hooks: { before: blockClientImage },
   secret: env.BETTER_AUTH_SECRET,
-  baseURL: env.NEXT_PUBLIC_APP_URL,
+  baseURL: getAuthBaseURL(process.env.VERCEL_ENV, env.NEXT_PUBLIC_APP_URL),
   plugins: [admin()],
 });

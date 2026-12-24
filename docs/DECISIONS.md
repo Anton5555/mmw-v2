@@ -163,9 +163,22 @@ Source: [Google sign-in VIP gate](8e6d3daf-c333-41ba-8706-ca9f20567ae4).
 
 ### Production migrations belong on the Vercel production build
 
-**Verified.** `vercel.json` `buildCommand`: if `VERCEL_ENV` is `production`, `pnpm db:migrate:deploy`, then `pnpm build` (added in #89, 14 Nov 2026). The `&&` makes a failed migration fail the deploy. Previews do not migrate. GitHub Actions was rejected because it races the deploy. Merging a PR with a migration is enough; do not also run it by hand.
+**Verified.** `vercel.json` `buildCommand` runs `scripts/db/vercel-migrate.mjs`, then `pnpm build`; in production the script runs `pnpm db:migrate:deploy` (added in #89, 14 Nov 2026). The `&&` makes a failed migration fail the deploy. Previews migrate only the dev database (see "Previews run on their own Supabase project"). GitHub Actions was rejected because it races the deploy. Merging a PR with a migration is enough; do not also run it by hand.
 
 Source: [Database migration CI](ab68d902-3926-4c77-8e9d-ddabbd00b5c8).
+
+### Previews run on their own Supabase project
+
+**Verified.** Vercel previews use a separate free Supabase project, `mmw-v2-dev` (ref `vjkzulimoxwldqdeyhlk`), holding a scrubbed copy of production (`scripts/db/refresh-dev-db.ps1 -Target preview`, the same dump, restore and `scrub-dev-db.sql` as the local refresh). Local development keeps the local Postgres. Rules:
+
+- **Guards.** `scripts/db/vercel-migrate.mjs` (run by `vercel.json` before `pnpm build`) migrates production as before, migrates a preview only when `DATABASE_URL` and `DIRECT_URL` both point at the dev project, fails the preview build if either points at production or at anything else, and does nothing elsewhere. `src/lib/db.ts` throws on a preview whose `DATABASE_URL` is the production project, and the S3 client (`src/lib/utils/s3.ts`) throws when `STORAGE_ENDPOINT` or `STORAGE_PUBLIC_URL` is production's: otherwise a preview would upload to the production bucket and delete real members' avatars (the scrubbed copy keeps user ids and image URLs). The build script also refuses `NEXT_PUBLIC_SUPABASE_URL`, `STORAGE_ENDPOINT` and `STORAGE_PUBLIC_URL` pointing at production. Refs and rules live in `scripts/db/db-projects.mjs`. A preview with Preview env vars still copied from production fails on purpose.
+- **Auth.** Each preview has its own URL, so on previews `baseURL` is dynamic, limited to `mmw-v2-*-anton-martinezs-projects.vercel.app` (`src/lib/auth-config.ts`); production and local keep the static URL. `NEXT_PUBLIC_APP_URL` on previews is `https://$VERCEL_BRANCH_URL` (set in `next.config.ts`), so Telegram buttons point at the preview. Google is not offered on previews: the provider is left out on the server and the button and divider are hidden (`NEXT_PUBLIC_VERCEL_ENV`), because Google redirect URIs cannot use wildcards. Previews have their own `BETTER_AUTH_SECRET` and `CRON_SECRET`.
+- **Telegram.** Previews post to a private test group through Preview-scoped `TELEGRAM_CHAT_ID` and `TELEGRAM_LTA_CHAT_ID`.
+- **Shared dev database.** Open branches share it. A branch's migration stays applied after the branch is abandoned, so an older preview can meet a newer schema. Fix: refresh the dev database from production (it brings production's `_prisma_migrations`), then redeploy.
+- **Free tier.** A free project pauses after about a week idle; preview pages then fail until it is restored from the Supabase dashboard.
+- **Deployment Protection stays on.** Scrubbed accounts share the dev password from the committed scrub SQL and keep their admin roles, and in-season IMDB LTA scores are in the copy, so Vercel Authentication must stay on for Preview.
+
+Rejected: Supabase branching (needs a paid plan, about $0.013 an hour per branch, and starts from Supabase's own migrations rather than a production copy); sharing the production database; Better Auth's `oAuthProxy` for Google on previews.
 
 ### Tests use embedded Postgres, not Docker
 
@@ -241,7 +254,7 @@ Rejected: `next-safe-action` (a dependency for a 40-line helper); calling `Sentr
 
 ### TMDB images bypass Vercel image optimization; previews do not optimize images
 
-**Verified.** The Hobby plan includes 5,000 image transformations a month and reached 5,501 in Dec 2026; new ones then fail with HTTP 402. Nearly all of them were TMDB posters and provider logos, which TMDB's CDN already serves at fixed sizes. `AppImage` gives those images a loader that requests the closest TMDB size directly, so they cost nothing and still scale responsively. Supabase, Letterboxd and `/brand` images keep Vercel optimization. Preview deployments set `images.unoptimized` (`VERCEL_ENV === 'preview'`): previews are not used yet. Revisit when previews get their own database.
+**Verified.** The Hobby plan includes 5,000 image transformations a month and reached 5,501 in Dec 2026; new ones then fail with HTTP 402. Nearly all of them were TMDB posters and provider logos, which TMDB's CDN already serves at fixed sizes. `AppImage` gives those images a loader that requests the closest TMDB size directly, so they cost nothing and still scale responsively. Supabase, Letterboxd and `/brand` images keep Vercel optimization. Preview deployments set `images.unoptimized` (`VERCEL_ENV === 'preview'`): previews share that allowance with production. Previews now have their own database ("Previews run on their own Supabase project") and still do not optimize: the allowance is the same project's.
 
 Rejected: a global `loaderFile` (`images.loader: 'custom'` may stop `/_next/image` working for the other hosts); changing `imageSizes` / `deviceSizes` (new widths make the remaining images transform again).
 

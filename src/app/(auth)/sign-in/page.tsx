@@ -26,6 +26,8 @@ import { AuthDivider, GoogleButton } from '@/components/auth/google-button';
 
 export default function SignIn() {
   const router = useRouter();
+  // Google redirect URIs cannot match every preview URL, so previews sign in with email only
+  const showGoogle = process.env.NEXT_PUBLIC_VERCEL_ENV !== 'preview';
 
   useEffect(() => {
     const error = new URLSearchParams(window.location.search).get('error');
@@ -184,8 +186,12 @@ export default function SignIn() {
               )}
             </Button>
 
-            <AuthDivider>o</AuthDivider>
-            <GoogleButton onClick={onGoogle} />
+            {showGoogle && (
+              <>
+                <AuthDivider>o</AuthDivider>
+                <GoogleButton onClick={onGoogle} />
+              </>
+            )}
 
             <p className="text-center text-sm text-zinc-500 pt-2">
               ¿No tenés cuenta?{' '}

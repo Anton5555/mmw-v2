@@ -2,10 +2,17 @@ import type { NextConfig } from 'next';
 import { withSentryConfig } from '@sentry/nextjs/config';
 import { buildCsp } from './src/lib/security/csp';
 
+// Previews live on their own URL: Telegram buttons and the Better Auth fallback
+// must point at it, not at production.
+const previewHost = process.env.VERCEL_BRANCH_URL || process.env.VERCEL_URL;
+
 const nextConfig: NextConfig = {
   // Lets the browser Sentry config know it runs on a Vercel deployment
   env: {
     NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV,
+    ...(process.env.VERCEL_ENV === 'preview' && previewHost
+      ? { NEXT_PUBLIC_APP_URL: `https://${previewHost}` }
+      : {}),
   },
 
   // Enable React Compiler (stable in v16)
@@ -58,7 +65,7 @@ const nextConfig: NextConfig = {
 
   images: {
     // Hobby plan: 5K transformations a month, and new ones fail with 402 once used up.
-    // Previews are not used yet, so they never optimize (revisit with a preview database).
+    // Previews share the allowance with production, so they never optimize.
     unoptimized: process.env.VERCEL_ENV === 'preview',
 
     // Optimize for movie posters: reduce variants to minimize optimization costs

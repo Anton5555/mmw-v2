@@ -174,6 +174,15 @@ describe('SignUpForm', () => {
     });
   });
 
+  it('hides Google sign-up on previews', () => {
+    vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', 'preview');
+    render(<SignUpForm verifyVipCode={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: 'Continuar con Google' })).toBeNull();
+    expect(screen.queryByText('o completá tus datos')).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
   it('shows the rate limit message on the VIP field', async () => {
     const verifyVipCode = vi.fn().mockResolvedValue({ ok: false, error: 'rate_limited' });
     const user = userEvent.setup();
