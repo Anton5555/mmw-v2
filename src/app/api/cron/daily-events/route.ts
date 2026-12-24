@@ -1,11 +1,17 @@
 import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
+import { env } from '@/env';
 import { getTomorrowEvents } from '@/lib/api/telegram-events';
-import { sendTelegramMessage, formatEventMessage } from '@/lib/utils/telegram';
+import { sendClaimed } from '@/lib/api/telegram-claims';
+import { formatEventMessage } from '@/lib/utils/telegram';
+import { logBackgroundTelegramError } from '@/lib/utils/telegram-error';
 import { validateCronAuth } from '@/lib/utils/cron-auth';
 import { calculateAndSaveDailyRecommendation } from '@/lib/api/calculate-daily-recommendation';
-import { getArgentinaDateKey } from '@/lib/utils/daily-recommendation';
+import {
+  dateKeyToUTCDate,
+  getArgentinaDateKey,
+} from '@/lib/utils/daily-recommendation';
 
 function emptyRecommendation() {
   return {
@@ -31,13 +37,13 @@ export async function GET(request: NextRequest) {
   const authError = validateCronAuth(request);
   if (authError) return authError;
 
-  // Vercel only runs crons in production. A manual call on a preview would
+  // cron-job.org only calls production. A manual call on a preview would
   // create a `preview` monitor environment that then reports a missed run
   // every day, so only production sends check-ins.
   if (process.env.VERCEL_ENV !== 'production') return runDailyEvents();
 
   try {
-    // Matches the schedule in vercel.json (UTC)
+    // Matches the cron-job.org job: 22:00, and 22:20 as the retry.
     return await Sentry.withMonitor(
       'daily-events',
       async () => {
@@ -46,8 +52,8 @@ export async function GET(request: NextRequest) {
         return response;
       },
       {
-        schedule: { type: 'crontab', value: '50 2 * * *' },
-        timezone: 'UTC',
+        schedule: { type: 'crontab', value: '0,20 22 * * *' },
+        timezone: 'America/Argentina/Buenos_Aires',
         checkinMargin: 10,
         maxRuntime: 5,
         failureIssueThreshold: 1,
@@ -66,6 +72,7 @@ async function runDailyEvents() {
       success: false,
       eventsCount: 0,
       skipped: false,
+      alreadySent: false,
       error: null as string | null,
     },
     recommendation: {
@@ -76,58 +83,44 @@ async function runDailyEvents() {
     },
   };
 
-  // Handle events (existing functionality)
+  // Read the clock once, so every date in this run agrees.
+  const now = new Date();
+  const tomorrowKey = getArgentinaDateKey(now, 1);
+
+  // Announce tomorrow's events, once per event date.
   try {
-    const events = await getTomorrowEvents();
+    const events = await getTomorrowEvents(tomorrowKey);
     if (events.length === 0) {
       results.events.success = true;
       results.events.skipped = true;
     } else {
-      // Get tomorrow in UTC-3 timezone to match the events query
-      const now = new Date();
-      const utc3Millis = now.getTime() - 3 * 60 * 60 * 1000;
-      const utc3Date = new Date(utc3Millis);
-
-      // Get tomorrow's date components in UTC-3
-      let year = utc3Date.getUTCFullYear();
-      let month = utc3Date.getUTCMonth();
-      let day = utc3Date.getUTCDate();
-
-      // Add 1 day
-      day += 1;
-      const daysInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-      if (day > daysInMonth) {
-        day = 1;
-        month += 1;
-        if (month > 11) {
-          month = 0;
-          year += 1;
+      const tomorrowFormatted = dateKeyToUTCDate(tomorrowKey).toLocaleDateString(
+        'es',
+        {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          timeZone: 'UTC',
         }
-      }
-
-      // Create a date object for formatting (using UTC since we've already adjusted)
-      const tomorrowDate = new Date(Date.UTC(year, month, day));
-
-      // Format the date (the date already represents tomorrow in UTC-3)
-      const tomorrowFormatted = tomorrowDate.toLocaleDateString('es', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        timeZone: 'UTC',
-      });
+      );
 
       const message = formatEventMessage(
         events,
         `Eventos de mañana - ${tomorrowFormatted}`
       );
-      await sendTelegramMessage(message);
+      const sent = await sendClaimed(
+        env.TELEGRAM_CHAT_ID,
+        `events:${tomorrowKey}`,
+        message
+      );
 
       results.events.success = true;
+      results.events.alreadySent = !sent;
       results.events.eventsCount = events.length;
     }
   } catch (error) {
-    console.error('Daily events cron job failed:', error);
+    logBackgroundTelegramError('Daily events cron job failed:', error);
     results.events.error =
       error instanceof Error ? error.message : 'Unknown error';
   }
@@ -135,10 +128,9 @@ async function runDailyEvents() {
   // Make sure a recommendation exists for Argentina today and tomorrow.
   // Create-only, so a late or repeated run never changes what members saw.
   try {
-    const now = new Date();
     const slots = [
       [results.recommendation.today, getArgentinaDateKey(now)],
-      [results.recommendation.tomorrow, getArgentinaDateKey(now, 1)],
+      [results.recommendation.tomorrow, tomorrowKey],
     ] as const;
     let anyCreated = false;
 

@@ -124,7 +124,7 @@ What counts as available (stored offers, in the member's country): subscription 
 
 ## Calendar
 
-`Event.year` null means the event repeats every year on `month`/`day`. Typed with `EventType`. The daily cron posts upcoming events to Telegram; the site remains the place events are edited.
+`Event.year` null means the event repeats every year on `month`/`day`. Typed with `EventType`. The evening before an event, at 22:00 `America/Argentina/Buenos_Aires`, the daily job posts the next day's events to the club group (`TELEGRAM_CHAT_ID`), with times in Argentina time. One message per event date: an event added after that date's message was sent is not announced. With no events nothing is posted. A second call at 22:20 retries a failed post, and announces events added after a 22:00 call that found none. The site remains the place events are edited.
 
 ## Oscalos
 
@@ -252,6 +252,7 @@ The site is the system of record. Telegram only notifies.
 - "Charlemos de…" on `/imdb-lta/admin` (once the open lote is announced) picks a random movie of the open lote. The admin can roll another or choose one from the list before sending. Nothing is stored and there is no send-once guard: each click posts one text message to the LTA chat. The server only checks that the movie is in the open lote.
 - Opening and closing the nominación extra post once each (`bonus-open:<openedAt>`, `bonus-close:<closedAt>`). If the send fails, the window change stays, and pressing the same admin button again only retries the post.
 - Claim keys live in `ImdbLtaNotification`. A unique violation means "already sent".
+- The events reminder posts once per event date (`events:<YYYY-MM-DD>`, the Argentina date of the events). A failed send releases the claim, so the next call of the job retries it (see [Calendar](#calendar)).
 - Collaborative lists post to the club group (`TELEGRAM_CHAT_ID`) only while a list is **OPEN**: an announcement with the rules, link, owner and premise when an admin creates it (`list-open:<id>`); one message per movie added while OPEN (no claim key, a movie can only be in a list once); a message on close (`list-close:<id>:<closedAt>`, the time is in the key because a list can be reopened and closed again) and on approve (`list-approve:<id>`). The owner's adds and removes during review are not posted. "Lista completa" (created `PUBLISHED`) is never announced. The announcement is awaited: if it fails the list still exists, the form warns, and an admin can press **Reenviar anuncio** on the open list's page (shown while OPEN and `list-open:<id>` is not claimed). The other posts are fire-and-forget; a failure is logged, the claim is released and the action still succeeds.
 - Do not put `localhost` in an inline keyboard URL. Telegram rejects it.
 - Do not post on every single score. The club asked for the batch, the Quiero ver ping, and the nominación extra open/close only.
