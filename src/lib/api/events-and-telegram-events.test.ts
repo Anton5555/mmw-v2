@@ -14,7 +14,7 @@ describe('getMonthEvents', () => {
   it('returns events of that month for the given year plus recurring (year-less) ones, tagged for cache invalidation', async () => {
     db.event.findMany.mockResolvedValue([{ id: 'a' }]);
 
-    await expect(getMonthEvents({ month: 3, year: 2026 })).resolves.toEqual([{ id: 'a' }]);
+    await expect(getMonthEvents({ month: 3, year: 2026 })).resolves.toEqual([{ id: 'a', discordUrl: null }]);
 
     expect(db.event.findMany).toHaveBeenCalledWith({
       where: { month: 3, OR: [{ year: 2026 }, { year: null }] },

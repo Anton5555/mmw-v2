@@ -1,17 +1,27 @@
 import { prisma } from '@/lib/db';
 import { GetMonthEventsSchema } from '../validations/events';
 import { cacheTag } from 'next/cache';
+import type { Event } from '@generated/prisma/client';
+import { discordUrlFor } from '@/lib/discord/client';
+
+export type CalendarEvent = Event & { discordUrl: string | null };
+
+const withDiscordUrl = (event: Event): CalendarEvent => ({
+  ...event,
+  discordUrl: discordUrlFor(event),
+});
 
 export async function getMonthEvents({ month, year }: GetMonthEventsSchema) {
   'use cache';
   cacheTag('events');
-  return await prisma.event.findMany({
+  const events = await prisma.event.findMany({
     where: {
       month,
       OR: [{ year: year }, { year: null }],
     },
     orderBy: [{ day: 'asc' }, { month: 'asc' }, { year: 'asc' }],
   });
+  return events.map(withDiscordUrl);
 }
 
 export async function getNextEvents() {
@@ -75,5 +85,5 @@ export async function getNextEvents() {
     return dateA.getTime() - dateB.getTime();
   });
 
-  return sortedEvents;
+  return sortedEvents.map(withDiscordUrl);
 }

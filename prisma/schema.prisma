@@ -298,6 +298,11 @@ model Event {
   updatedAt     DateTime  @updatedAt
   createdBy     String
   createdByUser User      @relation(fields: [createdBy], references: [id])
+  /// The member's choice to also create this event in the club's Discord server.
+  discordSync       Boolean @default(false)
+  discordEventId    String?
+  /// The last Discord create, modify or delete failed and can be retried.
+  discordSyncFailed Boolean @default(false)
 
   @@index([month, day])
   @@map("event")

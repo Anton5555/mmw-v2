@@ -25,6 +25,8 @@ import {
   createEventSchema,
 } from '@/lib/validations/events';
 import { runAction } from '@/lib/run-action';
+import { toast } from 'sonner';
+import { DiscordSyncField } from './discord-sync-field';
 import { Loader2 } from 'lucide-react';
 import { createEventAction } from '@/lib/actions/events/create-event';
 import { useEffect } from 'react';
@@ -37,12 +39,15 @@ type CreateEventSheetProps = {
   selectedDate?: Date;
   onOpenChange?: (open: boolean) => void;
   open?: boolean;
+  /** Discord is configured on the server. */
+  discordEnabled?: boolean;
 };
 
 export function CreateEventSheet({
   selectedDate,
   onOpenChange,
   open,
+  discordEnabled = false,
 }: CreateEventSheetProps) {
 
   const form = useForm<CreateEventFormValues>({
@@ -56,6 +61,7 @@ export function CreateEventSheet({
       // oxlint-disable-next-line react/purity -- pre-existing, found when switching to oxlint (ESLint missed it); fix in a follow-up
       day: selectedDate?.getDate() ?? new Date().getDate(),
       time: selectedDate,
+      discordSync: discordEnabled,
     },
   });
   const { isSubmitting } = form.formState;
@@ -88,6 +94,7 @@ export function CreateEventSheet({
       success: 'Evento creado correctamente',
     });
     if (!result) return;
+    if (result.discordWarning) toast.warning(result.discordWarning);
     onOpenChange?.(false);
   };
 
@@ -209,6 +216,8 @@ export function CreateEventSheet({
                   )}
                 />
               </div>
+
+              {discordEnabled && eventType === 'DISCORD' && <DiscordSyncField />}
 
               {/* Description */}
               <FormField

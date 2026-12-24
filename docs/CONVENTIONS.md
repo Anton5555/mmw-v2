@@ -84,7 +84,7 @@ Do not point `.env` at production for day-to-day `pnpm dev`.
 
 Names only. Values stay in `.env` / the host dashboard.
 
-Server (`src/env.ts`): `DATABASE_URL`, `NODE_ENV`, `TMDB_API_KEY`, `RESEND_API_KEY`, `APP_URL`, `VIP_CODE`, storage keys, Telegram keys, `CRON_SECRET`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+Server (`src/env.ts`): `DATABASE_URL`, `NODE_ENV`, `TMDB_API_KEY`, `RESEND_API_KEY`, `APP_URL`, `VIP_CODE`, storage keys, Telegram keys, the optional `DISCORD_*` keys, `CRON_SECRET`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
 Client: `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 
@@ -93,6 +93,8 @@ Optional Sentry vars (`NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG
 Add a variable in all three places that must agree: `src/env.ts`, `tests/env.ts`, and the dummy env in CI. A missing Better Auth or Google variable fails the Vercel build even when the auth code is fine.
 
 Preview-scoped Vercel vars (Preview scope only, never copies of production's): `DATABASE_URL`, `DIRECT_URL` (dev project poolers), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `STORAGE_PUBLIC_URL`, `TELEGRAM_CHAT_ID`, `TELEGRAM_LTA_CHAT_ID`, `BETTER_AUTH_SECRET`, `CRON_SECRET`. `NEXT_PUBLIC_APP_URL` on previews is overridden from `VERCEL_BRANCH_URL`. A preview build fails if `DATABASE_URL`, `DIRECT_URL`, `STORAGE_ENDPOINT`, `STORAGE_PUBLIC_URL` or `NEXT_PUBLIC_SUPABASE_URL` points at production, and the S3 client refuses production storage at runtime. `.env.preview` (gitignored) holds the dev project's `DIRECT_URL` for the refresh script only.
+
+`DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID` and `DISCORD_VOICE_CHANNEL_ID` are optional. On Vercel, Production points at the club's server and Preview-scoped values at a separate test server, preferably with its own bot so the preview token has no access to the club's server. Local `.env` uses the test server.
 
 `DIRECT_URL` is read by Prisma config via `process.env`, not by the t3 env schema. It still has to exist wherever you generate or migrate.
 

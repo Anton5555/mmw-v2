@@ -1,10 +1,14 @@
 'use server';
 
 import {
+  DISCORD_TIME_ERROR,
   eventIdSchema,
-  updateEventSchema,
+  eventSchema,
+  isDiscordTimeRefused,
   type UpdateEventFormValues,
 } from '@/lib/validations/events';
+import { isDiscordConfigured } from '@/lib/discord/client';
+import { syncSavedEvent } from './sync-saved-event';
 import { updateTag } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { AppError, NOT_AUTHORIZED, serverAction } from '@/lib/errors';
@@ -19,13 +23,10 @@ export async function updateEventAction(
     async () => {
       const session = await requireUser();
       const id = eventIdSchema.parse(eventId);
-      const data = updateEventSchema.parse(input);
+      const data = eventSchema.parse(input);
 
       // Verify event exists and user is the creator
-      const event = await prisma.event.findUnique({
-        where: { id },
-        select: { createdBy: true },
-      });
+      const event = await prisma.event.findUnique({ where: { id } });
 
       if (!event) {
         throw new AppError('Evento no encontrado');
@@ -33,6 +34,14 @@ export async function updateEventAction(
 
       if (event.createdBy !== session.user.id) {
         throw new AppError(NOT_AUTHORIZED);
+      }
+
+      // Without Discord configured the stored choice is left as it is.
+      const discordSync = isDiscordConfigured()
+        ? data.type === 'DISCORD' && (data.discordSync ?? event.discordSync)
+        : undefined;
+      if (isDiscordTimeRefused({ ...data, discordSync }, event)) {
+        throw new AppError(DISCORD_TIME_ERROR);
       }
 
       // Update the event
@@ -46,12 +55,15 @@ export async function updateEventAction(
           year: data.year,
           time: data.time,
           type: data.type,
+          discordSync,
         },
       });
 
+      const synced = await syncSavedEvent(event, updatedEvent);
+
       updateTag('events');
 
-      return { event: updatedEvent };
+      return synced;
     }
   );
 }

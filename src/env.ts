@@ -25,6 +25,10 @@ export const env = createEnv({
     TELEGRAM_CHAT_ID: z.string(),
     /** Optional override for IMDB LTA batch announcements. Falls back to TELEGRAM_CHAT_ID. */
     TELEGRAM_LTA_CHAT_ID: z.string().optional(),
+    // Discord event sync. Without all three the feature is hidden and off.
+    DISCORD_BOT_TOKEN: z.string().optional(),
+    DISCORD_GUILD_ID: z.string().optional(),
+    DISCORD_VOICE_CHANNEL_ID: z.string().optional(),
     CRON_SECRET: z.string().min(1),
     BETTER_AUTH_SECRET: z.string().min(32),
     GOOGLE_CLIENT_ID: z.string(),
@@ -58,6 +62,9 @@ export const env = createEnv({
     TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN,
     TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID,
     TELEGRAM_LTA_CHAT_ID: process.env.TELEGRAM_LTA_CHAT_ID,
+    DISCORD_BOT_TOKEN: process.env.DISCORD_BOT_TOKEN,
+    DISCORD_GUILD_ID: process.env.DISCORD_GUILD_ID,
+    DISCORD_VOICE_CHANNEL_ID: process.env.DISCORD_VOICE_CHANNEL_ID,
     CRON_SECRET: process.env.CRON_SECRET,
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,

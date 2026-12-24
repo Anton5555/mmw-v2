@@ -8,6 +8,9 @@ vi.mock('@/env', () => ({
     TELEGRAM_BOT_TOKEN: 'test-bot-token',
     TELEGRAM_CHAT_ID: 'chat-main',
     TELEGRAM_LTA_CHAT_ID: 'chat-lta',
+    DISCORD_BOT_TOKEN: 'test-discord-token',
+    DISCORD_GUILD_ID: 'guild',
+    DISCORD_VOICE_CHANNEL_ID: 'voice',
     NEXT_PUBLIC_APP_URL: 'http://localhost:3000',
   },
 }));
@@ -276,5 +279,33 @@ describe('formatEventReminder', () => {
   it.each([null, ''])('leaves no trailing line without a description (%j)', (description) => {
     const message = formatEventReminder(event({ description }), now);
     expect(message.endsWith('</b>')).toBe(true);
+  });
+});
+
+describe('formatEventMessage Discord link', () => {
+  const event = {
+    id: 'e1',
+    title: 'Cine',
+    description: 'Ronin',
+    type: 'DISCORD' as const,
+    time: new Date('2099-03-05T23:00:00Z'),
+    discordSync: true,
+    discordEventId: 'd1',
+  } as Parameters<typeof formatEventMessage>[0][number];
+  const link = '<a href="https://discord.com/events/guild/d1">Abrir en Discord</a>';
+
+  it('adds the link under an event that has a Discord event', () => {
+    expect(formatEventMessage([event], 'Mañana')).toContain(`Ronin\n${link}`);
+    expect(formatEventMessage([{ ...event, description: null }], 'Mañana')).toContain(
+      `20:00\n${link}`
+    );
+  });
+
+  it.each([
+    ['no Discord event', { discordEventId: null }],
+    ['the control off', { discordSync: false }],
+    ['another type', { type: 'OTHER' as const }],
+  ])('has no link with %s', (_name, change) => {
+    expect(formatEventMessage([{ ...event, ...change }], 'Mañana')).not.toContain('discord.com');
   });
 });

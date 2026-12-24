@@ -87,6 +87,7 @@ describe('updateEventAction', () => {
       year: 2026,
       time: undefined,
       type: 'OTHER',
+      discordSync: false,
     });
     expect(call.data).not.toHaveProperty('createdBy');
     expect(result).toMatchObject({ ok: true, event: { id: 'e1', title: 'Renamed' } });

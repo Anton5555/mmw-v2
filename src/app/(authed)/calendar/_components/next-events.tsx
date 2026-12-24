@@ -8,17 +8,24 @@ import { CalendarX2, Pencil, Trash2 } from 'lucide-react';
 import { EVENT_COLORS, EVENT_ICONS } from '@/lib/utils/constants';
 import { cn } from '@/lib/utils';
 import type { Event } from '@generated/prisma/client';
+import type { CalendarEvent } from '@/lib/api/events';
+import { DiscordActions } from './discord-actions';
 import { useSession } from '@/lib/auth-client';
 import { EditEventSheet } from './edit-event-dialog';
 import { DeleteEventDialog } from './delete-event-dialog';
 import { getColorClass, getTextColorClass } from './event-color-class';
 
 type NextEventsProps = {
-  events: Event[];
+  events: CalendarEvent[];
   showTitle?: boolean;
+  discordEnabled?: boolean;
 };
 
-export function NextEvents({ events, showTitle = true }: NextEventsProps) {
+export function NextEvents({
+  events,
+  showTitle = true,
+  discordEnabled = false,
+}: NextEventsProps) {
   const { data: session } = useSession();
   const currentUserId = session?.user?.id;
   const [editingEvent, setEditingEvent] = useState<Event | null>(null);
@@ -146,6 +153,12 @@ export function NextEvents({ events, showTitle = true }: NextEventsProps) {
                     </p>
                   )}
 
+                  <DiscordActions
+                    event={event}
+                    isOwner={!!isOwner}
+                    discordEnabled={discordEnabled}
+                  />
+
                   {isOwner && (
                     // Always visible on touch; revealed on hover/focus with a mouse
                     <div className="-mb-1 mt-1 flex gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 group-focus-within:opacity-100">
@@ -181,6 +194,7 @@ export function NextEvents({ events, showTitle = true }: NextEventsProps) {
       {editingEvent && (
         <EditEventSheet
           event={editingEvent}
+          discordEnabled={discordEnabled}
           open={isEditOpen}
           onOpenChange={setIsEditOpen}
         />

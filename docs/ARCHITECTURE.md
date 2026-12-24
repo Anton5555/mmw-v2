@@ -57,7 +57,7 @@ Server actions still call `auth.api.getSession` (or an equivalent) themselves. L
 | Oscalos | `/oscars`, `/oscars/predictions`, `/oscars/results`, `/oscars/archivo`, `/oscars/archivo/[year]`, `/oscars/admin` | `src/lib/api/oscars.ts`, `src/lib/api/oscars-archive.ts`, `src/lib/actions/oscars/` (`edition-setup.ts` creates, activates and dates editions from pasted JSON; `src/lib/oscars/edition-import.ts` parses it) | Results can stream after the ceremony starts. `pnpm seed:oscars` and `seed:oscars-2` still work but are now optional. |
 | ¿Qué veo hoy? | `/que-veo` | `src/lib/api/watch-availability.ts`, `src/app/(authed)/que-veo/` | MAM top, published-list and released IMDB LTA movies streamable in the member's country and services. The page passes the member's seen-or-rated ids (`getSeenOrRatedMovieIds`) into the cached section queries; seen movies are hidden unless `mostrarVistas`. Home card in `home/_components/que-veo-home.tsx`; the MAM grid has the same filter (`disponible`). |
 | Perfil de miembro | `/miembro/[slug]`, `/miembros` (directory) | `src/lib/api/member-profile.ts`, `src/lib/api/members.ts` (tag `members`, invalidated by the profile update action and sign-up), `src/lib/users/slug.ts`, `getSeenProgress` (`movie-seen.ts`) | `User.slug` (nullable, unique, set once); `/miembro/<id>` redirects to the slug. Cached with tags `member:<id>`, `mam`, `oscars`, `lists`, `imdb-lta-phase`. The Vistas block calls `getSeenProgress(userId)` separately in the page (tag `seen:<id>`), not inside the cached `getMemberProfile`. |
-| Calendar | `/calendar` | `src/lib/api/events.ts`, `src/lib/api/telegram-events.ts` | Scheduled jobs: `/api/cron/daily-events` and `/api/cron/event-reminders` (cron-job.org). |
+| Calendar | `/calendar` | `src/lib/api/events.ts`, `src/lib/api/telegram-events.ts`, `src/lib/discord/`, `src/lib/actions/events/` | Scheduled jobs: `/api/cron/daily-events` and `/api/cron/event-reminders` (cron-job.org). `DISCORD` events can be copied to Discord (see "Discord"). |
 
 There is no separate admin app. Admin UI is a tab or a page inside the feature (`/imdb-lta/admin`, `/oscars/admin`, `/year-tops/admin`, list creation).
 
@@ -76,6 +76,12 @@ Trivia is an admin-operated game (`ImdbLtaTriviaGame`), not a cron. One active g
 Oscar results subscribe from the browser (tables `OscarCategory` and `OscarBallot`). Postgres changes reach the client only if those tables are in the Supabase Realtime publication and `anon` can `SELECT` them. Steps: [SUPABASE_REALTIME.md](SUPABASE_REALTIME.md). Writes still go through server actions.
 
 The Oscar results page turns the stream on once `ceremonyDate` is in the past.
+
+## Discord
+
+`src/lib/discord/client.ts` calls Discord's REST API v10 with plain `fetch` (no SDK, no gateway connection): create, modify, delete and list guild scheduled events, with a 5 s timeout. Events are `VOICE` type and guild-only. `src/lib/discord/sync-event.ts` compares the event before and after a change and decides between create, modify, delete or nothing; it never throws, failures go to Sentry. The event actions save first, then sync inside the same request and store the outcome on `Event` (`discordSync`, `discordEventId`, `discordSyncFailed`). A create that may have timed out after working is looked up (same bot, title, channel and start) before creating again.
+
+Env vars: `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_VOICE_CHANNEL_ID`, all optional. Unless all three are set the feature is off: no control, no retry button, no link, no calls. The token is server only and never appears in an error or log; client components get only a boolean and the built event URL. The bot needs View Channels, Connect, Create Events and Manage Events.
 
 ## Jobs and long requests
 

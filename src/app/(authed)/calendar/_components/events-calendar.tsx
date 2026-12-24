@@ -27,6 +27,8 @@ import { EditEventSheet } from './edit-event-dialog';
 import { DeleteEventDialog } from './delete-event-dialog';
 import { MonthYearPicker } from '@/components/month-year-picker';
 import type { Event } from '@generated/prisma/client';
+import type { CalendarEvent } from '@/lib/api/events';
+import { DiscordActions } from './discord-actions';
 import { EVENT_COLORS } from '@/lib/utils/constants';
 import {
   Popover,
@@ -44,10 +46,11 @@ export type CalendarProps = Omit<
 >;
 
 export type EventsCalendarProps = {
-  events: Event[];
+  events: CalendarEvent[];
   min?: Date;
   max?: Date;
   timezone?: string;
+  discordEnabled?: boolean;
 };
 
 // Get glow shadow style for event bars
@@ -153,9 +156,11 @@ export const DayContent = ({
 const EventPopoverContent = ({
   events,
   onCreateEvent,
+  discordEnabled,
 }: {
-  events: Event[];
+  events: CalendarEvent[];
   onCreateEvent: () => void;
+  discordEnabled: boolean;
 }) => {
   const { data: session } = useSession();
   const currentUserId = session?.user?.id;
@@ -210,6 +215,11 @@ const EventPopoverContent = ({
                       {event.description}
                     </p>
                   )}
+                  <DiscordActions
+                    event={event}
+                    isOwner={!!isOwner}
+                    discordEnabled={discordEnabled}
+                  />
                   {isOwner && (
                     <div className="flex gap-2 mt-3 pt-3 border-t border-border/60">
                       <Button
@@ -261,6 +271,7 @@ const EventPopoverContent = ({
       {editingEvent && (
         <EditEventSheet
           event={editingEvent}
+          discordEnabled={discordEnabled}
           open={isEditOpen}
           onOpenChange={setIsEditOpen}
         />
@@ -283,6 +294,7 @@ export function EventsCalendar({
   min,
   max,
   timezone,
+  discordEnabled = false,
   ...props
 }: EventsCalendarProps & CalendarProps) {
   const [params, setParams] = useQueryStates(eventsSearchParams, {
@@ -439,6 +451,7 @@ export function EventsCalendar({
                   <PopoverContent className="w-80 border-border bg-zinc-950/95 p-0 backdrop-blur-xl">
                     <EventPopoverContent
                       events={dayEvents}
+                      discordEnabled={discordEnabled}
                       onCreateEvent={() => {
                         setOpen(false);
                         handleCreateEvent();
@@ -482,6 +495,7 @@ export function EventsCalendar({
 
       <CreateEventSheet
         selectedDate={selectedDate}
+        discordEnabled={discordEnabled}
         open={isCreateEventOpen}
         onOpenChange={setIsCreateEventOpen}
       />

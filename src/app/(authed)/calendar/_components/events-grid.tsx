@@ -1,4 +1,5 @@
 import { getMonthEvents } from '@/lib/api/events';
+import { isDiscordConfigured } from '@/lib/discord/client';
 import { EventsCalendar } from './events-calendar';
 
 interface EventsGridProps {
@@ -24,6 +25,7 @@ export async function EventsGrid({
       timezone={timezone}
       min={min}
       max={max}
+      discordEnabled={isDiscordConfigured()}
     />
   );
 }

@@ -128,6 +128,18 @@ What counts as available (stored offers, in the member's country): subscription 
 
 An hour before a `DISCORD`, `IN_PERSON` or `OTHER` event with a time and a year, the club group gets a reminder, one message per event: the clock time in Argentina ("Hoy a las 21:00", or "A las 00:30" when the event falls on the next date), the title and the description. The job runs every 5 minutes, so it arrives 55 to 60 minutes before. A late or missed call still sends while the event has not started, and an event created less than an hour ahead is reminded on the next call. Events at exactly 00:00 Argentina time (no time chosen) get no reminder. Birthdays, anniversaries and events without a year get none either.
 
+### Discord events
+
+A `DISCORD` event has a **Crear en Discord** control, on by default for new events. With it on, the app also creates a scheduled event in the club's Discord server, in the one configured voice channel, visible to server members only. Any member can do this; as for the rest of the calendar, only the event's creator can edit, delete or retry. Existing events stay out of Discord until their creator turns the control on.
+
+- **A time is required.** 00:00 Argentina time means "no time chosen". With the control on, a missing time, 00:00 or a past time is refused (**Elegí una hora futura para crearlo en Discord**), in the form and on the server. The one exception: an event already in Discord whose start time is unchanged can still be edited after it started.
+- **The app is the source of truth.** Edits and deletes go to Discord; changes made in Discord are not read back, and the next edit in the app overwrites them. Turning the control off, or changing the type, deletes the Discord event.
+- **Started events** are not modified in Discord. Moving one to a new future time creates a new Discord event.
+- **A failure never blocks the calendar.** The event is saved, edited or deleted anyway and the member sees a warning. After a failed create or edit (or a failed delete from turning the control off), the creator gets **Reintentar en Discord**. If deleting the app event fails in Discord, the warning asks the member to delete it in Discord by hand.
+- Discord allows 100 characters in the title and 1000 in the description; longer text is cut with "…" in Discord only.
+- An event with a Discord event shows **Abrir en Discord** in the day popover and next events (today's and future events) and in the Telegram events message. The link only works for members of the server.
+- Without the three `DISCORD_*` variables the control and retry are hidden, no link is shown and Discord is never called.
+
 ## Oscalos
 
 One `OscarBallot` per user per edition. A second submit hits the unique constraint and is rejected. The ballot must pick every category.

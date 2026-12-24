@@ -1,5 +1,6 @@
 import { env } from '@/env';
 import { getArgentinaDateKey } from '@/lib/utils/daily-recommendation';
+import { discordUrlFor } from '@/lib/discord/client';
 import type { Event } from '@generated/prisma/client';
 
 type TelegramReplyMarkup = {
@@ -288,9 +289,13 @@ export function formatEventMessage(events: Event[], title: string): string {
       const icon = getEventIcon(event.type);
       const timeText = time ? ` ⏰ ${time}` : '';
 
-      return `${icon} <b>${escapeHtml(event.title)}</b>${timeText}\n${escapeHtml(
-        event.description || ''
-      )}`;
+      const description = escapeHtml(event.description || '');
+      const discordUrl = discordUrlFor(event);
+      const link = discordUrl
+        ? `${description ? '\n' : ''}<a href="${escapeHtml(discordUrl)}">Abrir en Discord</a>`
+        : '';
+
+      return `${icon} <b>${escapeHtml(event.title)}</b>${timeText}\n${description}${link}`;
     })
     .join('\n\n');
 
