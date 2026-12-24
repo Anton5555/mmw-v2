@@ -35,7 +35,7 @@ function revalidateLta() {
 }
 
 /**
- * Opens the 3-day bonus window and announces it. If the window is already open
+ * Opens the bonus window and announces it. If the window is already open
  * (Telegram failed last time), only retries the announce.
  */
 export async function openBonusNominationWindowAction() {

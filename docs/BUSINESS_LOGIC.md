@@ -174,7 +174,7 @@ An October 31 deadline was an earlier cutoff. It is **historical**.
 A one-shot side window inside `RATING_OPEN`. It is an overlay on `ImdbLtaConfig` (`bonusNominationOpenedAt`, `bonusNominationEndsAt`, `bonusNominationClosedAt`), not a fifth phase. Rating and lote rotation keep running. Code: `src/lib/api/imdb-lta-bonus.ts`.
 
 - An admin opens it from `/imdb-lta/admin` (only while `RATING_OPEN`). When to open it, e.g. about halfway through the lotes, is the admin's call; nothing checks progress.
-- It lasts `IMDB_LTA_BONUS_WINDOW_DAYS` (3) days from the moment it opens. Status is derived: inactive → open → expired (after `endsAt`) → closed.
+- It ends on a fixed date, `IMDB_LTA_BONUS_ENDS_AT` (31 Dec 2026, 23:59 in `America/Argentina/Buenos_Aires`), whichever day it is opened. After that date, opening it is refused. Status is derived: inactive → open → expired (after `endsAt`) → closed.
 - The deadline is soft. After `endsAt`, adds are refused, but the window stays "expired" until an admin presses **Cerrar subfase**. Closing is allowed from open or expired.
 - One round per season. Once `bonusNominationOpenedAt` is set, Abrir is refused, even after close.
 - Eligible: users with at least one `PHASE1` nomination. Nobody else can join, and no list is created here.

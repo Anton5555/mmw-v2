@@ -18,7 +18,8 @@ import {
 
 const OPENED = new Date('2026-12-01T15:00:00Z');
 const DURING = new Date('2026-12-02T15:00:00Z');
-const AFTER_DEADLINE = new Date('2026-12-04T15:00:01Z');
+const DEADLINE = new Date('2026-12-31T23:59:59.999-03:00');
+const AFTER_DEADLINE = new Date('2027-01-01T00:00:00-03:00');
 
 /** Phase-1 rows straight into the DB, bypassing the API's phase checks. */
 async function nominate(userId: string, movieIds: number[]) {
@@ -46,10 +47,11 @@ describe('bonus nomination window', () => {
     );
   });
 
-  it('opens for three days, once per season', async () => {
+  it('opens until the season end date, once per season', async () => {
     const { window, changed } = await openBonusNominationWindow(OPENED);
     expect(changed).toBe(true);
-    expect(window.endsAt).toEqual(new Date('2026-12-04T15:00:00Z'));
+    expect(window.endsAt).toEqual(DEADLINE);
+    expect((await getBonusNominationWindow(DURING)).endsAt).toEqual(DEADLINE);
 
     // Pressing Abrir again while open only allows a Telegram retry.
     await expect(openBonusNominationWindow(DURING)).resolves.toMatchObject({
@@ -60,6 +62,32 @@ describe('bonus nomination window', () => {
     await expect(openBonusNominationWindow(DURING)).rejects.toThrow(
       'ya se usó esta temporada'
     );
+  });
+
+  it('has the same deadline whichever day it is opened', async () => {
+    const first = await openBonusNominationWindow(OPENED);
+    await resetDatabase();
+    await updateImdbLtaPhase('RATING_OPEN');
+    const later = await openBonusNominationWindow(
+      new Date('2026-12-30T15:00:00Z')
+    );
+
+    expect(first.window.endsAt).toEqual(DEADLINE);
+    expect(later.window.endsAt).toEqual(DEADLINE);
+  });
+
+  it('refuses a first open after the season end date and writes nothing', async () => {
+    await expect(openBonusNominationWindow(AFTER_DEADLINE)).rejects.toThrow(
+      'La fecha límite de la nominación extra ya pasó'
+    );
+    await expect(
+      getBonusNominationWindow(AFTER_DEADLINE)
+    ).resolves.toEqual({
+      status: 'inactive',
+      openedAt: null,
+      endsAt: null,
+      closedAt: null,
+    });
   });
 
   it('refuses a second open after the deadline passed, even unclosed', async () => {
