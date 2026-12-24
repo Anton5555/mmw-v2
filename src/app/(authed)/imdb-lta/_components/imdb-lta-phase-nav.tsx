@@ -4,7 +4,7 @@ import { ShieldCheck } from 'lucide-react';
 import { TabNav } from '@/components/shared/tab-nav';
 import { cn } from '@/lib/utils';
 import { getCurrentSession } from '@/lib/get-session';
-import { getHostedTriviaGame } from '@/lib/api/imdb-lta-trivia';
+import { isHostingActiveTrivia } from '@/lib/api/imdb-lta-trivia';
 
 const TABS: Array<{
   href: string;
@@ -90,7 +90,7 @@ async function isHostingTrivia(isAdmin: boolean): Promise<boolean> {
   if (isAdmin) return false;
   const session = await getCurrentSession();
   if (!session?.user) return false;
-  return (await getHostedTriviaGame(session.user.id)) != null;
+  return await isHostingActiveTrivia(session.user.id);
 }
 
 export async function ImdbLtaPhaseNav({

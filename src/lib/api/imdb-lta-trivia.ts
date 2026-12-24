@@ -224,12 +224,30 @@ function assertCanRun(
   }
 }
 
+const hostedActiveWhere = (userId: string) => ({
+  status: ImdbLtaTriviaStatus.ACTIVE,
+  hostUserId: userId,
+});
+
+/**
+ * Whether this user hosts an ACTIVE game. Id only, no relations: the phase nav
+ * runs this on every render, and including the game relations made Prisma fire
+ * empty relation queries (N+1) when nothing matched.
+ */
+export async function isHostingActiveTrivia(userId: string): Promise<boolean> {
+  const game = await prisma.imdbLtaTriviaGame.findFirst({
+    where: hostedActiveWhere(userId),
+    select: { id: true },
+  });
+  return game != null;
+}
+
 /** The ACTIVE game this user hosts, if any. Ended games grant nothing. */
 export async function getHostedTriviaGame(
   userId: string
 ): Promise<TriviaGameView | null> {
   const game = await prisma.imdbLtaTriviaGame.findFirst({
-    where: { status: ImdbLtaTriviaStatus.ACTIVE, hostUserId: userId },
+    where: hostedActiveWhere(userId),
     include: gameInclude,
   });
   return game;

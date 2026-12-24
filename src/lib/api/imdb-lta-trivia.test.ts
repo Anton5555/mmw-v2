@@ -59,6 +59,7 @@ import {
   formatTriviaScoreboard,
   formatTriviaSolvedMessage,
   formatTriviaStartCaption,
+  isHostingActiveTrivia,
   revealNextImage,
   solveTriviaGame,
   startTriviaGame,
@@ -359,5 +360,30 @@ describe('trivia host permission', () => {
       'no puede ganarla'
     );
     expect(prisma.imdbLtaTriviaGame.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('isHostingActiveTrivia', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('is true when the user hosts an ACTIVE game', async () => {
+    prisma.imdbLtaTriviaGame.findFirst.mockResolvedValue({ id: 1 });
+    await expect(isHostingActiveTrivia('host1')).resolves.toBe(true);
+  });
+
+  it('is false when no game matches', async () => {
+    prisma.imdbLtaTriviaGame.findFirst.mockResolvedValue(null);
+    await expect(isHostingActiveTrivia('host1')).resolves.toBe(false);
+  });
+
+  it('queries only the id, without relations', async () => {
+    prisma.imdbLtaTriviaGame.findFirst.mockResolvedValue(null);
+    await isHostingActiveTrivia('host1');
+    expect(prisma.imdbLtaTriviaGame.findFirst).toHaveBeenCalledWith({
+      where: { status: 'ACTIVE', hostUserId: 'host1' },
+      select: { id: true },
+    });
   });
 });
