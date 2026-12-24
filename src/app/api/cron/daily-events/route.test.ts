@@ -7,6 +7,24 @@ const mocks = vi.hoisted(() => ({
   sendTelegramMessage: vi.fn(),
   calculateAndSaveDailyRecommendation: vi.fn(),
   withMonitor: vi.fn(),
+  // Stands in for the ImdbLtaNotification table behind the send-once claim.
+  claims: new Set<string>(),
+}));
+
+vi.mock('@/lib/db', () => ({
+  prisma: {
+    imdbLtaNotification: {
+      create: async ({ data }: { data: { key: string } }) => {
+        if (mocks.claims.has(data.key)) {
+          throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+        }
+        mocks.claims.add(data.key);
+      },
+      deleteMany: async ({ where }: { where: { key: string } }) => {
+        mocks.claims.delete(where.key);
+      },
+    },
+  },
 }));
 
 vi.mock('@sentry/nextjs', () => ({ withMonitor: mocks.withMonitor }));
@@ -32,11 +50,14 @@ const authed = () => request('Bearer test-cron-secret');
 beforeEach(() => {
   // Check-ins are sent only from production; most tests cover that path.
   vi.stubEnv('VERCEL_ENV', 'production');
+  mocks.claims.clear();
+  mocks.sendTelegramMessage.mockReset();
   mocks.withMonitor.mockReset();
   mocks.withMonitor.mockImplementation(
     async (_slug: string, fn: () => Promise<unknown>) => fn(),
   );
   vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
   mocks.calculateAndSaveDailyRecommendation.mockResolvedValue({
     success: true,
     type: 'movie',
@@ -45,6 +66,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
 });
 
@@ -72,7 +94,8 @@ describe('GET /api/cron/daily-events', () => {
     expect(mocks.withMonitor).toHaveBeenCalledTimes(1);
     expect(mocks.withMonitor.mock.calls[0][0]).toBe('daily-events');
     expect(mocks.withMonitor.mock.calls[0][2]).toMatchObject({
-      schedule: { type: 'crontab', value: '50 2 * * *' },
+      schedule: { type: 'crontab', value: '0,20 22 * * *' },
+      timezone: 'America/Argentina/Buenos_Aires',
     });
   });
 
@@ -169,9 +192,63 @@ describe('GET /api/cron/daily-events', () => {
 
     expect(response.status).toBe(500);
     expect(body.success).toBe(false);
-    expect(body.events.error).toBe('Telegram API error: 500');
+    expect(body.events.error).toBe('No se pudo enviar a Telegram: Telegram API error: 500');
     expect(mocks.calculateAndSaveDailyRecommendation).toHaveBeenCalledTimes(2);
     expect(body.recommendation.success).toBe(true);
+  });
+
+  const oneEvent = [{ title: 'Cine', description: '', type: 'OTHER', time: null }];
+
+  /** Fakes only `Date`, at the given UTC instant. */
+  function at(utcIso: string) {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(utcIso));
+  }
+
+  it('sends nothing on a second call for the same date and still returns 200', async () => {
+    mocks.getTomorrowEvents.mockResolvedValue(oneEvent);
+    at('2026-03-05T01:00:00Z'); // 22:00 on 4 March in Argentina
+    await GET(authed());
+    at('2026-03-05T01:20:00Z'); // the 22:20 retry
+    const response = await GET(authed());
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(mocks.sendTelegramMessage).toHaveBeenCalledOnce();
+    expect(body.events).toMatchObject({ success: true, alreadySent: true, eventsCount: 1 });
+  });
+
+  it('releases the claim when the send fails, so the next call sends', async () => {
+    mocks.getTomorrowEvents.mockResolvedValue(oneEvent);
+    mocks.sendTelegramMessage.mockRejectedValueOnce(new Error('Telegram API error: 500'));
+    at('2026-03-05T01:00:00Z');
+
+    const failed = await GET(authed());
+    expect(failed.status).toBe(500);
+    expect([...mocks.claims]).toEqual([]);
+
+    const retried = await GET(authed());
+    const body = await retried.json();
+    expect(retried.status).toBe(200);
+    expect(mocks.sendTelegramMessage).toHaveBeenCalledTimes(2);
+    expect(body.events).toMatchObject({ success: true, alreadySent: false });
+    expect([...mocks.claims]).toEqual(['events:2026-03-05']);
+  });
+
+  it.each([
+    // 22:00 in Argentina is already the next day in UTC.
+    ['2026-03-05T01:00:00Z', '2026-03-05', 'jueves, 5 de marzo de 2026'],
+    ['2026-12-31T01:00:00Z', '2026-12-31', 'jueves, 31 de diciembre de 2026'],
+    ['2027-01-01T01:00:00Z', '2027-01-01', 'viernes, 1 de enero de 2027'],
+  ])('keys and titles by the Argentina date of the event (%s)', async (now, date, title) => {
+    mocks.getTomorrowEvents.mockResolvedValue(oneEvent);
+    at(now);
+    await GET(authed());
+
+    expect([...mocks.claims]).toEqual([`events:${date}`]);
+    expect(mocks.getTomorrowEvents).toHaveBeenCalledWith(date);
+    expect(mocks.sendTelegramMessage.mock.calls[0][0]).toContain(title);
+    expect(mocks.sendTelegramMessage.mock.calls[0][1]).toEqual({ chatId: 'test-chat-id' });
   });
 
   it('reports 500 when the recommendation fails', async () => {

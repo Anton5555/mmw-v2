@@ -1,9 +1,3 @@
 {
-  "buildCommand": "node scripts/db/vercel-migrate.mjs && pnpm build",
-  "crons": [
-    {
-      "path": "/api/cron/daily-events",
-      "schedule": "50 2 * * *"
-    }
-  ]
+  "buildCommand": "node scripts/db/vercel-migrate.mjs && pnpm build"
 }

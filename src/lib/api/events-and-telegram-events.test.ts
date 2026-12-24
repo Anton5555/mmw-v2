@@ -6,6 +6,7 @@ vi.mock('@/lib/db', () => ({ prisma: db }));
 
 import { getMonthEvents, getNextEvents } from './events';
 import { getTomorrowEvents } from './telegram-events';
+import { getArgentinaDateKey } from '@/lib/utils/daily-recommendation';
 
 const event = (id: string, month: number, day: number, year: number | null) => ({ id, month, day, year });
 
@@ -67,16 +68,10 @@ describe('getNextEvents', () => {
 });
 
 describe('getTomorrowEvents (UTC-3 calendar)', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  /** Run at the given UTC instant and return the (year, month, day) that was queried. */
+  /** Query for the day after the given UTC instant and return the (year, month, day) used. */
   async function queriedTomorrow(utcIso: string) {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(utcIso));
     db.event.findMany.mockResolvedValue([]);
-    await getTomorrowEvents();
+    await getTomorrowEvents(getArgentinaDateKey(new Date(utcIso), 1));
     const [dated, recurring] = db.event.findMany.mock.calls.at(-1)![0].where.OR;
     expect(recurring).toEqual({ month: dated.month, day: dated.day, year: null });
     return { year: dated.year, month: dated.month, day: dated.day };
@@ -87,9 +82,18 @@ describe('getTomorrowEvents (UTC-3 calendar)', () => {
     expect(db.event.findMany.mock.calls.at(-1)![0].orderBy).toEqual([{ time: 'asc' }]);
   });
 
-  it('uses the Argentina date at the cron run time (02:50 UTC is still the previous evening)', async () => {
-    // 2026-03-05T02:50Z is 23:50 on 4 March in UTC-3, so "tomorrow" is 5 March.
-    await expect(queriedTomorrow('2026-03-05T02:50:00Z')).resolves.toEqual({ year: 2026, month: 3, day: 5 });
+  it('queries the date it is given', async () => {
+    db.event.findMany.mockResolvedValue([]);
+    await getTomorrowEvents('2027-01-09');
+    expect(db.event.findMany.mock.calls.at(-1)![0].where.OR).toEqual([
+      { month: 1, day: 9, year: 2027 },
+      { month: 1, day: 9, year: null },
+    ]);
+  });
+
+  it('uses the Argentina date at the cron run time (01:00 UTC is still the previous evening)', async () => {
+    // 2026-03-05T01:00Z is 22:00 on 4 March in UTC-3, so "tomorrow" is 5 March.
+    await expect(queriedTomorrow('2026-03-05T01:00:00Z')).resolves.toEqual({ year: 2026, month: 3, day: 5 });
   });
 
   it('switches to the next day once it is midnight in UTC-3 (03:00 UTC)', async () => {

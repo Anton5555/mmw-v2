@@ -276,15 +276,16 @@ export function formatEventMessage(events: Event[], title: string): string {
             hour: '2-digit',
             minute: '2-digit',
             hour12: false,
+            timeZone: 'America/Argentina/Buenos_Aires',
           })
         : '';
 
       const icon = getEventIcon(event.type);
       const timeText = time ? ` ⏰ ${time}` : '';
 
-      return `${icon} <b>${event.title}</b>${timeText}\n${
+      return `${icon} <b>${escapeHtml(event.title)}</b>${timeText}\n${escapeHtml(
         event.description || ''
-      }`;
+      )}`;
     })
     .join('\n\n');
 

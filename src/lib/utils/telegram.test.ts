@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
@@ -14,6 +14,7 @@ vi.mock('@/env', () => ({
 
 import {
   escapeHtml,
+  formatEventMessage,
   getLtaTelegramChatId,
   sendTelegramAlbum,
   sendTelegramMessage,
@@ -181,5 +182,35 @@ describe('telegram helpers', () => {
       JSON.stringify({ message_id: 11 })
     );
     expect(form.get('photo')).toBeInstanceOf(Blob);
+  });
+});
+
+describe('formatEventMessage', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const event = (over: Partial<Parameters<typeof formatEventMessage>[0][number]>) =>
+    ({ title: 'Cine', description: null, type: 'OTHER', time: null, ...over }) as Parameters<
+      typeof formatEventMessage
+    >[0][number];
+
+  it('prints times in Argentina time, whatever the server zone', () => {
+    vi.stubEnv('TZ', 'UTC'); // Vercel runs in UTC
+    const message = formatEventMessage(
+      [event({ time: new Date('2026-03-05T00:00:00Z') })],
+      'Eventos'
+    );
+    expect(message).toContain('\u23f0 21:00');
+  });
+
+  it('escapes HTML in the title and description', () => {
+    const message = formatEventMessage(
+      [event({ title: 'Tom & <Jerry>', description: 'a < b > c & d' })],
+      'Eventos'
+    );
+    expect(message).toContain('<b>Tom &amp; &lt;Jerry&gt;</b>');
+    expect(message).toContain('a &lt; b &gt; c &amp; d');
+    expect(message).not.toContain('<Jerry>');
   });
 });

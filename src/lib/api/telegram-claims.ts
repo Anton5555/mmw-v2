@@ -20,15 +20,16 @@ async function releaseNotification(key: string): Promise<void> {
 
 /**
  * Claims `key`, then posts `message` to `chatId`. A failed send releases the
- * claim so the post can be retried, and rethrows.
+ * claim so the post can be retried, and rethrows. Returns whether it sent:
+ * `false` means the key was already claimed.
  */
 export async function sendClaimed(
   chatId: string,
   key: string,
   message: string
-): Promise<void> {
+): Promise<boolean> {
   const claimed = await claimNotification(key);
-  if (!claimed) return;
+  if (!claimed) return false;
 
   try {
     await withTelegramError(() => sendTelegramMessage(message, { chatId }));
@@ -36,4 +37,5 @@ export async function sendClaimed(
     await releaseNotification(key);
     throw error;
   }
+  return true;
 }
