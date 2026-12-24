@@ -16,11 +16,10 @@ import {
 } from '@/lib/api/imdb-lta-notifications';
 import {
   IMDB_ID_REGEX,
-  IMDB_LTA_BONUS_WINDOW_DAYS,
+  IMDB_LTA_BONUS_ENDS_AT,
 } from '@/lib/validations/imdb-lta';
 
 const CONFIG_ID = 1;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Serializes bonus adds. Phase-1 lets many users nominate the same movie, so
@@ -175,7 +174,8 @@ export type BonusWindowChange = {
 };
 
 /**
- * Opens the one-shot window. A second open is refused, except that pressing
+ * Opens the one-shot window until `IMDB_LTA_BONUS_ENDS_AT`; a first open after
+ * that date is refused. A second open is refused, except that pressing
  * Abrir again while the window is still open returns it unchanged so the caller
  * can retry a failed Telegram announce.
  */
@@ -190,7 +190,11 @@ export async function openBonusNominationWindow(
     );
   }
 
-  const endsAt = new Date(now.getTime() + IMDB_LTA_BONUS_WINDOW_DAYS * DAY_MS);
+  const endsAt = IMDB_LTA_BONUS_ENDS_AT;
+
+  if (!config.bonusNominationOpenedAt && now.getTime() > endsAt.getTime()) {
+    throw new AppError('La fecha límite de la nominación extra ya pasó');
+  }
 
   // Atomic one-shot: only the request that sees openedAt still null wins.
   const { count } = await prisma.imdbLtaConfig.updateMany({

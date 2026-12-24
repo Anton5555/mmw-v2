@@ -66,9 +66,10 @@ Sources: [IMDB LTA phase 1 enable](533e33d5-f8b8-476e-a3a4-74ae300ec5f6), [IMDB 
 
 ### Nominación extra is an overlay, one-shot, with a soft deadline
 
-**Verified** in this tree (Dec 2026). Mid-season, phase-1 nominators get one extra pick for 3 days. It is stored as three timestamps on `ImdbLtaConfig` plus `ImdbLtaNomination.source`. A fifth `ImdbLtaPhase` was rejected because rating and lote rotation must keep running during the window.
+**Verified** in this tree (Dec 2026). Mid-season, phase-1 nominators get one extra pick until a fixed end date (31 Dec 2026). It is stored as three timestamps on `ImdbLtaConfig` plus `ImdbLtaNomination.source`. A fifth `ImdbLtaPhase` was rejected because rating and lote rotation must keep running during the window.
 
 - One round per season. Re-opening after close is out of scope.
+- The window ends on a fixed date, not 3 days after opening (the earlier rule). The plan was to open it on 24 Dec, so three days would have fallen over Christmas; members get until the end of the year instead.
 - The deadline only blocks writes. An admin closes the window by hand, which is also when the close post goes to Telegram. Auto-closing was rejected.
 - There is no automatic "halfway" gate. The admin decides when to open it.
 - "Nobody has nominated this movie" cannot be a unique constraint, because phase 1 lets many people nominate the same film. A partial unique index on `(userId) WHERE source = 'BONUS'` was rejected too, since Prisma cannot model it and it would show up as drift. One transaction-scoped advisory lock serializes bonus adds instead, which is cheap at club size.

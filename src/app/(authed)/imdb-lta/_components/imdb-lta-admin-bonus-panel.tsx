@@ -10,7 +10,7 @@ import {
   closeBonusNominationWindowAction,
   openBonusNominationWindowAction,
 } from '@/lib/actions/imdb-lta/bonus-nomination';
-import { IMDB_LTA_BONUS_WINDOW_DAYS } from '@/lib/validations/imdb-lta';
+import { IMDB_LTA_BONUS_DEADLINE_LABEL } from '@/lib/validations/imdb-lta';
 
 type BonusStatus = 'inactive' | 'open' | 'expired' | 'closed';
 
@@ -109,8 +109,8 @@ export function ImdbLtaAdminBonusPanel({
         <>
           <p className="mb-3 text-xs text-yellow-200/60">
             Una sola vez por temporada. Quienes nominaron en la primera fase
-            pueden sumar una película que nadie haya nominado, durante{' '}
-            {IMDB_LTA_BONUS_WINDOW_DAYS} días. Los lotes y los puntajes siguen
+            pueden sumar una película que nadie haya nominado, hasta el{' '}
+            {IMDB_LTA_BONUS_DEADLINE_LABEL}. Los lotes y los puntajes siguen
             como siempre.
           </p>
           {!ratingOpen && (
@@ -123,10 +123,10 @@ export function ImdbLtaAdminBonusPanel({
             variant="outline"
             disabled={isPending || !ratingOpen}
             onClick={handleOpen}
-            className={buttonClass}
+            className={`${buttonClass} h-auto min-h-9 whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11`}
           >
             <Ticket className="mr-2 h-4 w-4" />
-            Abrir nominación extra ({IMDB_LTA_BONUS_WINDOW_DAYS} días)
+            Abrir nominación extra (hasta el {IMDB_LTA_BONUS_DEADLINE_LABEL})
           </Button>
         </>
       )}

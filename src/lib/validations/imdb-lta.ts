@@ -45,8 +45,14 @@ export function getImdbLtaNominationDeadlineTone(
   return 'default';
 }
 
-/** Length of the one-shot bonus nomination window, counted from the moment an admin opens it. */
-export const IMDB_LTA_BONUS_WINDOW_DAYS = 3;
+/**
+ * Fixed end of the one-shot bonus nomination window (Argentina time, GMT−3),
+ * whichever day an admin opens it. Update together with
+ * `IMDB_LTA_BONUS_DEADLINE_LABEL` each season.
+ */
+export const IMDB_LTA_BONUS_ENDS_AT = new Date('2026-12-31T23:59:59.999-03:00');
+/** Spanish calendar label for the bonus end date. Update together with `IMDB_LTA_BONUS_ENDS_AT` each season. */
+export const IMDB_LTA_BONUS_DEADLINE_LABEL = '31 de diciembre';
 
 export const IMDB_ID_REGEX =/^tt\d{7,8}$/;
 
