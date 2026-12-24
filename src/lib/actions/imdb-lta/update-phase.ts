@@ -27,7 +27,10 @@ export async function updateImdbLtaPhaseAction(phase: ImdbLtaPhaseValue) {
       revalidatePath('/imdb-lta/lote');
       revalidatePath('/imdb-lta/rate');
       revalidatePath('/imdb-lta/ranking');
+      revalidatePath('/imdb-lta/resumen');
       updateTag('imdb-lta-phase');
+      // The recap's club section is cached; a phase change (e.g. reopening ratings) must drop it.
+      updateTag('imdb-lta-recap');
       return result;
     }
   );
