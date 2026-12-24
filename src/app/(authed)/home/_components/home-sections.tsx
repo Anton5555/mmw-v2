@@ -5,6 +5,7 @@ import { getLists } from '@/lib/api/lists';
 import { getNextEvents } from '@/lib/api/events';
 import { getDailyRecommendation } from '@/lib/api/daily-recommendation';
 import { getArgentinaDateKey } from '@/lib/utils/daily-recommendation';
+import { isDiscordConfigured } from '@/lib/discord/client';
 import { ListsCarousel } from '@/components/lists-carousel';
 import { NextEvents } from '@/app/(authed)/calendar/_components/next-events';
 import { DailySpotlight } from '@/components/daily-spotlight';
@@ -74,7 +75,13 @@ export async function HomeNextEvents() {
     );
   }
 
-  return <NextEvents events={nextEvents} showTitle={false} />;
+  return (
+    <NextEvents
+      events={nextEvents}
+      showTitle={false}
+      discordEnabled={isDiscordConfigured()}
+    />
+  );
 }
 
 export function HomeNextEventsSkeleton() {

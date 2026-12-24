@@ -8,6 +8,7 @@ vi.mock('@/lib/auth-client', () => ({ useSession: () => ({ data: null }) }));
 vi.mock('./create-event-dialog', () => ({ CreateEventSheet: () => null }));
 vi.mock('./edit-event-dialog', () => ({ EditEventSheet: () => null }));
 vi.mock('./delete-event-dialog', () => ({ DeleteEventDialog: () => null }));
+vi.mock('./discord-actions', () => ({ DiscordActions: () => null }));
 vi.mock('@/components/month-year-picker', () => ({
   MonthYearPicker: () => null,
 }));

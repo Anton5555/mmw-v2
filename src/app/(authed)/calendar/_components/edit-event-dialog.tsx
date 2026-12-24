@@ -22,9 +22,12 @@ import {
 } from '@/components/ui/select';
 import {
   UpdateEventFormValues,
-  updateEventSchema,
+  updateEventSchemaFor,
+  eventSchema,
 } from '@/lib/validations/events';
 import { runAction } from '@/lib/run-action';
+import { toast } from 'sonner';
+import { DiscordSyncField } from './discord-sync-field';
 import { Loader2 } from 'lucide-react';
 import { updateEventAction } from '@/lib/actions/events/update-event';
 import { useEffect } from 'react';
@@ -38,12 +41,15 @@ type EditEventSheetProps = {
   event: Event;
   onOpenChange?: (open: boolean) => void;
   open?: boolean;
+  /** Discord is configured on the server. */
+  discordEnabled?: boolean;
 };
 
 export function EditEventSheet({
   event,
   onOpenChange,
   open,
+  discordEnabled = false,
 }: EditEventSheetProps) {
 
   // Create a Date object for the event date/time
@@ -74,6 +80,7 @@ export function EditEventSheet({
         day: event.day,
         year: undefined,
         time: undefined,
+        discordSync: event.discordSync,
       };
     } else {
       return {
@@ -84,15 +91,17 @@ export function EditEventSheet({
         day: event.day,
         year: event.year ?? undefined,
         time: event.time ?? undefined,
+        discordSync: event.discordSync,
       };
     }
   };
 
   const form = useForm<UpdateEventFormValues>({
-    resolver: zodResolver(updateEventSchema),
+    // Without Discord the control is hidden, so its start time rule must not apply.
+    resolver: zodResolver(discordEnabled ? updateEventSchemaFor(event) : eventSchema),
     defaultValues: getDefaultValues(),
   });
-  const { isSubmitting } = form.formState;
+  const { isSubmitting, isSubmitted } = form.formState;
 
   const eventType = useWatch({ control: form.control, name: 'type' });
   const isDateOnlyEvent = ['BIRTHDAY', 'ANNIVERSARY'].includes(eventType);
@@ -114,6 +123,7 @@ export function EditEventSheet({
         day: event.day,
         year: undefined,
         time: undefined,
+        discordSync: event.discordSync,
       });
     } else {
       form.reset({
@@ -124,6 +134,7 @@ export function EditEventSheet({
         day: event.day,
         year: event.year ?? undefined,
         time: event.time ?? undefined,
+        discordSync: event.discordSync,
       });
     }
   }, [open, event, form]);
@@ -133,6 +144,7 @@ export function EditEventSheet({
       success: 'Evento actualizado correctamente',
     });
     if (!result) return;
+    if (result.discordWarning) toast.warning(result.discordWarning);
     onOpenChange?.(false);
   };
 
@@ -144,7 +156,8 @@ export function EditEventSheet({
 
     if (!isDateOnlyEvent) {
       form.setValue('year', date.getFullYear());
-      form.setValue('time', date);
+      // After a submit, so a start time error clears as soon as it is fixed.
+      form.setValue('time', date, { shouldValidate: isSubmitted });
     } else {
       form.setValue('year', undefined);
       form.setValue('time', undefined);
@@ -254,6 +267,8 @@ export function EditEventSheet({
                   )}
                 />
               </div>
+
+              {discordEnabled && eventType === 'DISCORD' && <DiscordSyncField />}
 
               {/* Description */}
               <FormField

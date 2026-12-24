@@ -1,5 +1,6 @@
 import { env } from '@/env';
 import { getArgentinaDateKey } from '@/lib/utils/daily-recommendation';
+import { discordUrlFor } from '@/lib/discord/client';
 import type { Event } from '@generated/prisma/client';
 
 type TelegramReplyMarkup = {
@@ -288,9 +289,11 @@ export function formatEventMessage(events: Event[], title: string): string {
       const icon = getEventIcon(event.type);
       const timeText = time ? ` ⏰ ${time}` : '';
 
-      return `${icon} <b>${escapeHtml(event.title)}</b>${timeText}\n${escapeHtml(
-        event.description || ''
-      )}`;
+      const description = escapeHtml(event.description || '');
+      const link = discordLink(event);
+      const linkText = link ? `${description ? '\n' : ''}${link}` : '';
+
+      return `${icon} <b>${escapeHtml(event.title)}</b>${timeText}\n${description}${linkText}`;
     })
     .join('\n\n');
 
@@ -303,7 +306,10 @@ export function formatEventMessage(events: Event[], title: string): string {
  * same Argentina date as `now`.
  */
 export function formatEventReminder(
-  event: Pick<Event, 'title' | 'description' | 'type'> & { time: Date },
+  event: Pick<
+    Event,
+    'title' | 'description' | 'type' | 'discordSync' | 'discordEventId'
+  > & { time: Date },
   now: Date
 ): string {
   const isToday = getArgentinaDateKey(event.time) === getArgentinaDateKey(now);
@@ -312,12 +318,20 @@ export function formatEventReminder(
     `${getEventIcon(event.type)} <b>${escapeHtml(event.title)}</b>`,
   ];
   if (event.description) lines.push(escapeHtml(event.description));
+  const link = discordLink(event);
+  if (link) lines.push(link);
 
   return lines.join('\n');
 }
 
+/** The "Abrir en Discord" anchor of a synced event, or null. */
+function discordLink(event: Parameters<typeof discordUrlFor>[0]): string | null {
+  const url = discordUrlFor(event);
+  return url ? `<a href="${escapeHtml(url)}">Abrir en Discord</a>` : null;
+}
+
 /** `HH:mm` (00:00 to 23:59) in Argentina. */
-export function formatArgentinaTime(date: Date): string {
+function formatArgentinaTime(date: Date): string {
   return new Date(date).toLocaleTimeString('es', {
     hour: '2-digit',
     minute: '2-digit',

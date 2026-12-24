@@ -6,6 +6,7 @@ import { EventsCalendarSkeleton } from './_components/events-calendar-skeleton';
 import { NextEvents } from './_components/next-events';
 import { getNextEvents } from '@/lib/api/events';
 import { loadEventsSearchParams } from '@/lib/searchParams';
+import { isDiscordConfigured } from '@/lib/discord/client';
 import { ChevronDown } from 'lucide-react';
 import {
   Collapsible,
@@ -21,6 +22,8 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
   const params = await loadEventsSearchParams(searchParams);
   const nextEvents = await getNextEvents();
 
+  const discordEnabled = isDiscordConfigured();
+
   const suspenseKey = `${params.month}-${params.year}`;
 
   return (
@@ -30,7 +33,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
       <div className="grid items-start gap-6 xl:grid-cols-[20rem_minmax(0,1fr)]">
         <aside className="min-w-0">
           <div className="hidden rounded-xl border border-border bg-zinc-900/40 p-5 xl:sticky xl:top-20 xl:block">
-            <NextEvents events={nextEvents} />
+            <NextEvents events={nextEvents} discordEnabled={discordEnabled} />
           </div>
 
           <Collapsible
@@ -48,7 +51,11 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
             </div>
             <CollapsibleContent>
               <div className="border-t border-border p-4">
-                <NextEvents events={nextEvents} showTitle={false} />
+                <NextEvents
+                  events={nextEvents}
+                  showTitle={false}
+                  discordEnabled={discordEnabled}
+                />
               </div>
             </CollapsibleContent>
           </Collapsible>

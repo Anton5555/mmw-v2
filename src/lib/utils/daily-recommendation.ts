@@ -6,7 +6,7 @@
  * Timezone the club lives in. A "day" for the daily recommendation is the
  * calendar date here, not in UTC.
  */
-const ARGENTINA_TIME_ZONE = 'America/Argentina/Buenos_Aires';
+export const ARGENTINA_TIME_ZONE = 'America/Argentina/Buenos_Aires';
 
 const argentinaDateFormat = new Intl.DateTimeFormat('en-CA', {
   timeZone: ARGENTINA_TIME_ZONE,

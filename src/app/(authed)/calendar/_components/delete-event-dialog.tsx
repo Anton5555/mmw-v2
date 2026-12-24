@@ -3,6 +3,7 @@
 import { DeleteConfirmationDialog } from '@/components/shared/delete-confirmation-dialog';
 import { deleteEventAction } from '@/lib/actions/events/delete-event';
 import type { Event } from '@generated/prisma/client';
+import { toast } from 'sonner';
 
 type DeleteEventDialogProps = {
   event: Event | null;
@@ -19,7 +20,9 @@ export function DeleteEventDialog({
 }: DeleteEventDialogProps) {
   const handleDelete = async () => {
     if (!event) return { ok: true as const };
-    return deleteEventAction(event.id);
+    const result = await deleteEventAction(event.id);
+    if (result.ok && result.discordWarning) toast.warning(result.discordWarning);
+    return result;
   };
 
   return (
