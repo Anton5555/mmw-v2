@@ -50,6 +50,12 @@ Rejected, because they bias voting during the season:
 
 `/imdb-lta` still lands on Lote during `RATING_OPEN`.
 
+### The season recap compares with the club, after RATING_CLOSED only
+
+**Approved (15 Dec 2026).** The season recap (`/imdb-lta/resumen`) may show "you vs the club": the club average next to yours, where you scored furthest from it, an agreement phrase, and club highlights (podium, most watched, most divisive, most wanted in Quiero ver). This does not reverse "Estadísticas shows only personal stats": Estadísticas (`/imdb-lta/stats`) keeps its rule and never shows group data, in any phase. The reason the comparison was rejected there was bias while voting is open; once the phase is `RATING_CLOSED` nothing can change, and the final ranking is already public.
+
+Guards: the loader returns nothing outside `RATING_CLOSED` (the page also redirects), the tab is hidden, and the personal section carries only your own scores plus club averages, never another member's individual score. Server-rendered share images were rejected; Compartir builds the PNG in the browser.
+
 ### Nomination writes die on a fixed date; the phase does not
 
 **Verified.** 6 Nov 2026, end of that calendar day in Argentina. Label: Para los rezagados. An admin still has to move `NOMINATION_OPEN` → `NOMINATION_CLOSED` before rating, so the candidate set freezes as a deliberate step.
