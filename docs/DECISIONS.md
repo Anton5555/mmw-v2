@@ -213,9 +213,15 @@ Source: [Next.js prerendering error](e0ec2f02-930f-4faf-b57d-efdb2a6e3a84).
 
 ### Scheduled jobs run on cron-job.org
 
-**Verified.** Both scheduled jobs (`daily-events`, `watch-providers`) are called by cron-job.org; `vercel.json` has no crons. Why: Vercel's free plan fired the events job about 40 minutes late, after midnight in Argentina, so "tomorrow" was a day later than intended and Sentry recorded a missed run every day. The events message goes out at 22:00 Argentina time, with a second call at 22:20 as the retry; a claim per event date keeps it to one message.
+**Verified.** The scheduled jobs (`daily-events`, `watch-providers`, `event-reminders`) are called by cron-job.org; `vercel.json` has no crons. Why: Vercel's free plan fired the events job about 40 minutes late, after midnight in Argentina, so "tomorrow" was a day later than intended and Sentry recorded a missed run every day. The events message goes out at 22:00 Argentina time, with a second call at 22:20 as the retry; a claim per event date keeps it to one message.
 
 Rejected: Vercel cron, and Vercel Schedules (beta, 15-minute window on this plan).
+
+### Event reminders go out one hour before
+
+**Verified** (user approved the plan). The lead time is one hour (user's answer). cron-job.org calls the route every 5 minutes, so a reminder arrives 55 to 60 minutes before the event, at about 8,600 calls a month (about 0.9% of Vercel's free allowance). Events at exactly 00:00 Argentina time get no reminder: picking a day in the calendar fills the time with 00:00, so an event left like that would remind people at 23:00 the night before. The 22:00 message still lists them. There is no Sentry cron monitor, because it would add about 8,600 check-ins a month; send failures already reach Sentry, and cron-job.org's failure notifications cover a job that stops responding.
+
+Text messages (`sendMessage`) time out after 10 s, so a hung post releases its claim and is retried. The trade-off: if Telegram posted but answered late, the retry posts twice. Albums have no timeout, because Telegram fetches the posters first and a late answer may mean the album was posted.
 
 ### Availability is queried from a normalized offers table
 

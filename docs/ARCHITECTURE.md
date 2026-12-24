@@ -57,7 +57,7 @@ Server actions still call `auth.api.getSession` (or an equivalent) themselves. L
 | Oscalos | `/oscars`, `/oscars/predictions`, `/oscars/results`, `/oscars/archivo`, `/oscars/archivo/[year]`, `/oscars/admin` | `src/lib/api/oscars.ts`, `src/lib/api/oscars-archive.ts`, `src/lib/actions/oscars/` (`edition-setup.ts` creates, activates and dates editions from pasted JSON; `src/lib/oscars/edition-import.ts` parses it) | Results can stream after the ceremony starts. `pnpm seed:oscars` and `seed:oscars-2` still work but are now optional. |
 | ¿Qué veo hoy? | `/que-veo` | `src/lib/api/watch-availability.ts`, `src/app/(authed)/que-veo/` | MAM top, published-list and released IMDB LTA movies streamable in the member's country and services. The page passes the member's seen-or-rated ids (`getSeenOrRatedMovieIds`) into the cached section queries; seen movies are hidden unless `mostrarVistas`. Home card in `home/_components/que-veo-home.tsx`; the MAM grid has the same filter (`disponible`). |
 | Perfil de miembro | `/miembro/[slug]`, `/miembros` (directory) | `src/lib/api/member-profile.ts`, `src/lib/api/members.ts` (tag `members`, invalidated by the profile update action and sign-up), `src/lib/users/slug.ts`, `getSeenProgress` (`movie-seen.ts`) | `User.slug` (nullable, unique, set once); `/miembro/<id>` redirects to the slug. Cached with tags `member:<id>`, `mam`, `oscars`, `lists`, `imdb-lta-phase`. The Vistas block calls `getSeenProgress(userId)` separately in the page (tag `seen:<id>`), not inside the cached `getMemberProfile`. |
-| Calendar | `/calendar` | `src/lib/api/events.ts`, `src/lib/api/telegram-events.ts` | Scheduled job: `/api/cron/daily-events` (cron-job.org). |
+| Calendar | `/calendar` | `src/lib/api/events.ts`, `src/lib/api/telegram-events.ts` | Scheduled jobs: `/api/cron/daily-events` and `/api/cron/event-reminders` (cron-job.org). |
 
 There is no separate admin app. Admin UI is a tab or a page inside the feature (`/imdb-lta/admin`, `/oscars/admin`, `/year-tops/admin`, list creation).
 
@@ -79,9 +79,11 @@ The Oscar results page turns the stream on once `ceremonyDate` is in the past.
 
 ## Jobs and long requests
 
-`vercel.json` sets the build command (production builds run `pnpm db:migrate:deploy` before `pnpm build`). Vercel runs no crons: both scheduled jobs are on cron-job.org, which calls production with an `Authorization: Bearer <CRON_SECRET>` header (`src/lib/utils/cron-auth.ts`).
+`vercel.json` sets the build command (production builds run `pnpm db:migrate:deploy` before `pnpm build`). Vercel runs no crons: all three scheduled jobs are on cron-job.org, which calls production with an `Authorization: Bearer <CRON_SECRET>` header (`src/lib/utils/cron-auth.ts`).
 
 `GET /api/cron/daily-events` runs every day at 22:00 `America/Argentina/Buenos_Aires`, with a second call at 22:20 as the retry. It posts tomorrow's events to Telegram once per event date (claim `events:<YYYY-MM-DD>`) and ensures the daily recommendation for Argentina today and tomorrow. The two parts run independently; either failing makes the response a 500.
+
+`GET /api/cron/event-reminders` runs every 5 minutes. It posts one Telegram reminder for each event that starts within the next hour (claim `event-reminder:<eventId>:<start time ISO>`) and answers with counts only: `found`, `sent`, `alreadySent`, `failed`. A failed send does not stop the others and makes the response a 500; the next call retries it. It has no Sentry cron monitor. It and `daily-events` set `maxDuration = 60`.
 
 `GET /api/cron/watch-providers` is called by cron-job.org too. Each call syncs one batch (`?limit=`, default 150, max 500) into `MovieWatchProviders` (the JSON the detail section reads), and rewrites that movie's `MovieWatchOffer` rows and stamps `Movie.watchProvidersSyncedAt` in one transaction per movie. The `WatchProvider` catalogue (name, logo) is upserted once per chunk of 10 movies, in id order, before and outside those transactions: shared provider rows inside parallel per-movie transactions would serialise them and could deadlock. When a batch changed anything the route calls `revalidateTag('watch-providers', 'max')`. A batch of 150 took about 10 s locally, under cron-job.org's 30 s timeout. That figure predates the offers and catalogue writes; re-measure it after deploy. Code: `src/lib/api/watch-providers.ts`.
 

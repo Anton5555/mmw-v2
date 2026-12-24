@@ -13,6 +13,9 @@ import {
   getArgentinaDateKey,
 } from '@/lib/utils/daily-recommendation';
 
+// The function must outlive hung sends, so a claim is always released.
+export const maxDuration = 60;
+
 function emptyRecommendation() {
   return {
     dateKey: null as string | null,
