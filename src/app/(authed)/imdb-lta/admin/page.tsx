@@ -13,6 +13,7 @@ import {
   getBonusAnnounceState,
   getBonusNominationStats,
   getBonusNominationWindow,
+  listBonusNominations,
 } from '@/lib/api/imdb-lta-bonus';
 import { getCurrentSession } from '@/lib/get-session';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
@@ -97,6 +98,7 @@ async function ImdbLtaAdminVotesPageContent() {
     openBatch,
     bonusWindow,
     bonusStats,
+    bonusPicks,
   ] = await Promise.all([
     getImdbLtaPhase(),
     listAdminRatingSnapshot(),
@@ -105,6 +107,7 @@ async function ImdbLtaAdminVotesPageContent() {
     getOpenBatch(),
     getBonusNominationWindow(),
     getBonusNominationStats(),
+    listBonusNominations(),
   ]);
   const bonusAnnounce = await getBonusAnnounceState(bonusWindow);
 
@@ -185,6 +188,18 @@ async function ImdbLtaAdminVotesPageContent() {
             closeAnnounced={bonusAnnounce.closeAnnounced}
             eligibleCount={bonusStats.eligibleCount}
             usedCount={bonusStats.usedCount}
+            picks={bonusPicks.map((pick) => ({
+              id: pick.id,
+              movieId: pick.movie.id,
+              title:
+                pick.movie.originalLanguage === 'es'
+                  ? pick.movie.originalTitle
+                  : pick.movie.title,
+              year: pick.movie.releaseDate.getUTCFullYear(),
+              posterUrl: pick.movie.posterUrl,
+              nominatorName: pick.nominatorName,
+              createdAt: pick.createdAt.toISOString(),
+            }))}
           />
         )}
 

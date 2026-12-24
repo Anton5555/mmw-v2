@@ -13,6 +13,7 @@ import {
   getBonusNominationStats,
   getBonusNominationWindow,
   getMyBonusNominationState,
+  listBonusNominations,
   openBonusNominationWindow,
 } from './imdb-lta-bonus';
 
@@ -252,5 +253,48 @@ describe('addBonusNomination', () => {
       select: { movieId: true },
     });
     expect(batchMovies.map((m) => m.movieId)).toContain(pick.id);
+  });
+});
+
+describe('listBonusNominations', () => {
+  it('returns only BONUS rows with movie and nominator, newest first', async () => {
+    const alice = await createUser({ name: 'Alice' });
+    const bob = await createUser({ name: 'Bob' });
+    const [aliceMovie, bobMovie, alicePick, bobPick] = await createMovies(4);
+    await nominate(alice.id, [aliceMovie.id]);
+    await nominate(bob.id, [bobMovie.id]);
+    await openBonusNominationWindow(OPENED);
+    await addBonusNomination(alice.id, alicePick.id, DURING);
+    await addBonusNomination(bob.id, bobPick.id, DURING);
+    // Alice added first but gets the later date, so id order cannot pass for date order.
+    await prisma.imdbLtaNomination.update({
+      where: { userId_movieId: { userId: alice.id, movieId: alicePick.id } },
+      data: { createdAt: DURING },
+    });
+    await prisma.imdbLtaNomination.update({
+      where: { userId_movieId: { userId: bob.id, movieId: bobPick.id } },
+      data: { createdAt: OPENED },
+    });
+
+    await expect(listBonusNominations()).resolves.toMatchObject([
+      {
+        nominatorName: 'Alice',
+        createdAt: DURING,
+        movie: { id: alicePick.id, title: alicePick.title },
+      },
+      {
+        nominatorName: 'Bob',
+        createdAt: OPENED,
+        movie: { id: bobPick.id, title: bobPick.title },
+      },
+    ]);
+  });
+
+  it('is empty when nobody added a movie, even with phase-1 nominations', async () => {
+    const user = await createUser();
+    const movie = await createMovie();
+    await nominate(user.id, [movie.id]);
+
+    await expect(listBonusNominations()).resolves.toEqual([]);
   });
 });

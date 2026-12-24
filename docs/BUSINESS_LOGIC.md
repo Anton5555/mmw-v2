@@ -186,6 +186,7 @@ A one-shot side window inside `RATING_OPEN`. It is an overlay on `ImdbLtaConfig`
 - Bonus adds run under a Postgres advisory lock, so two people cannot grab the same movie and nobody gets two picks.
 - Phase-1 add, remove and Guardar stay closed (`assertNominationPhaseOpen`).
 - Members see the picker on Lote and Revisar while it is open. After picking, they see their locked movie. If the deadline passes before they pick, they see one line saying so.
+- Admins see the extra picks on `/imdb-lta/admin` under **Películas sumadas** (movie, who picked it and when, newest first), while the window is open, expired or closed. No scores. Members do not get this list.
 - A bonus movie is a normal never-batched candidate, so the next rotation can pick it. The candidate pool can grow mid-season, and a queue that had run empty can refill.
 
 ### What members see during the season
