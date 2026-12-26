@@ -15,6 +15,7 @@ Read [docs/INDEX.md](docs/INDEX.md) before changing a feature. Product rules liv
 - After a Prisma schema change: `pnpm db:generate`, then `pnpm db:migrate:create <name>` (does not apply SQL), review the SQL, then `pnpm db:migrate:deploy` against your local database. Production migrates itself: the Vercel production build runs `db:migrate:deploy` before `next build` (`vercel.json`), so merging the PR is enough. Preview builds migrate only `mmw-v2-dev` through `scripts/db/vercel-migrate.mjs`, and the guards fail a preview whose DB or storage vars point at production. Never run it against production by hand, and do not `db:push` against a shared database.
 - Runtime queries use `DATABASE_URL` through `@/lib/db`. The Prisma CLI uses `DIRECT_URL` (`prisma.config.ts`).
 - New env vars go in `src/env.ts`, `tests/env.ts`, and CI together. Never commit or document secret values.
+- Keep CI fast: a PR run should finish in under 90 s, start to end. Before adding a test, dependency, build step or CI job, think about what it adds to the slowest job. After opening a PR, compare its job times (`gh pr checks <n>`) with a recent `master` run. If the PR makes CI clearly slower or pushes it past 90 s, fix that in the PR or tell the user why not. Never buy speed by skipping a check or dropping a test that protects a rule.
 - Tests sit next to the code (`*.test.ts`). Integration tests (`*.integration.test.ts`) hit real Postgres. See [docs/CONVENTIONS.md](docs/CONVENTIONS.md).
 - Do not reset or scrub a database unless the user asks. A past MAM repair lost reviews that way.
 
