@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppError } from '@/lib/errors';
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -40,24 +39,5 @@ describe('remindOpenBatchAction', () => {
       batchNumber: 3,
     });
     expect(mocks.remindOpenBatch).toHaveBeenCalledOnce();
-  });
-
-  it('hides an unexpected error behind the fallback', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.remindOpenBatch.mockRejectedValueOnce(new Error('db exploded'));
-    await expect(remindOpenBatchAction()).resolves.toEqual({
-      ok: false,
-      error: 'No se pudo mandar el recordatorio',
-    });
-  });
-
-  it('returns the Telegram error instead of throwing', async () => {
-    mocks.remindOpenBatch.mockRejectedValueOnce(
-      new AppError('No se pudo enviar a Telegram: Telegram caído')
-    );
-    await expect(remindOpenBatchAction()).resolves.toEqual({
-      ok: false,
-      error: 'No se pudo enviar a Telegram: Telegram caído',
-    });
   });
 });

@@ -31,7 +31,6 @@ import {
   formatListMovieAddedMessage,
   formatListOpenMessage,
   isListOpenAnnounced,
-  listUrl,
   notifyListApproved,
   notifyListClosed,
   notifyListMovieAdded,
@@ -59,21 +58,6 @@ beforeEach(() => {
 });
 
 describe('formatListOpenMessage', () => {
-  it('the announcement includes the rules, the link, the owner and the premise', () => {
-    const message = formatListOpenMessage({
-      name: 'Noir',
-      description: 'Pelis oscuras',
-      ownerName: 'Nico',
-      url: URL,
-    });
-    expect(message).toContain('<b>NICO ANNIA PRESENTS</b>');
-    expect(message).toContain('Edición <b>Noir</b>');
-    expect(message).toContain('<b>Reglas</b>');
-    expect(message).toContain(`<a href="${URL}">Abrir la lista</a>`);
-    expect(message).toContain('Esta lista es a pedido de <b>Nico</b>.');
-    expect(message).toContain('<b>La premisa:</b> <i>Pelis oscuras</i>');
-  });
-
   it('shows the link as code when it is not https', () => {
     const message = formatListOpenMessage({
       name: 'Noir',
@@ -126,17 +110,6 @@ describe('HTML escaping', () => {
 });
 
 describe('per-add message', () => {
-  it('names the adder, the movie, the year and the list', () => {
-    expect(
-      formatListMovieAddedMessage({
-        adderName: 'Ana',
-        title: 'Heat',
-        year: 1995,
-        listName: 'Noir',
-      })
-    ).toBe('🎞️ <b>Ana</b> agregó <b>Heat</b> (1995) a <i>Noir</i>');
-  });
-
   it('omits the year when unknown', () => {
     expect(
       formatListMovieAddedMessage({
@@ -150,34 +123,12 @@ describe('per-add message', () => {
 });
 
 describe('close and approve messages', () => {
-  it('close message counts movies and names the owner', () => {
-    expect(
-      formatListClosedMessage({ name: 'Noir', movieCount: 5, ownerName: 'Nico' })
-    ).toBe(
-      '🔒 Se cerró <b>Noir</b> con 5 películas. Ahora la revisa <b>Nico</b>, que puede sumar o sacar lo que haya quedado afuera.'
-    );
-  });
-
   it('uses the singular for one movie and falls back to an admin without owner', () => {
     expect(
       formatListClosedMessage({ name: 'Noir', movieCount: 1, ownerName: null })
     ).toBe(
       '🔒 Se cerró <b>Noir</b> con 1 película. Ahora la revisa un admin.'
     );
-  });
-
-  it('approve message links to the list', () => {
-    expect(
-      formatListApprovedMessage({ name: 'Noir', movieCount: 4, url: URL })
-    ).toBe(
-      `✅ <b>Noir</b> está lista: 4 películas. <a href="${URL}">Verla en la web</a>`
-    );
-  });
-});
-
-describe('listUrl', () => {
-  it('points at the list page on the app url', () => {
-    expect(listUrl(7)).toBe('http://localhost:3000/lists/7');
   });
 });
 

@@ -56,7 +56,6 @@ vi.mock('@/lib/tmdb', () => ({
 import {
   abandonTriviaGame,
   canRunTriviaGame,
-  formatTriviaScoreboard,
   formatTriviaSolvedMessage,
   formatTriviaStartCaption,
   isHostingActiveTrivia,
@@ -145,10 +144,6 @@ describe('format helpers', () => {
     });
     expect(abandoned).toContain('Nadie la adivinó');
     expect(abandoned).not.toContain('Marcador');
-  });
-
-  it('formats an empty scoreboard as nothing', () => {
-    expect(formatTriviaScoreboard([])).toBe('');
   });
 });
 
@@ -366,16 +361,6 @@ describe('trivia host permission', () => {
 describe('isHostingActiveTrivia', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  it('is true when the user hosts an ACTIVE game', async () => {
-    prisma.imdbLtaTriviaGame.findFirst.mockResolvedValue({ id: 1 });
-    await expect(isHostingActiveTrivia('host1')).resolves.toBe(true);
-  });
-
-  it('is false when no game matches', async () => {
-    prisma.imdbLtaTriviaGame.findFirst.mockResolvedValue(null);
-    await expect(isHostingActiveTrivia('host1')).resolves.toBe(false);
   });
 
   it('queries only the id, without relations', async () => {

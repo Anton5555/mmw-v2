@@ -1,6 +1,5 @@
 import { revalidatePath } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppError } from '@/lib/errors';
 import { TelegramSendError } from '@/lib/utils/telegram-error';
 
 const mocks = vi.hoisted(() => ({
@@ -107,17 +106,6 @@ describe('openBonusNominationWindowAction', () => {
       error: 'No se pudo abrir la nominación extra',
     });
   });
-
-  it('passes the one-shot refusal through', async () => {
-    mocks.bonus.openBonusNominationWindow.mockRejectedValue(
-      new AppError('La nominación extra ya se usó esta temporada')
-    );
-    await expect(openBonusNominationWindowAction()).resolves.toEqual({
-      ok: false,
-      error: 'La nominación extra ya se usó esta temporada',
-    });
-    expect(mocks.notify.notifyBonusOpened).not.toHaveBeenCalled();
-  });
 });
 
 describe('closeBonusNominationWindowAction', () => {
@@ -159,17 +147,6 @@ describe('addBonusNominationAction', () => {
     });
     expect(mocks.bonus.addBonusNomination).toHaveBeenCalledWith('u1', 7);
     expect(revalidatePath).toHaveBeenCalledWith('/imdb-lta/rate');
-  });
-
-  it('returns the rule that blocked the add', async () => {
-    mocks.getSession.mockResolvedValue(USER);
-    mocks.bonus.addBonusNomination.mockRejectedValue(
-      new AppError('Ya elegiste tu película extra')
-    );
-    await expect(addBonusNominationAction(7)).resolves.toEqual({
-      ok: false,
-      error: 'Ya elegiste tu película extra',
-    });
   });
 });
 

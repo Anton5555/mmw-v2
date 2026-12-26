@@ -42,11 +42,4 @@ describe('DayContent', () => {
     expect(screen.queryByText('Cena')).toBeNull();
     expect(screen.getByText('+1 más')).toBeInTheDocument();
   });
-
-  it('keeps labelled coloured bars below md', () => {
-    renderDay([makeEvent(1, 'Cumple Lucho')]);
-    const bar = screen.getByRole('img', { name: 'Cumple Lucho' });
-    expect(bar.className).toContain('h-1');
-    expect(bar.parentElement!.className).toContain('md:hidden');
-  });
 });

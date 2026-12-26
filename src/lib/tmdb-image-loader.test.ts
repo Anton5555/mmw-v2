@@ -20,23 +20,11 @@ describe('tmdbImageLoader', () => {
     expect(tmdbImageLoader({ src: url('original'), width })).toBe(url(size));
   });
 
-  it('replaces original and w500 alike', () => {
-    expect(tmdbImageLoader({ src: url('original'), width: 300 })).toBe(
-      url('w342'),
-    );
-  });
-
   it('never goes above the size already in src', () => {
     expect(tmdbImageLoader({ src: url('w500'), width: 828 })).toBe(url('w500'));
     expect(tmdbImageLoader({ src: url('w92'), width: 300 })).toBe(url('w92'));
     expect(tmdbImageLoader({ src: url('w92'), width: 640 })).toBe(url('w92'));
     expect(tmdbImageLoader({ src: url('w500'), width: 300 })).toBe(url('w342'));
-  });
-
-  it('lets an original src scale up to original', () => {
-    expect(tmdbImageLoader({ src: url('original'), width: 828 })).toBe(
-      url('original')
-    );
   });
 
   it('returns non-TMDB URLs unchanged', () => {

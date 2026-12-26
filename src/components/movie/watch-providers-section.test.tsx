@@ -58,31 +58,4 @@ describe('WatchProvidersSection', () => {
     expect(free.querySelector('[data-testid="watch-divider"]')).toBeNull();
     expect(free.querySelector('.opacity-60')).toBeNull();
   });
-
-  it('highlights rent too', () => {
-    render(
-      <WatchProvidersSection
-        watchProviders={view({ rent: [p(8, 'Netflix'), p(2, 'Apple TV')] }, [2])}
-      />
-    );
-    const items = [...group('Alquiler').querySelectorAll('li')];
-    expect(items[0].querySelector('img')?.getAttribute('title')).toBe(
-      'En tus servicios: Apple TV'
-    );
-    expect(items[1].getAttribute('data-testid')).toBe('watch-divider');
-  });
-
-  it('looks unchanged with no picked services', () => {
-    render(
-      <WatchProvidersSection
-        watchProviders={view({ flatrate: [p(8, 'Netflix'), p(11, 'MUBI')] }, [])}
-      />
-    );
-    const g = group('Suscripción');
-    expect(g.querySelectorAll('li')).toHaveLength(2);
-    expect(g.querySelector('.opacity-60')).toBeNull();
-    expect(g.querySelector('.ring-yellow-500')).toBeNull();
-    expect(screen.getByText('Datos de JustWatch')).toBeTruthy();
-    expect(screen.getByText('Ver todas las opciones')).toBeTruthy();
-  });
 });

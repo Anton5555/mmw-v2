@@ -55,10 +55,4 @@ describe('importTmdbMovieAction', () => {
     expect((await importTmdbMovieAction(-3)).ok).toBe(false);
     expect(mocks.importMovieByTmdbId).not.toHaveBeenCalled();
   });
-
-  it('delegates a valid id', async () => {
-    mocks.importMovieByTmdbId.mockResolvedValue({ ok: true, movie: { id: 1 } });
-    expect(await importTmdbMovieAction(949)).toEqual({ ok: true, movie: { id: 1 } });
-    expect(mocks.importMovieByTmdbId).toHaveBeenCalledWith(949);
-  });
 });

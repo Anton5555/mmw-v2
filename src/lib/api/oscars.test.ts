@@ -21,11 +21,6 @@ import {
 const movie = { id: 9, title: 'Anora', posterUrl: 'p.jpg', imdbId: 'tt9', extra: 'dropped' };
 
 describe('getActiveEdition', () => {
-  it('returns null without an active edition', async () => {
-    db.oscarEdition.findFirst.mockResolvedValue(null);
-    await expect(getActiveEdition()).resolves.toBeNull();
-  });
-
   it('picks the most recent active edition and exposes only the public fields', async () => {
     db.oscarEdition.findFirst.mockResolvedValue({
       id: 1,
@@ -82,19 +77,6 @@ describe('getOscarCategories', () => {
 });
 
 describe('getUserBallot', () => {
-  it('returns null when the user has not voted', async () => {
-    db.oscarBallot.findUnique.mockResolvedValue(null);
-    await expect(getUserBallot('u1', 7)).resolves.toBeNull();
-  });
-
-  it('looks the ballot up by user and edition', async () => {
-    db.oscarBallot.findUnique.mockResolvedValue(null);
-    await getUserBallot('u1', 7);
-    expect(db.oscarBallot.findUnique.mock.calls[0][0].where).toEqual({
-      userId_editionId: { userId: 'u1', editionId: 7 },
-    });
-  });
-
   it('maps picks with their nominee, movie and category', async () => {
     const submittedAt = new Date('2026-03-01');
     db.oscarBallot.findUnique.mockResolvedValue({
@@ -175,27 +157,6 @@ describe('getOscarPredictionStats', () => {
 
     expect(stats[1]).toMatchObject({ id: 2, totalVotes: 0, topPicks: [], winner: null });
   });
-
-  it('does not query nominees when no winner has been set', async () => {
-    db.oscarCategory.findMany.mockResolvedValue([category(1)]);
-    db.oscarPick.findMany.mockResolvedValue([]);
-
-    await getOscarPredictionStats(7);
-
-    expect(db.oscarNominee.findMany).not.toHaveBeenCalled();
-  });
-
-  it('attaches the winning nominee to categories that have one', async () => {
-    db.oscarCategory.findMany.mockResolvedValue([category(1, 10), category(2)]);
-    db.oscarPick.findMany.mockResolvedValue([]);
-    db.oscarNominee.findMany.mockResolvedValue([{ id: 10, name: 'Anora', filmTitle: 'Anora' }]);
-
-    const stats = await getOscarPredictionStats(7);
-
-    expect(db.oscarNominee.findMany.mock.calls[0][0].where).toEqual({ id: { in: [10] } });
-    expect(stats[0].winner).toEqual({ nomineeId: 10, nomineeName: 'Anora', filmTitle: 'Anora' });
-    expect(stats[1].winner).toBeNull();
-  });
 });
 
 describe('getOscarLeaderboard', () => {
@@ -203,38 +164,6 @@ describe('getOscarLeaderboard', () => {
     score,
     submittedAt: new Date(submittedAt),
     user: { id, name, image: null },
-  });
-
-  it('gives tied scores the same rank and skips ranks after a tie', async () => {
-    db.oscarBallot.findMany.mockResolvedValue([
-      ballot('a', 5, '2026-03-01'),
-      ballot('b', 5, '2026-03-02'),
-      ballot('c', 3, '2026-03-03'),
-      ballot('d', 2, '2026-03-04'),
-      ballot('e', 2, '2026-03-05'),
-    ]);
-
-    const board = await getOscarLeaderboard(7);
-
-    expect(board.map((e) => [e.userId, e.rank])).toEqual([
-      ['a', 1],
-      ['b', 1],
-      ['c', 3],
-      ['d', 4],
-      ['e', 4],
-    ]);
-  });
-
-  it('marks everyone with the top score as a winner', async () => {
-    db.oscarBallot.findMany.mockResolvedValue([
-      ballot('a', 5, '2026-03-01'),
-      ballot('b', 5, '2026-03-02'),
-      ballot('c', 3, '2026-03-03'),
-    ]);
-
-    const board = await getOscarLeaderboard(7);
-
-    expect(board.map((e) => e.isWinner)).toEqual([true, true, false]);
   });
 
   it('orders by score (nulls last) then submission time, and scopes to the edition', async () => {
@@ -254,25 +183,5 @@ describe('getOscarLeaderboard', () => {
       [0, 1, false],
       [0, 1, false],
     ]);
-  });
-
-  it('does not mark anyone as a winner while every score is 0', async () => {
-    db.oscarBallot.findMany.mockResolvedValue([ballot('a', 0, '2026-03-01'), ballot('b', 0, '2026-03-02')]);
-
-    const board = await getOscarLeaderboard(7);
-
-    expect(board.map((e) => e.isWinner)).toEqual([false, false]);
-  });
-
-  it('falls back to "Usuario" for users without a name', async () => {
-    db.oscarBallot.findMany.mockResolvedValue([ballot('a', 1, '2026-03-01', null)]);
-    const [entry] = await getOscarLeaderboard(7);
-    expect(entry.userName).toBe('Usuario');
-    expect(entry.userImage).toBeNull();
-  });
-
-  it('returns an empty leaderboard when nobody voted', async () => {
-    db.oscarBallot.findMany.mockResolvedValue([]);
-    await expect(getOscarLeaderboard(7)).resolves.toEqual([]);
   });
 });

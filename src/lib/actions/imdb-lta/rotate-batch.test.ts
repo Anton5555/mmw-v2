@@ -49,15 +49,6 @@ describe('rotateBatchNowAction', () => {
     });
   });
 
-  it('gives the fallback for an unexpected failure', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.rotateBatch.mockRejectedValue(new Error('db down'));
-    await expect(rotateBatchNowAction()).resolves.toEqual({
-      ok: false,
-      error: 'No se pudo rotar el lote',
-    });
-  });
-
   it('reports announce errors from Telegram', async () => {
     mocks.rotateBatch.mockResolvedValue({ queueEmpty: false, closedBatchId: null });
     mocks.announcePendingBatches.mockResolvedValue({

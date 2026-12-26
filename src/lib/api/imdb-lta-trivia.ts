@@ -87,7 +87,7 @@ export function formatTriviaStartCaption(number: number): string {
   return `🎬 <b>Trivia #${number}</b>\n¿Qué película es?`;
 }
 
-export function formatTriviaScoreboard(
+function formatTriviaScoreboard(
   rows: Array<{ name: string; wins: number }>
 ): string {
   if (rows.length === 0) return '';

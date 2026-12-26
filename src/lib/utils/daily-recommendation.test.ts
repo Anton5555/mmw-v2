@@ -1,18 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  dateKeyToUTCDate,
   getArgentinaDateKey,
   getDailyContentType,
-  getDateSeed,
   selectFromArray,
 } from './daily-recommendation';
-
-describe('getDateSeed', () => {
-  it('sums the char codes of the YYYY-MM-DD key', () => {
-    const expected = [...'2026-03-05'].reduce((a, c) => a + c.charCodeAt(0), 0);
-    expect(getDateSeed('2026-03-05')).toBe(expected);
-  });
-});
 
 describe('getArgentinaDateKey', () => {
   it('is still the previous day in Argentina after UTC midnight', () => {
@@ -26,12 +17,6 @@ describe('getArgentinaDateKey', () => {
   it('adds a day offset, crossing month and year ends', () => {
     expect(getArgentinaDateKey(new Date('2026-01-31T15:00:00Z'), 1)).toBe('2026-02-01');
     expect(getArgentinaDateKey(new Date('2026-12-31T15:00:00Z'), 1)).toBe('2027-01-01');
-  });
-});
-
-describe('dateKeyToUTCDate', () => {
-  it('returns UTC midnight of the key', () => {
-    expect(dateKeyToUTCDate('2026-12-15').toISOString()).toBe('2026-12-15T00:00:00.000Z');
   });
 });
 

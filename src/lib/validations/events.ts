@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { EventTypeSchema } from './generated';
 import { hasChosenTime } from '@/lib/utils/event-time';
 
-export const getMonthEventsSchema = z.object({
+const getMonthEventsSchema = z.object({
   month: z.number().int().min(1).max(12),
   year: z.number().int().min(1900).max(2100),
 });

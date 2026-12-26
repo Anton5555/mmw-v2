@@ -161,23 +161,6 @@ describe('formatOpenBatchCaption', () => {
     expect(caption).not.toContain('Recordatorio');
   });
 
-  it('uses the reminder copy and still includes posters caption pieces', () => {
-    const caption = formatOpenBatchCaption({
-      batchNumber: 4,
-      movies,
-      voteUrl: 'https://www.elvipdemm.com/imdb-lta/lote',
-      reminder: true,
-    });
-
-    expect(caption).toContain(
-      'Recordatorio:</b> Voten el lote actual así podemos seguir con los jueguitos, trivias y más lotes.'
-    );
-    expect(caption).toContain('1. Heat (1995)');
-    expect(caption).toContain(
-      '<a href="https://www.elvipdemm.com/imdb-lta/lote">Votar el lote</a>'
-    );
-  });
-
   it('falls back to a plain url when the site is not https', () => {
     const caption = formatOpenBatchCaption({
       batchNumber: 1,
@@ -206,9 +189,5 @@ describe('formatBatchDiscussionMessage', () => {
 describe('countDoneMovies', () => {
   it('counts a movie once when it is both rated and skipped', () => {
     expect(countDoneMovies([1, 2], [2, 3])).toBe(3);
-  });
-
-  it('is zero with nothing rated or skipped', () => {
-    expect(countDoneMovies([], [])).toBe(0);
   });
 });

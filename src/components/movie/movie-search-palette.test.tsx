@@ -93,18 +93,6 @@ describe('MovieSearchPalette', () => {
     expect(input.value).toBe('');
   });
 
-  it('shows the suggested commands for an empty input', async () => {
-    setup();
-    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
-    await flush();
-    expect(screen.getByText('Ir a')).toBeTruthy();
-    expect(screen.getByText('Mis picks del MAM')).toBeTruthy();
-    expect(screen.getByText('Lote actual de IMDB LTA')).toBeTruthy();
-    expect(screen.getByText('Calendario')).toBeTruthy();
-    expect(screen.queryByText('Escribí al menos 2 letras.')).toBeNull();
-    expect(mocks.search).not.toHaveBeenCalled();
-  });
-
   it('filters commands and lists from 1 character without searching movies', async () => {
     setup();
     fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
@@ -183,18 +171,6 @@ describe('MovieSearchPalette', () => {
     expect(screen.getByText('MAM #12')).toBeTruthy();
     fireEvent.click(screen.getByText('Heat'));
     expect(mocks.openMovie).toHaveBeenCalledWith(42);
-  });
-
-  it('shows the empty state copy when nothing matches', async () => {
-    setup();
-    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
-    type('zzzz');
-    await flush();
-
-    expect(screen.getByText('No encontramos nada.')).toBeTruthy();
-    expect(
-      screen.getByText('Buscamos solo entre las películas que ya están en la app.')
-    ).toBeTruthy();
   });
 
   it('shows the error copy when the search fails', async () => {

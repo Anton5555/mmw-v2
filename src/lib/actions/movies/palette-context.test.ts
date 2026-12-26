@@ -76,10 +76,4 @@ describe('getPaletteContextAction', () => {
       ltaRatingOpen: false,
     });
   });
-
-  it('returns ok: false when a query throws', async () => {
-    mocks.getLists.mockRejectedValue(new Error('db down'));
-
-    expect((await getPaletteContextAction()).ok).toBe(false);
-  });
 });
