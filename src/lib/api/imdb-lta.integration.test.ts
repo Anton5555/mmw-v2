@@ -4,6 +4,7 @@ import { createMovie, createMovies, createUser, createUsers } from '../../../tes
 import {
   addNomination,
   canUserRateMovie,
+  getImdbLtaConfig,
   listAdminNominationSnapshot,
   listOfficialRanking,
   listRateableCandidates,
@@ -78,21 +79,36 @@ describe('nominations', () => {
   });
 
   it('lets exactly one of two simultaneous identical nominations win', async () => {
-    // The race only shows up some of the time, so run it from a fresh database 50 times.
-    for (let attempt = 0; attempt < 50; attempt++) {
-      await resetDatabase();
+    const user = await createUser();
+    const movie = await createMovie();
+
+    const results = await Promise.allSettled([
+      addNomination(user.id, movie.id),
+      addNomination(user.id, movie.id),
+    ]);
+
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const failure = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+    expect(failure.reason.message).toBe('Esta película ya está en tu lista');
+    expect(await prisma.imdbLtaNomination.count()).toBe(1);
+  });
+
+  // A lost race fails with a raw P2002 without `rereadOnUniqueRace`. It does not show up on
+  // every attempt, so these two repeat it.
+  it('lets simultaneous first requests create the config row', async () => {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      await prisma.imdbLtaConfig.deleteMany();
+      const configs = await Promise.all(Array.from({ length: 5 }, () => getImdbLtaConfig()));
+      expect(new Set(configs.map((c) => c.phase))).toEqual(new Set(['NOMINATION_OPEN']));
+    }
+  });
+
+  it('lets simultaneous first nominations of different movies share one new list', async () => {
+    const movies = await createMovies(5);
+    for (let attempt = 0; attempt < 10; attempt++) {
       const user = await createUser();
-      const movie = await createMovie();
-
-      const results = await Promise.allSettled([
-        addNomination(user.id, movie.id),
-        addNomination(user.id, movie.id),
-      ]);
-
-      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-      const failure = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
-      expect(failure.reason.message).toBe('Esta película ya está en tu lista');
-      expect(await prisma.imdbLtaNomination.count()).toBe(1);
+      await Promise.all(movies.map((movie) => addNomination(user.id, movie.id)));
+      expect(await prisma.imdbLtaNomination.count({ where: { userId: user.id } })).toBe(5);
     }
   });
 
