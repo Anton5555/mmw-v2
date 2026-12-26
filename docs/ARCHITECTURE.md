@@ -93,7 +93,7 @@ Env vars: `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `DISCORD_VOICE_CHANNEL_ID`, a
 
 `GET /api/cron/watch-providers` is called by cron-job.org too. Each call syncs one batch (`?limit=`, default 150, max 500) into `MovieWatchProviders` (the JSON the detail section reads), and rewrites that movie's `MovieWatchOffer` rows and stamps `Movie.watchProvidersSyncedAt` in one transaction per movie. The `WatchProvider` catalogue (name, logo) is upserted once per chunk of 10 movies, in id order, before and outside those transactions: shared provider rows inside parallel per-movie transactions would serialise them and could deadlock. When a batch changed anything the route calls `revalidateTag('watch-providers', 'max')`. A batch of 150 took about 10 s locally, under cron-job.org's 30 s timeout. That figure predates the offers and catalogue writes; re-measure it after deploy. Code: `src/lib/api/watch-providers.ts`.
 
-`/imdb-lta` and `/lists/new` set `maxDuration = 60` because nomination overview / TMDB lookups can exceed the default serverless limit. The IMDB LTA admin page in this tree does not set `maxDuration`. A Nov 2026 chat described timeouts on batch rotate; whether production raised the limit on the admin route is **unverified** here.
+`/imdb-lta`, `/imdb-lta/admin`, `/imdb-lta/admin/trivia`, `/imdb-lta/trivia`, `/lists/new` and `/oscars/admin` set `maxDuration = 60` because their work (nomination overview, TMDB lookups, Telegram albums and photos) can exceed the default serverless limit. Server actions run under the limit of the page they are posted to; a trivia action killed mid-way cannot revert the state it already claimed in the database.
 
 ## Error monitoring
 
