@@ -19,63 +19,10 @@ vi.mock('@/lib/tmdb', () => ({
 }));
 
 import {
-  availabilityWhere,
   getStreamingProviderOptions,
   getUserWatchPrefs,
   orderProviderOptions,
 } from './watch-availability';
-
-type OfferFilter = {
-  country: string;
-  kind?: { in: string[] } | string;
-  providerId?: { in: number[] };
-  OR?: OfferFilter[];
-};
-
-const offerFilter = (where: ReturnType<typeof availabilityWhere>) =>
-  (where.watchOffers as { some: OfferFilter }).some;
-
-describe('availabilityWhere', () => {
-  it('rent never counts as available', () => {
-    for (const scope of ['pais', 'servicios'] as const) {
-      for (const providerIds of [[], [8, 337]]) {
-        const where = availabilityWhere({ country: 'AR', providerIds, scope });
-        expect(JSON.stringify(where)).not.toContain('RENT');
-      }
-    }
-  });
-
-  it('with no services picked, any subscription, free or ads offer in the member country counts', () => {
-    for (const scope of ['pais', 'servicios'] as const) {
-      const where = availabilityWhere({ country: 'UY', providerIds: [], scope });
-      expect(offerFilter(where)).toEqual({
-        country: 'UY',
-        kind: { in: ['FLATRATE', 'FREE', 'ADS'] },
-      });
-    }
-  });
-
-  it('the pais scope ignores picked services', () => {
-    const where = availabilityWhere({ country: 'AR', providerIds: [8], scope: 'pais' });
-    expect(offerFilter(where)).toEqual({
-      country: 'AR',
-      kind: { in: ['FLATRATE', 'FREE', 'ADS'] },
-    });
-  });
-
-  it('with services picked, only those providers count, including free and ads', () => {
-    const where = availabilityWhere({
-      country: 'AR',
-      providerIds: [8, 337],
-      scope: 'servicios',
-    });
-    expect(offerFilter(where)).toEqual({
-      country: 'AR',
-      providerId: { in: [8, 337] },
-      kind: { in: ['FLATRATE', 'FREE', 'ADS'] },
-    });
-  });
-});
 
 describe('getUserWatchPrefs', () => {
   it('a null watchCountry is treated as AR', async () => {

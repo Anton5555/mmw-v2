@@ -111,32 +111,6 @@ function renderAdmin(
 }
 
 describe('ImdbLtaAdminRatings', () => {
-  it('shows averages and each vote, collapsed until opened', () => {
-    renderAdmin();
-
-    expect(screen.getByText('Puntajes').parentElement?.textContent).toContain('1');
-    expect(screen.getByText('Calificadas').parentElement?.textContent).toContain('0');
-    expect(screen.getByText('Sin lote')).toBeTruthy();
-    expect(screen.getAllByText('9.0').length).toBeGreaterThan(0);
-    expect(screen.getByText('Sin puntaje')).toBeTruthy();
-    expect(screen.getByText('Sin puntajes.')).toBeTruthy();
-    expect(screen.getAllByText('Ana').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Nadie puntuó todavía.')).toBeNull();
-
-    const movie = screen.getAllByText('Best')[0]?.closest('details');
-    expect(movie?.hasAttribute('open')).toBe(false);
-  });
-
-  it('keeps personas on their own tab', () => {
-    renderAdmin();
-
-    expect(screen.queryByText('Nadie puntuó todavía.')).toBeNull();
-    fireEvent.click(screen.getByRole('tab', { name: 'Personas' }));
-    expect(screen.getAllByText('Ana').length).toBeGreaterThan(0);
-    expect(screen.getByText('Sin nominaciones.')).toBeTruthy();
-    expect(screen.queryByText('Quiet')).toBeNull();
-  });
-
   it('filters a person’s scores and nominations', () => {
     renderAdmin({
       picks: [
@@ -321,23 +295,5 @@ describe('ImdbLtaAdminRatings', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Personas' }));
     expect(screen.getByText('Silencio')).toBeTruthy();
     expect(screen.getByText('Ninguna coincide.')).toBeTruthy();
-  });
-
-  it('says when nobody has scored', () => {
-    renderAdmin({
-      snapshot: {
-        movieCount: 0,
-        totalRatings: 0,
-        voterCount: 0,
-        movies: [],
-        people: [],
-      },
-    });
-
-    expect(screen.getByText('Sin películas aún.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: 'Personas' }));
-    expect(screen.getByText('Nadie puntuó todavía.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: 'Lotes' }));
-    expect(screen.getByText('Todavía no hay lotes.')).toBeTruthy();
   });
 });

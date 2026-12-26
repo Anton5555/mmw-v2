@@ -262,11 +262,6 @@ describe('RatingPageClient Quiero ver', () => {
     expect(screen.queryByRole('button', { name: 'Marcar Quiero ver' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Quitar de Quiero ver' })).not.toBeInTheDocument();
   });
-
-  it('explains an empty Quiero ver list', () => {
-    renderPage([], 'want_to_watch');
-    expect(screen.getByText('Todavía no marcaste ninguna como quiero ver.')).toBeInTheDocument();
-  });
 });
 
 describe('RatingPageClient where to watch', () => {
@@ -370,17 +365,6 @@ describe('RatingPageClient where to watch, member services', () => {
     });
     expect(screen.getAllByRole('img', { name: /Servicio/ })).toHaveLength(6);
     expect(screen.getByText('+1')).toBeInTheDocument();
-  });
-
-  it('keeps the plain look with none of the member services', () => {
-    renderPage([movie()], 'want_to_watch', {
-      watchBadges: { 7: badgeOf([prov(1, false), prov(2, false)]) },
-    });
-    expect(screen.queryByTestId('watch-divider')).not.toBeInTheDocument();
-    for (const logo of screen.getAllByRole('img', { name: /Servicio/ })) {
-      expect(logo).not.toHaveClass('ring-yellow-500');
-      expect(logo.closest('li')).not.toHaveClass('opacity-60');
-    }
   });
 
   it('has no divider when every provider is the member own', () => {

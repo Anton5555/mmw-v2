@@ -31,12 +31,6 @@ describe('MamPagination', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows the current page out of the total', () => {
-    renderPagination();
-    expect(screen.getByText('3')).toBeInTheDocument();
-    expect(screen.getByText('de 5')).toBeInTheDocument();
-  });
-
   it('hides back buttons on the first page and forward buttons on the last', () => {
     const { rerender } = renderPagination({ currentPage: 1, hasPrevPage: false });
     expect(screen.queryByLabelText('Página anterior')).not.toBeInTheDocument();

@@ -53,7 +53,7 @@ export function formatBonusOpenMessage(input: { endsAt: Date }): string {
   ].join('\n');
 }
 
-export function formatBonusCloseMessage(): string {
+function formatBonusCloseMessage(): string {
   return '🔒 <b>Se cerró la nominación extra.</b> Ya no se pueden sumar películas al pool.';
 }
 

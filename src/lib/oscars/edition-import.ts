@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Same slug rule as `scripts/seed-oscars.ts`. */
-export function slugify(text: string): string {
+function slugify(text: string): string {
   return text
     .toLowerCase()
     .replace(/[^\w\s-]/g, '')

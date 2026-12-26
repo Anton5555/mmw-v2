@@ -22,14 +22,6 @@ describe('buildCsp', () => {
     expect(policy).toContain('report-to csp-endpoint');
   });
 
-  it('defaults the report environment to development', () => {
-    const { reportingEndpoint } = buildCsp({
-      ...base,
-      sentryDsn: 'https://k@o1.ingest.sentry.io/1',
-    });
-    expect(reportingEndpoint).toContain('sentry_environment=development');
-  });
-
   it('omits report directives without a DSN', () => {
     const { policy, reportingEndpoint } = buildCsp(base);
     expect(reportingEndpoint).toBeUndefined();

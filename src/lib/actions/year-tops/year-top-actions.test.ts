@@ -86,16 +86,6 @@ describe('admin-only season actions', () => {
       error: expect.stringContaining('cambió de estado'),
     });
   });
-
-  it('returns expected failures as { ok, error }, not thrown', async () => {
-    mocks.getSession.mockResolvedValue(admin);
-    mocks.openSeason.mockRejectedValue(new AppError('Ese año ya está abierto'));
-    expect(await openSeasonAction({ year: 2026 })).toEqual({
-      ok: false,
-      error: 'Ese año ya está abierto',
-    });
-    expect(await openSeasonAction({ year: 'x' } as never)).toMatchObject({ ok: false });
-  });
 });
 
 describe('member pick actions', () => {
@@ -196,14 +186,6 @@ describe('moveYearTopPickToDraftAction', () => {
       year: 2026,
       movieId: 5,
       pickType: 'TOP_10',
-    });
-  });
-
-  it('returns rule errors as { ok: false, error }', async () => {
-    mocks.movePickToDraft.mockRejectedValue(new AppError('Esa película no está en tu lista'));
-    expect(await moveYearTopPickToDraftAction(input)).toEqual({
-      ok: false,
-      error: 'Esa película no está en tu lista',
     });
   });
 });

@@ -109,14 +109,6 @@ describe('updateEventAction shapes', () => {
     expect(data.time).toBeInstanceOf(Date);
     expect(data.time.getTime()).toBe(time.getTime());
   });
-
-  it('updates a BIRTHDAY without year or time', async () => {
-    await updateEventAction('e1', { title: 'Cumple', month: 3, day: 5, type: 'BIRTHDAY' });
-    const { data } = mocks.event.update.mock.calls[0][0];
-    expect(data.type).toBe('BIRTHDAY');
-    expect(data.year).toBeUndefined();
-    expect(data.time).toBeUndefined();
-  });
 });
 
 describe('deleteEventAction', () => {

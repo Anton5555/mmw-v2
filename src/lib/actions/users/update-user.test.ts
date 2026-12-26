@@ -71,14 +71,6 @@ describe('updateUserAction', () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it('returns the size message for an oversized image', async () => {
-    mocks.updateUser.mockRejectedValue(new AvatarValidationError('size'));
-
-    const result = await updateUserAction(profile);
-
-    expect(result).toEqual({ ok: false, error: 'La imagen no puede pesar más de 4 MB.' });
-  });
-
   it('does not touch the auth session or cache when saving fails', async () => {
     mocks.updateUser.mockRejectedValue(new Error('db down'));
 

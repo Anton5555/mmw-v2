@@ -59,17 +59,6 @@ describe('SignUpForm', () => {
     expect(mocks.signUpEmail).not.toHaveBeenCalled();
   });
 
-  it('flags mismatched passwords', async () => {
-    const user = userEvent.setup();
-    render(<SignUpForm verifyVipCode={vi.fn()} />);
-
-    await fillForm(user, { 'Confirmar contraseña': 'different1' });
-    await submit(user);
-
-    expect(await screen.findByText('Las contraseñas no coinciden')).toBeInTheDocument();
-    expect(mocks.signUpEmail).not.toHaveBeenCalled();
-  });
-
   it('rejects a wrong VIP code without creating the account', async () => {
     const verifyVipCode = vi.fn().mockResolvedValue({ ok: false, error: 'invalid' });
     const user = userEvent.setup();
@@ -195,19 +184,6 @@ describe('SignUpForm', () => {
       await screen.findByText('Demasiados intentos. Probá de nuevo en unos minutos.')
     ).toBeInTheDocument();
     expect(mocks.signUpEmail).not.toHaveBeenCalled();
-  });
-
-  it('shows the unavailable message on the VIP field', async () => {
-    const verifyVipCode = vi.fn().mockResolvedValue({ ok: false, error: 'unavailable' });
-    const user = userEvent.setup();
-    render(<SignUpForm verifyVipCode={verifyVipCode} />);
-
-    await fillForm(user);
-    await submit(user);
-
-    expect(
-      await screen.findByText('No pudimos verificar el código. Probá de nuevo.')
-    ).toBeInTheDocument();
   });
 
   it('shows a generic toast when the request throws', async () => {

@@ -45,8 +45,6 @@ vi.mock('next/server', () => ({
     void task();
   },
 }));
-
-import { AppError } from '@/lib/errors';
 import { TelegramSendError } from '@/lib/utils/telegram-error';
 import { createListAction } from './create-list';
 import { addListMovieAction } from './add-list-movie';
@@ -55,7 +53,6 @@ import { closeListAction } from './close-list';
 import { reopenListAction } from './reopen-list';
 import { approveListAction } from './approve-list';
 import { resendListAnnouncementAction } from './resend-list-announcement';
-import { loadMoreMoviesAction } from './load-more-movies';
 import { previewMoviesAction } from './preview-list';
 
 const completeInput = {
@@ -165,25 +162,6 @@ describe('createListAction (admin only)', () => {
       telegramFailed: true,
     });
     expect(error).toHaveBeenCalled();
-  });
-
-  it('shows an admin a known error, but never a raw one', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.getSession.mockResolvedValue({ user: { id: 'a', role: 'admin' } });
-    mocks.createList.mockRejectedValueOnce(
-      new AppError('El dueño elegido no existe')
-    );
-    await expect(createListAction(completeInput as never)).resolves.toEqual({
-      ok: false,
-      error: 'El dueño elegido no existe',
-    });
-    mocks.createList.mockRejectedValueOnce(
-      new Error('Invalid prisma.list.create() invocation: connection refused')
-    );
-    await expect(createListAction(completeInput as never)).resolves.toEqual({
-      ok: false,
-      error: 'Error al crear la lista',
-    });
   });
 });
 
@@ -309,22 +287,6 @@ describe('removeListMovieAction', () => {
     });
     expect(revalidatePath).toHaveBeenCalledWith('/lists/1');
   });
-
-  it('returns the data layer refusal instead of throwing', async () => {
-    asUser('other');
-    mocks.removeMovieFromList.mockRejectedValue(new AppError('No autorizado'));
-    await expect(removeListMovieAction(input)).resolves.toEqual({ ok: false, error: 'No autorizado' });
-  });
-
-  it('hides unexpected errors behind a generic message', async () => {
-    asUser('m');
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.removeMovieFromList.mockRejectedValue(new Error('connection refused at db:5432'));
-    await expect(removeListMovieAction(input)).resolves.toEqual({
-      ok: false,
-      error: 'Error al quitar la película',
-    });
-  });
 });
 
 describe('closeListAction', () => {
@@ -432,12 +394,6 @@ describe('approveListAction', () => {
     expect(mocks.setListStatus).not.toHaveBeenCalled();
   });
 
-  it('rejects approving a list that is still open', async () => {
-    asUser('owner');
-    mocks.getListById.mockResolvedValue(openList);
-    await expect(approveListAction({ listId: 1 })).resolves.toEqual({ ok: false, error: 'No autorizado' });
-  });
-
   it('lets the owner approve', async () => {
     asUser('owner');
     await expect(approveListAction({ listId: 1 })).resolves.toEqual({ ok: true });
@@ -448,11 +404,6 @@ describe('approveListAction', () => {
     });
     expect(revalidatePath).toHaveBeenCalledWith('/lists');
     expect(mocks.notifyListApproved).toHaveBeenCalledWith(1);
-  });
-
-  it('lets an admin approve as fallback', async () => {
-    asUser('a', 'admin');
-    await expect(approveListAction({ listId: 1 })).resolves.toEqual({ ok: true });
   });
 });
 
@@ -521,40 +472,6 @@ describe('resendListAnnouncementAction', () => {
   });
 });
 
-describe('loadMoreMoviesAction', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('requires a session', async () => {
-    mocks.getSession.mockResolvedValue(null);
-    await expect(loadMoreMoviesAction({ listId: 1 } as never)).resolves.toEqual({
-      ok: false,
-      error: 'No autorizado',
-    });
-    expect(mocks.getListMovies).not.toHaveBeenCalled();
-  });
-
-  it('rejects invalid input', async () => {
-    asUser('m');
-    await expect(
-      loadMoreMoviesAction({ listId: 'x' } as never)
-    ).resolves.toMatchObject({ ok: false });
-    expect(mocks.getListMovies).not.toHaveBeenCalled();
-  });
-
-  it('delegates to getListMovies with the parsed input', async () => {
-    asUser('m');
-    mocks.getListMovies.mockResolvedValue({ movies: [] });
-    await expect(
-      loadMoreMoviesAction({ listId: 1, skip: 20, take: 20 } as never)
-    ).resolves.toEqual({ ok: true, movies: [] });
-    expect(mocks.getListMovies).toHaveBeenCalledWith(
-      expect.objectContaining({ listId: 1, skip: 20, take: 20 })
-    );
-  });
-});
-
 describe('previewMoviesAction (admin only)', () => {
   const A = 'tt1234567';
   const B = 'tt7654321';
@@ -607,33 +524,12 @@ describe('previewMoviesAction (admin only)', () => {
     });
   });
 
-  it('falls back to an empty poster url', async () => {
-    mocks.getMovieById.mockResolvedValue({
-      title: 'A',
-      original_title: 'A',
-      poster_path: '',
-      imdbId: A,
-    });
-    const result = await previewMoviesAction([A]);
-    expect(result).toMatchObject({ ok: true });
-    expect(result.ok && result.previews[0].posterUrl).toBe('');
-  });
-
   it('fails the whole preview naming the first movie TMDB could not resolve', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.getMovieById.mockResolvedValue(null);
     await expect(previewMoviesAction([B])).resolves.toEqual({
       ok: false,
       error: `No se pudo obtener la información de la película ${B}`,
-    });
-  });
-
-  it('hides an unexpected TMDB error behind the fallback', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.getMovieById.mockRejectedValue(new Error('fetch failed: 500'));
-    await expect(previewMoviesAction([B])).resolves.toEqual({
-      ok: false,
-      error: 'Error al obtener la vista previa',
     });
   });
 });

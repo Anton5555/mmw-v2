@@ -9,7 +9,7 @@ const closeKey = (listId: number, closedAt: Date) =>
   `list-close:${listId}:${closedAt.toISOString()}`;
 const approveKey = (listId: number) => `list-approve:${listId}`;
 
-export function listUrl(listId: number): string {
+function listUrl(listId: number): string {
   return `${env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/lists/${listId}`;
 }
 

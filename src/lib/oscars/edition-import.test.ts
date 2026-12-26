@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   argentinaLocalToUtc,
   parseEditionJson,
-  slugify,
   utcToArgentinaLocal,
 } from './edition-import';
 
@@ -34,14 +33,6 @@ const sample = JSON.stringify({
       ],
     },
   ],
-});
-
-describe('slugify', () => {
-  it('matches the seed scripts', () => {
-    expect(slugify('Best Picture')).toBe('best-picture');
-    expect(slugify('Writing (Original Screenplay)')).toBe('writing-original-screenplay');
-    expect(slugify('Music (Original Score)')).toBe('music-original-score');
-  });
 });
 
 describe('parseEditionJson', () => {

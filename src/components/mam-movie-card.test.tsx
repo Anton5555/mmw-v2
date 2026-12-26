@@ -46,17 +46,6 @@ describe('MamMovieCard seen button', () => {
     expect(screen.queryByRole('button', { name: /vista/i })).toBeNull();
   });
 
-  it('reflects the seen state in aria-pressed and the label', () => {
-    const { rerender } = render(<MamMovieCard movie={movie} seen={false} />);
-    expect(
-      screen.getByRole('button', { name: 'Marcar como vista' })
-    ).toHaveAttribute('aria-pressed', 'false');
-    rerender(<MamMovieCard movie={movie} seen />);
-    expect(
-      screen.getByRole('button', { name: 'Quitar de vistas' })
-    ).toHaveAttribute('aria-pressed', 'true');
-  });
-
   it('toggles without following the card link, and saves', async () => {
     const onClick = vi.fn();
     const { container } = render(

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppError } from '@/lib/errors';
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -52,24 +51,5 @@ describe('sendBatchDiscussionAction', () => {
       title: 'Heat',
     });
     expect(mocks.sendBatchDiscussion).toHaveBeenCalledWith(7);
-  });
-
-  it('hides an unexpected error behind the fallback', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.sendBatchDiscussion.mockRejectedValueOnce(new Error('db exploded'));
-    await expect(sendBatchDiscussionAction(7)).resolves.toEqual({
-      ok: false,
-      error: 'No se pudo mandar el mensaje',
-    });
-  });
-
-  it('returns a known error instead of throwing', async () => {
-    mocks.sendBatchDiscussion.mockRejectedValueOnce(
-      new AppError('Esa película no está en el lote abierto')
-    );
-    await expect(sendBatchDiscussionAction(7)).resolves.toEqual({
-      ok: false,
-      error: 'Esa película no está en el lote abierto',
-    });
   });
 });

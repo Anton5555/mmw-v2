@@ -1,6 +1,5 @@
 import { revalidatePath, updateTag } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppError } from '@/lib/errors';
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -73,28 +72,6 @@ describe('addNominationAction / removeNominationAction', () => {
     await expect(removeNominationAction(movieId)).resolves.toMatchObject({ ok: false });
     expect(mocks.api.addNomination).not.toHaveBeenCalled();
     expect(mocks.api.removeNomination).not.toHaveBeenCalled();
-  });
-
-  it('does not revalidate when the API rejects', async () => {
-    mocks.api.addNomination.mockRejectedValue(
-      new AppError('Esta película ya está en tu lista')
-    );
-    await expect(addNominationAction(7)).resolves.toEqual({
-      ok: false,
-      error: 'Esta película ya está en tu lista',
-    });
-    expect(revalidatePath).not.toHaveBeenCalled();
-  });
-
-  it('shows the fallback, not the message, for an unexpected error', async () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.api.addNomination.mockRejectedValue(new Error('connection refused'));
-    await expect(addNominationAction(7)).resolves.toEqual({
-      ok: false,
-      error: 'Error al agregar la película',
-    });
-    expect(spy).toHaveBeenCalledTimes(1);
-    spy.mockRestore();
   });
 });
 

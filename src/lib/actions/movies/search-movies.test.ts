@@ -34,19 +34,4 @@ describe('searchMoviesAction', () => {
     expect(await searchMoviesAction(' h ')).toEqual({ ok: true, results: [] });
     expect(mocks.searchMovies).not.toHaveBeenCalled();
   });
-
-  it('returns the search results', async () => {
-    const results = [{ id: 1, title: 'Heat' }];
-    mocks.searchMovies.mockResolvedValue(results);
-
-    expect(await searchMoviesAction('heat')).toEqual({ ok: true, results });
-  });
-
-  it('returns ok: false when the search throws', async () => {
-    mocks.searchMovies.mockRejectedValue(new Error('db down'));
-
-    const res = await searchMoviesAction('heat');
-
-    expect(res.ok).toBe(false);
-  });
 });

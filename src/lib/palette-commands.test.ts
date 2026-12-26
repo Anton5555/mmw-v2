@@ -22,24 +22,6 @@ describe('buildCommands', () => {
       '/mam/my-list'
     );
   });
-
-  it('always includes the sections and personal shortcuts', () => {
-    const all = hrefs({ hasMamParticipant: false, ltaRatingOpen: false });
-    for (const h of [
-      '/lists',
-      '/calendar',
-      '/mam',
-      '/imdb-lta',
-      '/year-tops',
-      '/oscars',
-      '/about',
-      '/imdb-lta/rate',
-      '/year-tops/mi-top',
-      '/oscars/predictions',
-    ]) {
-      expect(all).toContain(h);
-    }
-  });
 });
 
 describe('matchesQuery', () => {

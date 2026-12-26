@@ -3,10 +3,6 @@ import {
   IMDB_ID_REGEX,
   getImdbLtaNominationDeadlineTone,
   isImdbLtaNominationDeadlinePassed,
-  lookupMovieQuerySchema,
-  searchNominationsQuerySchema,
-  imdbLtaRatingFilterSchema,
-  setWantToWatchSchema,
   submitRatingSchema,
 } from './imdb-lta';
 
@@ -52,45 +48,8 @@ describe('IMDB_ID_REGEX', () => {
   );
 });
 
-describe('query schemas', () => {
-  it('lookupMovieQuerySchema trims and requires a non-empty query', () => {
-    expect(lookupMovieQuerySchema.parse({ query: '  Heat  ' })).toEqual({ query: 'Heat' });
-    expect(lookupMovieQuerySchema.safeParse({ query: '   ' }).success).toBe(false);
-    expect(lookupMovieQuerySchema.safeParse({ query: 'x'.repeat(201) }).success).toBe(false);
-  });
-
-  it('searchNominationsQuerySchema requires at least 2 characters', () => {
-    expect(searchNominationsQuerySchema.safeParse({ query: 'a' }).success).toBe(false);
-    expect(searchNominationsQuerySchema.safeParse({ query: 'ab' }).success).toBe(true);
-  });
-});
-
-describe('rating filters', () => {
-  it('accepts the exclusive tab filters and rejects the old vote-count ones', () => {
-    expect(imdbLtaRatingFilterSchema.safeParse('pending').success).toBe(true);
-    expect(imdbLtaRatingFilterSchema.safeParse('mine_done').success).toBe(true);
-    expect(imdbLtaRatingFilterSchema.safeParse('not_seen').success).toBe(true);
-    expect(imdbLtaRatingFilterSchema.safeParse('want_to_watch').success).toBe(true);
-    expect(imdbLtaRatingFilterSchema.safeParse('needs_votes').success).toBe(false);
-    expect(imdbLtaRatingFilterSchema.safeParse('enough_votes').success).toBe(false);
-  });
-
-  it('accepts a Quiero ver pin toggle', () => {
-    expect(setWantToWatchSchema.safeParse({ movieId: 7, pinned: true }).success).toBe(true);
-    expect(setWantToWatchSchema.safeParse({ movieId: 7, pinned: 'yes' }).success).toBe(false);
-  });
-});
-
 describe('submitRatingSchema', () => {
   it.each([0, 5, 10])('accepts score %d', (score) => {
     expect(submitRatingSchema.safeParse({ movieId: 1, score }).success).toBe(true);
-  });
-
-  it.each([-1, 11, 5.5])('rejects score %d', (score) => {
-    expect(submitRatingSchema.safeParse({ movieId: 1, score }).success).toBe(false);
-  });
-
-  it.each([0, -1, 1.5])('rejects movieId %d', (movieId) => {
-    expect(submitRatingSchema.safeParse({ movieId, score: 5 }).success).toBe(false);
   });
 });

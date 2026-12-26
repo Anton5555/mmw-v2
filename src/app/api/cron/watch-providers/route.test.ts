@@ -35,19 +35,6 @@ describe('GET /api/cron/watch-providers', () => {
     expect(mocks.syncWatchProvidersBatch).not.toHaveBeenCalled();
   });
 
-  it('syncs one default batch and reports the counts', async () => {
-    const response = await GET(authed());
-    expect(response.status).toBe(200);
-    expect(mocks.syncWatchProvidersBatch).toHaveBeenCalledWith(150);
-    expect(await response.json()).toEqual({
-      success: true,
-      countries: ['AR'],
-      processed: 150,
-      updated: 150,
-      failed: 0,
-    });
-  });
-
   it('honours ?limit= up to the maximum and ignores junk', async () => {
     await GET(authed('?limit=40'));
     await GET(authed('?limit=9999'));

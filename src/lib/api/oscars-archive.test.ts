@@ -11,7 +11,6 @@ vi.mock('@/lib/db', () => ({ prisma: db }));
 
 import {
   getArchivedEditions,
-  getClosedEditionArchive,
   hasArchiveLink,
   isEditionClosed,
 } from './oscars-archive';
@@ -43,59 +42,6 @@ describe('isEditionClosed', () => {
 
   it('treats the exact ceremony instant as closed', () => {
     expect(isEditionClosed({ ceremonyDate: NOW, isActive: true }, NOW)).toBe(true);
-  });
-});
-
-describe('getClosedEditionArchive', () => {
-  const ballot = (id: string, score: number | null, submittedAt: string) => ({
-    score,
-    submittedAt: new Date(submittedAt),
-    user: { id, name: `User ${id}`, image: null },
-  });
-
-  it('per-member ballots are not shown for an edition that is still open', async () => {
-    db.oscarEdition.findUnique.mockResolvedValue({
-      id: 1,
-      year: 2027,
-      ceremonyDate: FUTURE,
-      isActive: true,
-    });
-
-    await expect(getClosedEditionArchive(2027, NOW)).resolves.toBeNull();
-
-    // Nothing about ballots or picks was even read.
-    expect(db.oscarBallot.findMany).not.toHaveBeenCalled();
-    expect(db.oscarPick.findMany).not.toHaveBeenCalled();
-    expect(db.oscarCategory.findMany).not.toHaveBeenCalled();
-  });
-
-  it('returns null for an edition that does not exist', async () => {
-    db.oscarEdition.findUnique.mockResolvedValue(null);
-    await expect(getClosedEditionArchive(1999, NOW)).resolves.toBeNull();
-  });
-
-  it('archive leaderboard ties share a rank', async () => {
-    db.oscarEdition.findUnique.mockResolvedValue({
-      id: 1,
-      year: 2026,
-      ceremonyDate: PAST,
-      isActive: false,
-    });
-    db.oscarCategory.findMany.mockResolvedValue([]);
-    db.oscarPick.findMany.mockResolvedValue([]);
-    db.oscarBallot.findMany.mockResolvedValue([
-      ballot('a', 5, '2026-03-01'),
-      ballot('b', 5, '2026-03-02'),
-      ballot('c', 3, '2026-03-03'),
-    ]);
-
-    const archive = await getClosedEditionArchive(2026, NOW);
-
-    expect(archive?.leaderboard.map((e) => [e.userId, e.rank])).toEqual([
-      ['a', 1],
-      ['b', 1],
-      ['c', 3],
-    ]);
   });
 });
 

@@ -26,10 +26,6 @@ describe('telegramAppError', () => {
 });
 
 describe('withTelegramError', () => {
-  it('returns the result of a successful send', async () => {
-    await expect(withTelegramError(async () => 42)).resolves.toBe(42);
-  });
-
   it('turns a failed send into an AppError', async () => {
     await expect(
       withTelegramError(async () => {

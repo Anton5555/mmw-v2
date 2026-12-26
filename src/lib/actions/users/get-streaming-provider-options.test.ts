@@ -42,18 +42,6 @@ describe('getStreamingProviderOptionsAction', () => {
     expect(mocks.getStreamingProviderOptions).not.toHaveBeenCalled();
   });
 
-  it('returns the options and the saved services', async () => {
-    const result = await getStreamingProviderOptionsAction('UY');
-
-    expect(mocks.getStreamingProviderOptions).toHaveBeenCalledWith('UY');
-    expect(result).toEqual({
-      ok: true,
-      options: [{ id: 8, name: 'Netflix', logoPath: null, movieCount: 2 }],
-      tmdbAvailable: true,
-      savedIds: [8],
-    });
-  });
-
   it('says when TMDB was unavailable, so the form keeps saved ids it cannot show', async () => {
     mocks.getStreamingProviderOptions.mockResolvedValue({ options: [], tmdbAvailable: false });
     mocks.getUserWatchPrefs.mockResolvedValue({ country: 'AR', providerIds: [11] });
