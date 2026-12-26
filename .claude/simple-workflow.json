@@ -66,6 +66,9 @@
     "largeLines": 200,
     "lightMaxFiles": 3
   },
+  "ci": {
+    "maxSeconds": 90
+  },
   "guards": [
     {
       "name": "entry-points",
