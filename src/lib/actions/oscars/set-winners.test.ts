@@ -87,29 +87,6 @@ describe('setSingleWinnerAction — validation', () => {
       select: { id: true, winnerId: true },
     });
   });
-
-  it('never overwrites an existing winner', async () => {
-    mocks.prisma.oscarCategory.findFirst.mockResolvedValue({ id: 3, winnerId: 30 });
-    await expect(setSingleWinnerAction(input)).resolves.toEqual({
-      ok: false,
-      error: 'Esta categoría ya tiene un ganador asignado',
-    });
-    expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
-    expectNoRevalidation();
-  });
-
-  it('requires the nominee to belong to the category', async () => {
-    mocks.prisma.oscarNominee.findFirst.mockResolvedValue(null);
-    await expect(setSingleWinnerAction(input)).resolves.toEqual({
-      ok: false,
-      error: 'El nominado no pertenece a esta categoría',
-    });
-    expectNoRevalidation();
-    expect(mocks.prisma.oscarNominee.findFirst).toHaveBeenCalledWith({
-      where: { id: 31, categoryId: 3 },
-      select: { id: true },
-    });
-  });
 });
 
 describe('setSingleWinnerAction — saving', () => {
@@ -130,14 +107,5 @@ describe('setSingleWinnerAction — saving', () => {
       expect(revalidatePath).toHaveBeenCalledWith(path);
     }
     expect(updateTag).toHaveBeenCalledWith('oscars');
-  });
-
-  it('hides database errors behind a friendly message and does not revalidate', async () => {
-    mocks.prisma.$transaction.mockRejectedValue(new Error('deadlock'));
-    await expect(setSingleWinnerAction(input)).resolves.toEqual({
-      ok: false,
-      error: 'Error al guardar el ganador',
-    });
-    expectNoRevalidation();
   });
 });

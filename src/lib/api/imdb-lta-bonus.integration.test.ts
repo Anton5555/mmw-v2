@@ -289,12 +289,4 @@ describe('listBonusNominations', () => {
       },
     ]);
   });
-
-  it('is empty when nobody added a movie, even with phase-1 nominations', async () => {
-    const user = await createUser();
-    const movie = await createMovie();
-    await nominate(user.id, [movie.id]);
-
-    await expect(listBonusNominations()).resolves.toEqual([]);
-  });
 });

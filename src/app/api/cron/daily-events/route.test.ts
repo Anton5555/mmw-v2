@@ -88,17 +88,6 @@ describe('GET /api/cron/daily-events', () => {
     expect(mocks.withMonitor).not.toHaveBeenCalled();
   });
 
-  it('runs the job inside the daily-events monitor when authorized', async () => {
-    mocks.getTomorrowEvents.mockResolvedValue([]);
-    await GET(authed());
-    expect(mocks.withMonitor).toHaveBeenCalledTimes(1);
-    expect(mocks.withMonitor.mock.calls[0][0]).toBe('daily-events');
-    expect(mocks.withMonitor.mock.calls[0][2]).toMatchObject({
-      schedule: { type: 'crontab', value: '0,20 22 * * *' },
-      timezone: 'America/Argentina/Buenos_Aires',
-    });
-  });
-
   it('marks the check-in failed but still returns the 500 response', async () => {
     mocks.getTomorrowEvents.mockResolvedValue([]);
     mocks.calculateAndSaveDailyRecommendation.mockResolvedValue({

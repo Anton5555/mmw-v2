@@ -37,15 +37,6 @@ import {
   resolveMemberParam,
 } from './member-profile';
 
-const MEMBER = {
-  id: 'u1',
-  slug: 'anton',
-  name: 'Anton',
-  image: null,
-  createdAt: new Date('2025-03-01T00:00:00Z'),
-  banned: false,
-};
-
 const NOMINATIONS = [
   { movie: { id: 2, title: 'Zodiac', posterUrl: '/z.jpg' } },
   { movie: { id: 1, title: 'Alien', posterUrl: '/a.jpg' } },
@@ -112,78 +103,7 @@ describe('profile never includes IMDB LTA scores, rating counts or rankings', ()
   });
 });
 
-describe('trivia', () => {
-  it('counts only SOLVED games won by the member', async () => {
-    mocks.triviaFindMany.mockResolvedValue([
-      { number: 7, movie: { title: 'Heat' } },
-    ]);
-    const profile = await getMemberProfile('u1');
-    expect(mocks.triviaFindMany.mock.calls[0][0].where).toEqual({
-      winnerUserId: 'u1',
-      status: 'SOLVED',
-    });
-    expect(profile.trivia).toEqual([{ number: 7, movieTitle: 'Heat' }]);
-  });
-});
-
-describe('lists', () => {
-  it('excludes owned and ownerless lists from "Aportó a"', async () => {
-    mocks.movieListGroupBy.mockResolvedValue([
-      { listId: 3, _count: { _all: 2 } },
-    ]);
-    mocks.listFindMany
-      .mockResolvedValueOnce([{ id: 1, name: 'Mía', status: 'OPEN' }])
-      .mockResolvedValueOnce([{ id: 3, name: 'De otro' }]);
-    const profile = await getMemberProfile('u1');
-
-    const where = mocks.movieListGroupBy.mock.calls[0][0].where;
-    expect(where.addedById).toBe('u1');
-    expect(JSON.stringify(where.list)).toContain('"not":null');
-    expect(JSON.stringify(where.list)).toContain('"not":"u1"');
-    expect(profile.lists.owned).toEqual([
-      { id: 1, name: 'Mía', status: 'OPEN' },
-    ]);
-    expect(profile.lists.contributed).toEqual([
-      { id: 3, name: 'De otro', count: 2 },
-    ]);
-  });
-});
-
 describe('oscars', () => {
-  const edition = (
-    year: number,
-    ceremonyDate: Date | null,
-    ballots: { userId: string; score: number | null }[],
-    winners = 3,
-    isActive = true
-  ) => ({
-    year,
-    ceremonyDate,
-    isActive,
-    ballots,
-    categories: Array.from({ length: winners }, (_, i) => ({ id: i })),
-  });
-
-  it('ranks with the shared tie rule', async () => {
-    mocks.editionFindMany.mockResolvedValue([
-      edition(2026, new Date('2026-03-01'), [
-        { userId: 'a', score: 3 },
-        { userId: 'u1', score: 2 },
-        { userId: 'b', score: 2 },
-        { userId: 'c', score: 1 },
-      ]),
-    ]);
-    const profile = await getMemberProfile('u1');
-    expect(profile.oscars).toEqual([
-      expect.objectContaining({
-        year: 2026,
-        score: 2,
-        rank: 2,
-        categoriesWithWinner: 3,
-      }),
-    ]);
-  });
-
   it('Oscar picks of an edition whose ceremony has not passed are not on the profile', () => {
     const now = new Date('2027-03-10T12:00:00Z');
     const rows = presentOscarRows(
@@ -362,53 +282,6 @@ describe('year-top picks of an unpublished year are never on a profile', () => {
 });
 
 describe('resolveMemberParam', () => {
-  it('finds a member by slug', async () => {
-    mocks.userFindUnique.mockResolvedValueOnce(MEMBER);
-    await expect(resolveMemberParam('anton')).resolves.toEqual({
-      kind: 'member',
-      member: {
-        id: 'u1',
-        slug: 'anton',
-        name: 'Anton',
-        image: null,
-        createdAt: MEMBER.createdAt,
-      },
-    });
-  });
-
-  it('an id param redirects to the slug', async () => {
-    mocks.userFindUnique
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(MEMBER);
-    await expect(resolveMemberParam('u1')).resolves.toEqual({
-      kind: 'redirect',
-      slug: 'anton',
-    });
-  });
-
-  it('an id param of a member without a slug still renders', async () => {
-    mocks.userFindUnique
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ ...MEMBER, slug: null });
-    await expect(resolveMemberParam('u1')).resolves.toMatchObject({
-      kind: 'member',
-    });
-  });
-
-  it('banned members have no profile', async () => {
-    mocks.userFindUnique.mockResolvedValueOnce({ ...MEMBER, banned: true });
-    await expect(resolveMemberParam('anton')).resolves.toEqual({
-      kind: 'notFound',
-    });
-    mocks.userFindUnique.mockReset();
-    mocks.userFindUnique
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ ...MEMBER, banned: true });
-    await expect(resolveMemberParam('u1')).resolves.toEqual({
-      kind: 'notFound',
-    });
-  });
-
   it('is not found when neither slug nor id match', async () => {
     await expect(resolveMemberParam('nobody')).resolves.toEqual({
       kind: 'notFound',

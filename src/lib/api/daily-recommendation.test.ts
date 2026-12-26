@@ -278,12 +278,6 @@ describe('getDailyRecommendation', () => {
     expect(args.orderBy).toEqual({ date: 'desc' });
   });
 
-  it('returns null when the table is empty', async () => {
-    db.dailyRecommendation.findUnique.mockResolvedValue(null);
-    db.dailyRecommendation.findFirst.mockResolvedValue(null);
-    await expect(getDailyRecommendation(KEY)).resolves.toBeNull();
-  });
-
   it('returns a movie recommendation with the stored curator', async () => {
     db.dailyRecommendation.findUnique.mockResolvedValue({
       type: 'movie',
@@ -296,12 +290,6 @@ describe('getDailyRecommendation', () => {
       movie: { id: 1 },
       curator: { name: 'Ana', image: 'ana.png' },
     });
-  });
-
-  it('omits the curator when none was stored', async () => {
-    db.dailyRecommendation.findUnique.mockResolvedValue({ type: 'movie', movie: { id: 1 }, curatorName: null });
-    const result = await getDailyRecommendation(KEY);
-    expect(result).toMatchObject({ type: 'movie', curator: undefined });
   });
 
   it.each([

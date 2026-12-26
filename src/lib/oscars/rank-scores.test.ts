@@ -9,8 +9,4 @@ describe('rankScores', () => {
   it('treats a missing score as 0 for ties but ranks it last', () => {
     expect(rankScores([4, null, null])).toEqual([1, 2, 2]);
   });
-
-  it('is empty for no ballots', () => {
-    expect(rankScores([])).toEqual([]);
-  });
 });

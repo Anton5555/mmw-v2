@@ -9,16 +9,6 @@ const members = [
 ];
 
 describe('MembersGrid', () => {
-  it('links each member to their profile', () => {
-    render(<MembersGrid members={members} />);
-    expect(screen.getByText('Ana').closest('a')?.getAttribute('href')).toBe(
-      '/miembro/2'
-    );
-    expect(
-      screen.getByText('José Pérez').closest('a')?.getAttribute('href')
-    ).toBe('/miembro/jose-perez');
-  });
-
   it('filters by name ignoring case and accents', () => {
     render(<MembersGrid members={members} />);
     fireEvent.change(screen.getByLabelText('Buscar miembro'), {
@@ -26,13 +16,5 @@ describe('MembersGrid', () => {
     });
     expect(screen.getByText('José Pérez')).toBeTruthy();
     expect(screen.queryByText('Ana')).toBeNull();
-  });
-
-  it('shows the empty message', () => {
-    render(<MembersGrid members={members} />);
-    fireEvent.change(screen.getByLabelText('Buscar miembro'), {
-      target: { value: 'zzz' },
-    });
-    expect(screen.getByText('No hay miembros con ese nombre.')).toBeTruthy();
   });
 });

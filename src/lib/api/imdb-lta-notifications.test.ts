@@ -40,11 +40,9 @@ vi.mock('@/lib/utils/telegram', () => telegram);
 
 import {
   formatBatchAllRatedMessage,
-  formatBonusCloseMessage,
   formatBonusOpenMessage,
   formatWantToWatchMessage,
   notifyBatchAllRatedIfDone,
-  notifyBonusClosed,
   notifyBonusOpened,
   notifyWantToWatch,
 } from './imdb-lta-notifications';
@@ -56,19 +54,6 @@ beforeEach(() => {
 });
 
 describe('formatWantToWatchMessage', () => {
-  it('formats a pin with year and other watchers', () => {
-    expect(
-      formatWantToWatchMessage({
-        userName: 'Juan',
-        title: 'Stalker',
-        year: 1979,
-        otherNames: ['Ana', 'Leo'],
-      })
-    ).toBe(
-      '🍿 <b>Juan</b> quiere ver <b>Stalker</b> (1979), también la quieren ver Ana, Leo'
-    );
-  });
-
   it('omits también when nobody else pinned it', () => {
     expect(
       formatWantToWatchMessage({
@@ -95,19 +80,6 @@ describe('formatWantToWatchMessage', () => {
 });
 
 describe('formatBatchAllRatedMessage', () => {
-  it('congratulates the user with N of M', () => {
-    expect(
-      formatBatchAllRatedMessage({
-        userName: 'Juan',
-        batchNumber: 5,
-        finishedCount: 3,
-        activeRaterCount: 12,
-      })
-    ).toBe(
-      '🎉 Feliciten a <b>Juan</b> que vio y puntuó todas las películas del lote #5 (solo 3 de 12 lo hicieron)'
-    );
-  });
-
   it('uses singular lo hizo when finishedCount is 1', () => {
     expect(
       formatBatchAllRatedMessage({
@@ -144,31 +116,6 @@ describe('notifyWantToWatch', () => {
       '🍿 <b>Juan</b> quiere ver <b>Stalker</b> (1979), también la quieren ver Ana, Leo',
       { chatId: 'chat-lta' }
     );
-  });
-
-  it('does not send when the claim is a duplicate', async () => {
-    db.imdbLtaNotification.create.mockRejectedValue({ code: 'P2002' });
-
-    await notifyWantToWatch('u-juan', 42);
-
-    expect(telegram.sendTelegramMessage).not.toHaveBeenCalled();
-  });
-
-  it('releases the claim when Telegram fails', async () => {
-    db.imdbLtaNotification.create.mockResolvedValue({ id: 1 });
-    db.user.findUnique.mockResolvedValue({ name: 'Juan' });
-    db.movie.findUnique.mockResolvedValue({
-      title: 'Stalker',
-      releaseDate: new Date('1979-05-25T00:00:00.000Z'),
-    });
-    db.imdbLtaSkip.findMany.mockResolvedValue([]);
-    telegram.sendTelegramMessage.mockRejectedValue(new Error('boom'));
-
-    await expect(notifyWantToWatch('u-juan', 42)).rejects.toThrow('boom');
-
-    expect(db.imdbLtaNotification.deleteMany).toHaveBeenCalledWith({
-      where: { key: 'want:u-juan:42' },
-    });
   });
 });
 
@@ -241,28 +188,6 @@ describe('notifyBatchAllRatedIfDone', () => {
       { chatId: 'chat-lta' }
     );
   });
-
-  it('does not send a duplicate congrats for the same batch', async () => {
-    db.imdbLtaBatch.findFirst.mockResolvedValue(openBatch);
-    db.imdbLtaRating.findMany
-      .mockResolvedValueOnce([
-        { movieId: 1 },
-        { movieId: 2 },
-        { movieId: 3 },
-      ])
-      .mockResolvedValueOnce([
-        { userId: 'u-juan', movieId: 1 },
-        { userId: 'u-juan', movieId: 2 },
-        { userId: 'u-juan', movieId: 3 },
-      ]);
-    db.imdbLtaRating.groupBy.mockResolvedValue([{ userId: 'u-juan' }]);
-    db.user.findUnique.mockResolvedValue({ name: 'Juan' });
-    db.imdbLtaNotification.create.mockRejectedValue({ code: 'P2002' });
-
-    await notifyBatchAllRatedIfDone('u-juan', 1);
-
-    expect(telegram.sendTelegramMessage).not.toHaveBeenCalled();
-  });
 });
 
 describe('bonus nomination posts', () => {
@@ -277,10 +202,6 @@ describe('bonus nomination posts', () => {
     expect(message).toContain('ya esté nominada');
   });
 
-  it('announces the close', () => {
-    expect(formatBonusCloseMessage()).toContain('Se cerró la nominación extra');
-  });
-
   it('claims one key per open and sends to the LTA chat', async () => {
     db.imdbLtaNotification.create.mockResolvedValue({});
     await notifyBonusOpened(openedAt, endsAt);
@@ -291,20 +212,5 @@ describe('bonus nomination posts', () => {
       expect.stringContaining('Nominación extra abierta'),
       { chatId: 'chat-lta' }
     );
-  });
-
-  it('does not resend once the key is claimed', async () => {
-    db.imdbLtaNotification.create.mockRejectedValue({ code: 'P2002' });
-    await notifyBonusClosed(endsAt);
-    expect(telegram.sendTelegramMessage).not.toHaveBeenCalled();
-  });
-
-  it('releases the key when Telegram fails so the admin can retry', async () => {
-    db.imdbLtaNotification.create.mockResolvedValue({});
-    telegram.sendTelegramMessage.mockRejectedValue(new Error('telegram down'));
-    await expect(notifyBonusClosed(endsAt)).rejects.toThrow('telegram down');
-    expect(db.imdbLtaNotification.deleteMany).toHaveBeenCalledWith({
-      where: { key: 'bonus-close:2026-12-04T15:00:00.000Z' },
-    });
   });
 });

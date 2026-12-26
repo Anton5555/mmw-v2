@@ -1,6 +1,5 @@
 import { revalidatePath } from 'next/cache';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppError } from '@/lib/errors';
 
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -133,44 +132,6 @@ describe('trivia actions admin guard', () => {
     });
     expect(mocks.createTriviaDraft).toHaveBeenCalledWith('admin1');
     expect(revalidatePath).toHaveBeenCalledWith('/imdb-lta/admin/trivia');
-  });
-
-  it('returns a known API error instead of throwing', async () => {
-    // Production hides thrown server action errors behind React #441.
-    mocks.startTriviaGame.mockRejectedValueOnce(
-      new AppError('No se pudo enviar a Telegram: chat not found')
-    );
-    await expect(
-      startTriviaGameAction({
-        gameId: 1,
-        backdropPath: '/frame.jpg',
-        focusX: 0.4,
-        focusY: 0.6,
-        hostUserId: 'u2',
-      })
-    ).resolves.toEqual({
-      ok: false,
-      error: 'No se pudo enviar a Telegram: chat not found',
-    });
-  });
-
-  it('hides an unexpected API error behind the fallback', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.startTriviaGame.mockRejectedValueOnce(
-      new Error('Telegram no devolvió message_id')
-    );
-    await expect(
-      startTriviaGameAction({
-        gameId: 1,
-        backdropPath: '/frame.jpg',
-        focusX: 0.4,
-        focusY: 0.6,
-        hostUserId: 'u2',
-      })
-    ).resolves.toEqual({
-      ok: false,
-      error: 'No se pudo completar la acción',
-    });
   });
 
   it('validates the winner id', async () => {

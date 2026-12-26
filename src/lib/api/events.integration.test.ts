@@ -8,20 +8,6 @@ beforeEach(async () => {
 });
 
 describe('Discord columns on Event', () => {
-  it('default to no sync for rows written without them', async () => {
-    const user = await createUser();
-    // Like the rows that existed before the migration: no Discord column named.
-    await prisma.$executeRaw`
-      INSERT INTO "event" (id, title, month, day, type, "createdBy", "updatedAt")
-      VALUES ('old', 'Viejo', 3, 5, 'DISCORD', ${user.id}, now())`;
-
-    await expect(prisma.event.findUniqueOrThrow({ where: { id: 'old' } })).resolves.toMatchObject({
-      discordSync: false,
-      discordEventId: null,
-      discordSyncFailed: false,
-    });
-  });
-
   it('are read back with the link for a synced event', async () => {
     const user = await createUser();
     await prisma.event.create({

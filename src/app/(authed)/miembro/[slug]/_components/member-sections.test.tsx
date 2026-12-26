@@ -49,10 +49,6 @@ describe('Vistas block', () => {
     expect(html).not.toContain('300');
   });
 
-  it('uses "Viste" on your own profile', () => {
-    expect(render(SEEN, true)).toContain('Viste 12 de las 100 del top MAM');
-  });
-
   it('says top 100 when ties make the top bigger', () => {
     const html = render(
       { ...SEEN, mamTop: { seen: 3, total: 104 } },

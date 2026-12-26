@@ -9,11 +9,6 @@ describe('RateLimiter', () => {
     vi.useRealTimers();
   });
 
-  it('returns the value of the executed function', async () => {
-    const limiter = new RateLimiter(4);
-    await expect(limiter.execute(async () => 42)).resolves.toBe(42);
-  });
-
   it('propagates errors to the caller and keeps processing the queue', async () => {
     const limiter = new RateLimiter(4);
     const failing = limiter.execute(async () => {

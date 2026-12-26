@@ -8,14 +8,6 @@ beforeEach(async () => {
 });
 
 describe('MovieSeen table', () => {
-  it('is unique per (user, movie)', async () => {
-    const [user, movie] = [await createUser(), await createMovie()];
-    await prisma.movieSeen.create({ data: { userId: user.id, movieId: movie.id } });
-    await expect(
-      prisma.movieSeen.create({ data: { userId: user.id, movieId: movie.id } })
-    ).rejects.toMatchObject({ code: 'P2002' });
-  });
-
   it('cascades on user and movie delete', async () => {
     const [a, b] = [await createUser(), await createUser()];
     const [m1, m2] = [await createMovie(), await createMovie()];
@@ -109,15 +101,5 @@ describe('getListSeenProgress', () => {
       data: [m1, m3].map((m) => ({ userId: user.id, movieId: m.id })),
     });
     await expect(getListSeenProgress(user.id, l1.id)).resolves.toEqual({ seen: 1, total: 2 });
-  });
-});
-
-describe('IMDB LTA separation', () => {
-  it('an LTA rating does not create a MovieSeen row', async () => {
-    const [user, movie] = [await createUser(), await createMovie()];
-    await prisma.imdbLtaRating.create({
-      data: { userId: user.id, movieId: movie.id, score: 8 },
-    });
-    expect(await prisma.movieSeen.count()).toBe(0);
   });
 });

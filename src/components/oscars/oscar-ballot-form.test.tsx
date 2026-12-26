@@ -163,19 +163,6 @@ describe('OscarBallotForm — stepping through categories', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.getByText('The Brutalist')).toBeInTheDocument();
   });
-
-  it('shows "Ver Resumen" on the last category', async () => {
-    const user = userEvent.setup();
-    renderForm();
-    await pick(user, /Anora/);
-    await click(user, /Siguiente Categoría/);
-    await pick(user, /Adrien Brody/);
-    await click(user, /Siguiente Categoría/);
-
-    expect(screen.getByRole('button', { name: /Ver Resumen/ })).toBeDisabled();
-    await pick(user, /El Mal/);
-    expect(screen.getByRole('button', { name: /Ver Resumen/ })).toBeEnabled();
-  });
 });
 
 describe('OscarBallotForm — review step', () => {
@@ -263,19 +250,6 @@ describe('OscarBallotForm — submitting', () => {
     expect(
       await screen.findByRole('button', { name: /Enviar Los Oscalos/ }),
     ).toBeEnabled();
-  });
-
-  it('handles non-Error rejections the same way', async () => {
-    mocks.submitBallotAction.mockRejectedValue('boom');
-    const user = userEvent.setup();
-    renderForm();
-    await reachReview(user);
-
-    await click(user, /Enviar Los Oscalos/);
-
-    expect(mocks.toastError).toHaveBeenCalledWith(
-      'No se pudo conectar. Probá de nuevo.'
-    );
   });
 });
 

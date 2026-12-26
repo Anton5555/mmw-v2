@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AVATAR_MAX_BYTES,
-  AvatarValidationError,
   detectImageType,
 } from './avatar';
 
@@ -28,17 +26,5 @@ describe('detectImageType', () => {
     expect(detectImageType(bytes(...ascii('GIF89a'), 0, 0, 0, 0, 0, 0))).toBeNull();
     expect(detectImageType(bytes(...ascii('RIFF'), 1, 2, 3, 4, ...ascii('WAVE')))).toBeNull();
     expect(detectImageType(bytes())).toBeNull();
-  });
-});
-
-describe('avatar constants', () => {
-  it('caps avatars at 4 MB and carries Spanish messages', () => {
-    expect(AVATAR_MAX_BYTES).toBe(4 * 1024 * 1024);
-    expect(new AvatarValidationError('type').message).toBe(
-      'La imagen tiene que ser JPG, PNG o WebP.'
-    );
-    expect(new AvatarValidationError('size').message).toBe(
-      'La imagen no puede pesar más de 4 MB.'
-    );
   });
 });

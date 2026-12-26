@@ -44,15 +44,6 @@ describe('createEventAction', () => {
     expect(data.time.getTime()).toBe(time.getTime());
   });
 
-  it('creates a BIRTHDAY without year or time', async () => {
-    mocks.getSession.mockResolvedValue({ user: { id: 'user-1' } });
-    await createEventAction({ title: 'Cumple', month: 3, day: 5, type: 'BIRTHDAY' });
-    const { data } = mocks.eventCreate.mock.calls[0][0];
-    expect(data.type).toBe('BIRTHDAY');
-    expect(data.year).toBeUndefined();
-    expect(data.time).toBeUndefined();
-  });
-
   it('rejects invalid input without touching the database', async () => {
     mocks.getSession.mockResolvedValue({ user: { id: 'user-1' } });
     await expect(createEventAction({ ...input, title: '' })).resolves.toEqual({

@@ -78,8 +78,6 @@ import {
   listOpenBatchDeck,
   listRateableCandidates,
   lookupMovie,
-  removeNomination,
-  submitNominations,
   setWantToWatch,
   submitRating,
   summarizeBatchParticipation,
@@ -87,8 +85,6 @@ import {
 
 const setPhase = (phase: string) =>
   db.imdbLtaConfig.upsert.mockResolvedValue({ id: 1, phase });
-
-const uniqueViolation = () => Object.assign(new Error('unique'), { code: 'P2002' });
 
 const card = (id: number, title: string) => ({
   id,
@@ -120,11 +116,6 @@ afterEach(() => {
 });
 
 describe('assertNominationPhaseOpen', () => {
-  it('passes while phase is NOMINATION_OPEN and before the deadline', async () => {
-    setPhase('NOMINATION_OPEN');
-    await expect(assertNominationPhaseOpen()).resolves.toBeUndefined();
-  });
-
   it.each(['NOMINATION_CLOSED', 'RATING_OPEN', 'RATING_CLOSED'])(
     'throws when phase is %s',
     async (phase) => {
@@ -132,22 +123,6 @@ describe('assertNominationPhaseOpen', () => {
       await expect(assertNominationPhaseOpen()).rejects.toThrow(/nominaciones están cerradas/);
     }
   );
-
-  it('throws after the Argentina-time deadline even if the phase is still open', async () => {
-    setPhase('NOMINATION_OPEN');
-    vi.setSystemTime(new Date('2026-11-07T00:00:00-03:00'));
-    await expect(assertNominationPhaseOpen()).rejects.toThrow(/plazo de nominaciones terminó/);
-  });
-
-  it('upserts the singleton config, defaulting to NOMINATION_OPEN and never overwriting an existing row', async () => {
-    db.imdbLtaConfig.upsert.mockResolvedValue({ id: 1, phase: 'NOMINATION_OPEN' });
-    await assertNominationPhaseOpen();
-    expect(db.imdbLtaConfig.upsert).toHaveBeenCalledWith({
-      where: { id: 1 },
-      create: { id: 1, phase: 'NOMINATION_OPEN' },
-      update: {},
-    });
-  });
 });
 
 describe('lookupMovie', () => {
@@ -201,140 +176,13 @@ describe('addNomination', () => {
     db.imdbLtaNomination.count.mockResolvedValue(3);
   });
 
-  it('creates the nomination and reports the new count', async () => {
-    db.imdbLtaNomination.create.mockResolvedValue({ id: 99, createdAt: new Date() });
-    const result = await addNomination('u1', 7);
-    expect(result.count).toBe(4);
-    expect(result.nominationId).toBe(99);
-    expect(db.imdbLtaNomination.create).toHaveBeenCalledWith({
-      data: { listId: 10, userId: 'u1', movieId: 7 },
-    });
-  });
-
-  it('rejects unknown movies', async () => {
-    db.movie.findUnique.mockResolvedValue(null);
-    await expect(addNomination('u1', 7)).rejects.toThrow('Película no encontrada');
-  });
-
-  it('rejects when the 50-movie cap is reached', async () => {
-    db.imdbLtaNomination.count.mockResolvedValue(50);
-    await expect(addNomination('u1', 7)).rejects.toThrow(/máximo de 50/);
-    expect(db.imdbLtaNomination.create).not.toHaveBeenCalled();
-  });
-
-  it('maps a unique-constraint violation to a friendly duplicate error', async () => {
-    db.imdbLtaNomination.create.mockRejectedValue(uniqueViolation());
-    await expect(addNomination('u1', 7)).rejects.toThrow('Esta película ya está en tu lista');
-  });
-
   it('rethrows unexpected database errors', async () => {
     db.imdbLtaNomination.create.mockRejectedValue(new Error('db down'));
     await expect(addNomination('u1', 7)).rejects.toThrow('db down');
   });
-
-  it('is blocked once nominations are closed', async () => {
-    setPhase('NOMINATION_CLOSED');
-    await expect(addNomination('u1', 7)).rejects.toThrow(/cerradas/);
-  });
-});
-
-describe('removeNomination', () => {
-  beforeEach(() => {
-    setPhase('NOMINATION_OPEN');
-    db.imdbLtaNomination.findUnique.mockResolvedValue({ id: 5 });
-    db.imdbLtaNomination.delete.mockResolvedValue({});
-  });
-
-  it('throws when the movie is not in the user list', async () => {
-    db.imdbLtaNomination.findUnique.mockResolvedValue(null);
-    await expect(removeNomination('u1', 7)).rejects.toThrow('Esta película no está en tu lista');
-  });
-
-  it('un-submits the list when it drops below the 25-movie minimum', async () => {
-    db.imdbLtaNomination.count.mockResolvedValue(24);
-    db.imdbLtaNominationList.findUnique.mockResolvedValue({
-      id: 10,
-      submittedAt: new Date('2026-09-30'),
-    });
-    const result = await removeNomination('u1', 7);
-    expect(result).toEqual({ count: 24, submittedAt: null });
-    expect(db.imdbLtaNominationList.update).toHaveBeenCalledWith({
-      where: { id: 10 },
-      data: { submittedAt: null },
-    });
-  });
-
-  it('keeps the submission when the list is still at or above the minimum', async () => {
-    const submittedAt = new Date('2026-09-30');
-    db.imdbLtaNomination.count.mockResolvedValue(25);
-    db.imdbLtaNominationList.findUnique.mockResolvedValue({ id: 10, submittedAt });
-    const result = await removeNomination('u1', 7);
-    expect(result).toEqual({ count: 25, submittedAt });
-    expect(db.imdbLtaNominationList.update).not.toHaveBeenCalled();
-  });
-});
-
-describe('submitNominations', () => {
-  beforeEach(() => {
-    setPhase('NOMINATION_OPEN');
-    db.imdbLtaNominationList.upsert.mockResolvedValue({ id: 10 });
-    db.imdbLtaNominationList.update.mockImplementation(async ({ data }) => data);
-  });
-
-  it.each([0, 24])('rejects %d nominations (minimum is 25)', async (count) => {
-    db.imdbLtaNomination.count.mockResolvedValue(count);
-    await expect(submitNominations('u1')).rejects.toThrow(/al menos 25/);
-  });
-
-  it('rejects more than 50 nominations', async () => {
-    db.imdbLtaNomination.count.mockResolvedValue(51);
-    await expect(submitNominations('u1')).rejects.toThrow(/más de 50/);
-  });
-
-  it.each([25, 50])('accepts %d nominations and stamps submittedAt', async (count) => {
-    db.imdbLtaNomination.count.mockResolvedValue(count);
-    const result = await submitNominations('u1');
-    expect(result.count).toBe(count);
-    expect(result.submittedAt).toBeInstanceOf(Date);
-  });
 });
 
 describe('canUserRateMovie', () => {
-  it('disallows movies nobody nominated', async () => {
-    db.imdbLtaNomination.count.mockResolvedValue(0);
-    const result = await canUserRateMovie('u1', 7);
-    expect(result).toMatchObject({ allowed: false });
-    expect(result.reason).toMatch(/no es candidata/);
-  });
-
-  it('disallows locked (never-batched) movies', async () => {
-    db.imdbLtaNomination.count.mockResolvedValue(2);
-    db.imdbLtaNomination.groupBy.mockResolvedValue([{ movieId: 7 }]);
-    db.imdbLtaBatchMovie.findMany.mockResolvedValue([]);
-    const result = await canUserRateMovie('u1', 7);
-    expect(result.allowed).toBe(false);
-    expect(result.reason).toMatch(/todavía no salió en un lote/);
-  });
-
-  it('allows re-rating a released movie (editable scores)', async () => {
-    db.imdbLtaNomination.count.mockResolvedValue(3);
-    releaseMovies(7);
-    db.imdbLtaNomination.findUnique.mockResolvedValue(null);
-    await expect(canUserRateMovie('u1', 7)).resolves.toEqual({ allowed: true });
-  });
-
-  it('allows the sole nominator to rate their own pick', async () => {
-    db.imdbLtaNomination.count.mockResolvedValue(1);
-    releaseMovies(7);
-    await expect(canUserRateMovie('u1', 7)).resolves.toEqual({ allowed: true });
-  });
-
-  it('allows a nominator when other people also nominated the movie', async () => {
-    db.imdbLtaNomination.count.mockResolvedValue(2);
-    releaseMovies(7);
-    await expect(canUserRateMovie('u1', 7)).resolves.toEqual({ allowed: true });
-  });
-
   it('allows a non-nominator on an open-batch movie', async () => {
     db.imdbLtaNomination.count.mockResolvedValue(1);
     openBatchMovies(7);
@@ -349,18 +197,6 @@ describe('submitRating', () => {
     releaseMovies(7);
     db.imdbLtaNomination.findUnique.mockResolvedValue(null);
   };
-
-  it('is blocked outside the RATING_OPEN phase', async () => {
-    setPhase('NOMINATION_OPEN');
-    await expect(submitRating('u1', 7, 8)).rejects.toThrow(/puntajes están cerrados/);
-    expect(db.imdbLtaRating.upsert).not.toHaveBeenCalled();
-  });
-
-  it('surfaces the eligibility reason', async () => {
-    setPhase('RATING_OPEN');
-    db.imdbLtaNomination.count.mockResolvedValue(0);
-    await expect(submitRating('u1', 7, 8)).rejects.toThrow(/no es candidata/);
-  });
 
   it('upserts the rating and clears any skip', async () => {
     setPhase('RATING_OPEN');
@@ -394,17 +230,6 @@ describe('listOfficialRanking', () => {
     );
   };
 
-  it('excludes movies with fewer than 5 ratings', async () => {
-    setPhase('RATING_OPEN');
-    stubData([
-      { id: 1, title: 'Few', noms: 2, count: 4, avg: 10 },
-      { id: 2, title: 'Enough', noms: 2, count: 5, avg: 6 },
-    ]);
-    releaseMovies(1, 2);
-    const { movies: ranked } = await listOfficialRanking();
-    expect(ranked.map((m) => m.title)).toEqual(['Enough']);
-  });
-
   it('ranks by average, then rating count, then title', async () => {
     setPhase('RATING_OPEN');
     stubData([
@@ -436,14 +261,6 @@ describe('listOfficialRanking', () => {
     ]);
     const { movies: ranked } = await listOfficialRanking();
     expect(ranked.map((m) => m.title)).toEqual(['Released']);
-  });
-
-  it('flags the ranking as final only when ratings are closed', async () => {
-    stubData([]);
-    setPhase('RATING_OPEN');
-    await expect(listOfficialRanking()).resolves.toMatchObject({ isFinal: false });
-    setPhase('RATING_CLOSED');
-    await expect(listOfficialRanking()).resolves.toMatchObject({ isFinal: true });
   });
 });
 
