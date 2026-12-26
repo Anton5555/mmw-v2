@@ -106,3 +106,38 @@ jobs:
         with:
           path: .next/cache
           key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+
+  # Each master push saves a ~600 MB Next.js cache and only the newest is ever
+  # restored. Without pruning they fill the 10 GB repo limit, and GitHub evicts
+  # the dependency caches to make room. Three are kept, so a run that is still
+  # downloading an older one doesn't lose it. A separate job, so the token that
+  # can delete caches never reaches the jobs that run the repo's code.
+  prune-caches:
+    name: Prune build caches
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      KEEP: 3
+    steps:
+      - name: Delete all but the newest Next.js caches
+        run: |
+          old=$(gh cache list --ref refs/heads/master --key nextjs- \
+            --sort created_at --order desc --limit 100 \
+            --json id,key,createdAt \
+            --jq ".[$KEEP:][] | \"\(.id) \(.createdAt) \(.key)\"")
+          if [ -z "$old" ]; then echo "Nothing to prune."; exit 0; fi
+          while read -r id created key; do
+            if out=$(gh api -X DELETE "repos/$GH_REPO/actions/caches/$id" 2>&1); then
+              echo "Deleted $created $key"
+            elif [[ "$out" == *"HTTP 404"* ]]; then
+              echo "Already gone: $created $key" # another master run pruned it
+            else
+              echo "::error::Could not delete $key: $out"
+              exit 1
+            fi
+          done <<< "$old"
