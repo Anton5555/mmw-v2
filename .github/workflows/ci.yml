@@ -37,19 +37,43 @@ jobs:
       - run: pnpm knip
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
 
-  test:
-    name: Unit tests
+  # Split by test file across two machines: most of the time is per-file
+  # overhead (imports, jsdom), which more workers on one runner don't fix.
+  unit:
+    name: Unit tests (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
+    strategy:
+      # Let the other half finish, so one red run shows every failing test.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - run: pnpm test:coverage
+      - run: pnpm test:coverage --shard=${{ matrix.shard }}/2
+      # Each half reports only the lines its own tests reach.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: coverage
+          name: coverage-${{ matrix.shard }}
           path: coverage/
           if-no-files-found: ignore
+
+  # The required check on master is called "Unit tests", so this name must stay.
+  # `always()` matters: GitHub counts a skipped required check as passed, and
+  # without it this job would be skipped when a half fails.
+  test:
+    name: Unit tests
+    needs: unit
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Both halves passed
+        env:
+          RESULT: ${{ needs.unit.result }}
+        run: |
+          echo "Unit test halves: $RESULT"
+          [ "$RESULT" = success ]
 
   integration:
     name: Integration tests
