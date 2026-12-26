@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import type { Prisma } from '@generated/prisma/client';
 import { IMDB_ID_REGEX } from '@/lib/validations/imdb-lta';
 
 const MIN_SEARCH_LENGTH = 2;
@@ -34,6 +35,23 @@ export function normalizeSearchQuery(raw: string) {
 
 export function isImdbIdQuery(query: string) {
   return IMDB_ID_REGEX.test(query);
+}
+
+/**
+ * Filter for the free-text title box on MAM and Top del Año. `tt` followed by
+ * digits, even a partial ID, matches `imdbId`; anything else matches titles.
+ */
+export function titleSearchWhere(title: string): Prisma.MovieWhereInput {
+  const trimmed = title.trim();
+  if (/^tt\d+$/i.test(trimmed)) {
+    return { imdbId: { contains: trimmed, mode: 'insensitive' } };
+  }
+  return {
+    OR: [
+      { title: { contains: title, mode: 'insensitive' } },
+      { originalTitle: { contains: title, mode: 'insensitive' } },
+    ],
+  };
 }
 
 /**

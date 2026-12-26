@@ -5,6 +5,7 @@ import {
   type YearTopMovieQuery,
   type YearTopMovieWithPicks,
 } from '@/lib/validations/year-top';
+import { titleSearchWhere } from '@/lib/api/movie-search';
 import { Prisma, YearTopPickType } from '@generated/prisma/client';
 
 /**
@@ -178,12 +179,7 @@ export async function getYearTopMovies(query: YearTopMovieQuery) {
       // Build where clause for dual movies
       const movieWhereClause: Prisma.MovieWhereInput = {
         id: { in: dualMovieIds },
-        ...(title && {
-          OR: [
-            { title: { contains: title, mode: 'insensitive' } },
-            { originalTitle: { contains: title, mode: 'insensitive' } },
-          ],
-        }),
+        ...(title && { AND: [titleSearchWhere(title)] }),
         ...(imdb && {
           imdbId: { contains: imdb, mode: 'insensitive' },
         }),
@@ -295,12 +291,7 @@ export async function getYearTopMovies(query: YearTopMovieQuery) {
           },
         },
       }),
-      ...(title && {
-        OR: [
-          { title: { contains: title, mode: 'insensitive' } },
-          { originalTitle: { contains: title, mode: 'insensitive' } },
-        ],
-      }),
+      ...(title && { AND: [titleSearchWhere(title)] }),
       ...(imdb && {
         imdbId: { contains: imdb, mode: 'insensitive' },
       }),
