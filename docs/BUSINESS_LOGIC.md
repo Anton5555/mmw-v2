@@ -18,6 +18,8 @@ The main grid (`getMamMovies`) shows movies with `mamTotalPicks > 0`, hides spec
 
 The country filter (`getMamCountriesWithMovieCounts`) only counts movies with `mamTotalPicks > 0`, so it matches the main grid.
 
+The search box on the MAM and Top del Año grids matches title or original title; `tt` plus digits, even a partial ID, matches the IMDb ID instead. It combines with the phone's separate IMDB ID filter (both must match).
+
 `/mam/special-mentions` lists movies that have at least one special mention. It does not require `mamTotalPicks > 0`.
 
 `pnpm mam:refresh-scores` recomputes the cached columns from **every** `MamPick` row, including special mentions. Because those rows score 0, they do not add points, but they do increase `mamTotalPicks` and lower `mamAverageScore`. `mamRank` is then a dense rank of movies with `mamTotalPicks > 0`, ordered by points, pick count, title.

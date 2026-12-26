@@ -13,6 +13,7 @@ import {
   isImdbIdQuery,
   normalizeSearchQuery,
   searchMovies,
+  titleSearchWhere,
 } from './movie-search';
 
 beforeEach(() => {
@@ -39,6 +40,33 @@ describe('isImdbIdQuery', () => {
     expect(isImdbIdQuery('tt12345678')).toBe(true);
     expect(isImdbIdQuery('tt123')).toBe(false);
     expect(isImdbIdQuery('heat')).toBe(false);
+  });
+});
+
+describe('titleSearchWhere', () => {
+  const imdbFilter = (id: string) => ({
+    imdbId: { contains: id, mode: 'insensitive' },
+  });
+  const titleFilter = (text: string) => ({
+    OR: [
+      { title: { contains: text, mode: 'insensitive' } },
+      { originalTitle: { contains: text, mode: 'insensitive' } },
+    ],
+  });
+
+  it('matches the IMDb id for a full or partial id', () => {
+    expect(titleSearchWhere('tt0068646')).toEqual(imdbFilter('tt0068646'));
+    expect(titleSearchWhere('tt00686')).toEqual(imdbFilter('tt00686'));
+  });
+
+  it('accepts uppercase and surrounding spaces', () => {
+    expect(titleSearchWhere('  TT0068646 ')).toEqual(imdbFilter('TT0068646'));
+  });
+
+  it('searches titles for any other text, unchanged', () => {
+    for (const text of ['El padrino ', '1917', 'tt']) {
+      expect(titleSearchWhere(text)).toEqual(titleFilter(text));
+    }
   });
 });
 

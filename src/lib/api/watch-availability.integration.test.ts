@@ -233,6 +233,17 @@ describe('getMamMovies with a watch filter', () => {
 
     expect(result.pagination.totalCount).toBe(2);
   });
+
+  it('an IMDb id typed as title finds the film and still combines with the imdb filter', async () => {
+    const wanted = await mamMovie({ mamRank: 1 });
+    const other = await mamMovie({ mamRank: 2 });
+
+    const byTitle = await getMamMovies({ ...baseQuery, title: wanted.imdbId });
+    const both = await getMamMovies({ ...baseQuery, title: wanted.imdbId, imdb: other.imdbId });
+
+    expect(ids(byTitle.movies)).toEqual([wanted.id]);
+    expect(both.movies).toEqual([]);
+  });
 });
 
 async function closedBatch(number: number, movieIds: number[]) {

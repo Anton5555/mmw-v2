@@ -4,6 +4,7 @@ import {
   type MamMovieQuery,
   type MamMovieWithPicks,
 } from '@/lib/validations/mam';
+import { titleSearchWhere } from '@/lib/api/movie-search';
 import { Prisma } from '@generated/prisma/client';
 import { availabilityWhere } from '@/lib/api/watch-availability';
 
@@ -152,12 +153,7 @@ export async function getMamMovies(query: MamMovieQuery) {
         },
       },
     }),
-    ...(title && {
-      OR: [
-        { title: { contains: title, mode: 'insensitive' } },
-        { originalTitle: { contains: title, mode: 'insensitive' } },
-      ],
-    }),
+    ...(title && { AND: [titleSearchWhere(title)] }),
     ...(imdb && {
       imdbId: { contains: imdb, mode: 'insensitive' },
     }),
@@ -409,12 +405,7 @@ export async function getUserMamPicks(userId: string, query: MamMovieQuery) {
         isSpecialMention: false, // Exclude special mentions from personal list
       },
     },
-    ...(title && {
-      OR: [
-        { title: { contains: title, mode: 'insensitive' } },
-        { originalTitle: { contains: title, mode: 'insensitive' } },
-      ],
-    }),
+    ...(title && { AND: [titleSearchWhere(title)] }),
     ...(imdb && {
       imdbId: { contains: imdb, mode: 'insensitive' },
     }),
@@ -618,12 +609,7 @@ export async function getSpecialMentions(query: MamMovieQuery) {
         }),
       },
     },
-    ...(title && {
-      OR: [
-        { title: { contains: title, mode: 'insensitive' } },
-        { originalTitle: { contains: title, mode: 'insensitive' } },
-      ],
-    }),
+    ...(title && { AND: [titleSearchWhere(title)] }),
     ...(imdb && {
       imdbId: { contains: imdb, mode: 'insensitive' },
     }),
