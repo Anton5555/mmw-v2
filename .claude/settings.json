@@ -1,5 +1,16 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "extraKnownMarketplaces": {
+    "simple-workflow": {
+      "source": {
+        "source": "github",
+        "repo": "Anton5555/simple-workflow"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "simple@simple-workflow": true
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -8,21 +19,10 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-bash.mjs"],
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-bash.mjs"
+            ],
             "timeout": 10
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write|MultiEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/lint-file.mjs"],
-            "timeout": 30
           }
         ]
       }

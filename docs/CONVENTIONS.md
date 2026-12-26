@@ -18,6 +18,7 @@
 - Do not pass whole Prisma rows into client components. Pass the fields the client renders.
 - Independent fetches in one function should start together (`Promise.all`). The IMDB LTA candidate loader already does this; match it.
 - For errors you catch and handle, `console.error` on the server reaches Sentry; on the client, call `Sentry.captureException`. Server actions are the exception to "catch it yourself": `serverAction` logs the error with the action name as the Sentry tag `action`.
+- For a `<label>` that wraps bare text and an input, space them with `grid gap-2`, not `space-y-*`: `space-y` skips text nodes, so the input ends up touching its label.
 - Client filter and pagination state goes through nuqs, not `useState`, when it should survive a reload.
 
 ### Server action errors

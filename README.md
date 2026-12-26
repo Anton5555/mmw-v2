@@ -27,8 +27,8 @@ A private platform for a film club of about 40 members. It runs the club's yearl
 
 Features are built with Claude Code agents, inside guardrails I designed. More than 170 PRs have been merged since January 2026.
 
-- **`/feature` pipeline** ([`.claude/skills/feature`](.claude/skills/feature/SKILL.md)): Opus asks questions and writes a plan, and I approve it. An `implementer` agent builds it, a `checks` agent runs typecheck, lint and tests, and a `reviewer` agent reviews every change. Large changes get a written plan in [`docs/plans/`](docs/plans/).
-- **Hooks as guardrails**: a Stop hook keeps the implementer going until `pnpm typecheck` passes, a file hook lints each edit, and a Bash guard blocks dangerous commands.
+- **`/simple:feature` pipeline**, from my Claude Code plugin Simple Workflow and configured for this repo in [`.claude/simple-workflow.json`](.claude/simple-workflow.json): Opus asks questions and writes a plan, and I approve it. An `implementer` agent builds it, a `checks` agent runs typecheck, lint and tests, changes that could break the running app are tried in a browser, and a `reviewer` agent reviews every change. Large changes get a written plan in [`docs/plans/`](docs/plans/).
+- **Hooks as guardrails**: when the implementer finishes, a hook runs `pnpm typecheck` and sends any errors back to it, another lints each edited file, and a [Bash guard](.claude/hooks/guard-bash.mjs) blocks dangerous commands.
 - **Docs the agents can trust**: [`CLAUDE.md`](CLAUDE.md) holds the non-obvious rules. Product rules are in [`docs/BUSINESS_LOGIC.md`](docs/BUSINESS_LOGIC.md), and decisions with their rejected alternatives are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 - **I stay the merge gate**: every change ends as a PR, agents never merge or push to `master`, and I review before merging.
 

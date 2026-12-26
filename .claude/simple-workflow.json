@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "level": "standard",
+  "baseBranch": "master",
+  "protectedBranches": ["master"],
+  "commands": {
+    "typecheck": "pnpm typecheck",
+    "lint": "pnpm lint",
+    "test": "pnpm test",
+    "testFiles": "pnpm vitest run {files}",
+    "integration": "pnpm test:integration",
+    "lintFile": "node node_modules/oxlint/bin/oxlint --quiet {file}",
+    "lintFilePattern": "\\.(c|m)?[jt]sx?$"
+  },
+  "browser": {
+    "mode": "ask",
+    "start": "pnpm dev",
+    "url": "http://localhost:3000",
+    "notes": "Check that DATABASE_URL is on localhost before writing anything. The local database (Postgres 17, port 5433) is often stopped, and then every page fails with ECONNREFUSED. Start it before the app, without changing any data, with the pg_ctl in %LOCALAPPDATA%\\pgsql17\\pgsql\\bin: `pg_ctl -D <data> -l <log> -o \"-p 5433\" -w start`, where <data> is %LOCALAPPDATA%\\pgsql17\\data and <log> is %LOCALAPPDATA%\\pgsql17\\postgres.log. If you started it, stop it when the test ends (`pg_ctl -D <data> -m fast stop`). The Postgres on port 5432 is a different one: leave it alone. Do not run scripts/db/refresh-dev-db.ps1 to start it, because that replaces the data. Sign-in: the local database has scrubbed userN@mmw.test accounts (see scripts/db/scrub-dev-db.sql); some are admins, so member and admin views can both be tried. Treat file storage, Telegram and email as live, even locally: a local database does not isolate them. Without asking the user first, do not upload, replace or remove an image, do not trigger a password reset or any other email, do not call the cron routes, and do not submit anything that can post to Telegram (creating, approving, closing or re-announcing a list; IMDB LTA ratings, want-to-watch, bonus nominations, batch rotation and trivia). Calendar events can sync to Discord: ask before saving one. For those flows, test up to the submit and report the rest as not tested."
+  },
+  "docs": {
+    "rules": "docs/BUSINESS_LOGIC.md",
+    "decisions": "docs/DECISIONS.md",
+    "index": "docs/INDEX.md",
+    "history": "docs/HISTORY.md",
+    "plans": "docs/plans"
+  },
+  "decisions": {
+    "tracker": "github",
+    "label": "decision",
+    "docsOnlyLabel": "decision:docs-only"
+  },
+  "backlog": {
+    "enabled": true,
+    "bugLabel": "bug",
+    "ideaLabel": "idea",
+    "areaLabels": [
+      "area:que-veo",
+      "area:calendario",
+      "area:listas",
+      "area:mam",
+      "area:imdb-lta",
+      "area:top-del-ano",
+      "area:oscalos",
+      "area:auth",
+      "area:miembros",
+      "area:infra"
+    ]
+  },
+  "risk": {
+    "largePaths": [
+      "prisma/schema.prisma",
+      "prisma/migrations/**",
+      "src/lib/vip.ts",
+      "src/lib/auth*.ts",
+      "src/proxy.ts",
+      "src/app/api/cron/**"
+    ],
+    "largeTopics": [
+      "auth, sessions, VIP sign-up or admin checks",
+      "server actions or route handlers that write data",
+      "IMDB LTA scores, phases or score visibility, and the Estadísticas tab (/imdb-lta/stats)",
+      "Oscalos ballots or results, MAM scores, Top del Año aggregates"
+    ],
+    "largeFiles": 5,
+    "largeLines": 200,
+    "lightMaxFiles": 3
+  },
+  "ci": {
+    "maxSeconds": 90
+  },
+  "guards": [
+    {
+      "name": "entry-points",
+      "brief": ".claude/simple-workflow/guards/entry-points.md",
+      "when": ["src/lib/actions/**", "src/app/**/actions.ts", "src/app/api/**/route.ts"]
+    }
+  ],
+  "blockedCommands": [
+    { "pattern": "\\bmigrate\\s+reset\\b", "reason": "`prisma migrate reset` wipes the database" },
+    { "pattern": "\\bdb\\s+push\\b|\\bdb:push\\b", "reason": "use `pnpm db:migrate:create <name>`, review the SQL, then `pnpm db:migrate:deploy` locally" },
+    { "pattern": "--force-reset\\b|--accept-data-loss\\b", "reason": "can destroy data" },
+    { "pattern": "\\bpnpm\\s+(run\\s+)?db:migrate(\\s|$)|\\bmigrate\\s+dev\\b(?!.*--create-only)", "reason": "`prisma migrate dev` can reset the local database on drift; use `pnpm db:migrate:create <name>`" },
+    { "pattern": "\\b(psql|pg_restore|db\\s+execute)\\b.*(\\b(drop|truncate)\\b|\\bdelete\\s+from\\b)", "reason": "destructive SQL sent straight to a database" }
+  ]
+}
