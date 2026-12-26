@@ -24,6 +24,7 @@ import {
 import { sendBatchDiscussionAction } from '@/lib/actions/imdb-lta/discuss-batch-movie';
 import { remindOpenBatchAction } from '@/lib/actions/imdb-lta/remind-batch';
 import { rotateBatchNowAction } from '@/lib/actions/imdb-lta/rotate-batch';
+import { formatWhen } from './format-when';
 
 type ImdbLtaAdminBatchPanelProps = {
   openBatch: {
@@ -44,17 +45,6 @@ function pickRandomMovieId(
     movies.length > 1 ? movies.filter((movie) => movie.id !== excludeId) : movies;
   if (pool.length === 0) return null;
   return pool[Math.floor(Math.random() * pool.length)].id;
-}
-
-function formatWhen(iso: string) {
-  return new Date(iso).toLocaleString('es-AR', {
-    timeZone: 'America/Argentina/Buenos_Aires',
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }
 
 export function ImdbLtaAdminBatchPanel({

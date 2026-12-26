@@ -1,6 +1,6 @@
 import { getMamMovieDetailData } from '@/lib/api/movie-detail';
 import { MovieDetail } from '@/components/movie';
-import { MamMovieBreadcrumbUpdater } from '@/components/mam-movie-breadcrumb-updater';
+import { BreadcrumbLabel } from '@/components/breadcrumb-label';
 import { notFound } from 'next/navigation';
 import { getCurrentSession } from '@/lib/get-session';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
@@ -31,8 +31,8 @@ export default async function MamMoviePage({ params }: MamMoviePageProps) {
 
   return (
     <>
-      <MamMovieBreadcrumbUpdater
-        movieTitle={
+      <BreadcrumbLabel
+        label={
           movie.originalLanguage === 'es' ? movie.originalTitle : movie.title
         }
       />

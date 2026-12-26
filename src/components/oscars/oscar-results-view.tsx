@@ -12,20 +12,12 @@ import type {
   OscarEdition,
 } from '@/lib/validations/oscars';
 import { cn } from '@/lib/utils';
+import { getLeadingInitials } from '@/lib/utils/initials';
 
 interface OscarResultsViewProps {
   stats: CategoryPredictionStats[];
   leaderboard: LeaderboardEntry[];
   edition: OscarEdition;
-}
-
-function getInitials(name: string): string {
-  return name
-    .split(/\s+/)
-    .map((s) => s[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
 }
 
 export function OscarResultsView({
@@ -97,7 +89,7 @@ export function OscarResultsView({
                             />
                           )}
                           <AvatarFallback className="bg-zinc-800 text-xs font-medium text-zinc-300">
-                            {getInitials(entry.userName)}
+                            {getLeadingInitials(entry.userName)}
                           </AvatarFallback>
                         </Avatar>
                         <Link

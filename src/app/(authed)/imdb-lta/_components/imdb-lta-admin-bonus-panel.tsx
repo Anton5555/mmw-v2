@@ -14,6 +14,7 @@ import {
   openBonusNominationWindowAction,
 } from '@/lib/actions/imdb-lta/bonus-nomination';
 import { IMDB_LTA_BONUS_DEADLINE_LABEL } from '@/lib/validations/imdb-lta';
+import { formatWhen } from './format-when';
 
 type BonusStatus = 'inactive' | 'open' | 'expired' | 'closed';
 
@@ -39,17 +40,6 @@ type ImdbLtaAdminBonusPanelProps = {
     createdAt: string;
   }[];
 };
-
-function formatWhen(iso: string) {
-  return new Date(iso).toLocaleString('es-AR', {
-    timeZone: 'America/Argentina/Buenos_Aires',
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 const buttonClass =
   'border-yellow-500/40 bg-yellow-500/10 text-yellow-100 hover:bg-yellow-500/20';

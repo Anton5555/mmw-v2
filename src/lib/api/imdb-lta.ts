@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { movieCardSelect } from '@/lib/api/movie-card-select';
 import { rereadOnUniqueRace } from '@/lib/prisma-unique';
 import { AppError } from '@/lib/errors';
 import { ImdbLtaPhase } from '@generated/prisma/client';
@@ -541,17 +542,6 @@ export type RateableListResult = {
   progress: RateProgressSummary;
   myNominations: MyNominationSummary[];
 };
-
-const movieCardSelect = {
-  id: true,
-  title: true,
-  originalTitle: true,
-  originalLanguage: true,
-  releaseDate: true,
-  posterUrl: true,
-  imdbId: true,
-  tmdbId: true,
-} as const;
 
 async function assertRatingPhaseOpen(): Promise<void> {
   const phase = await getImdbLtaPhase();

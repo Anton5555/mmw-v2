@@ -14,6 +14,7 @@ import { searchTmdbMoviesAction } from '@/lib/actions/movies/search-tmdb';
 import type { MovieCardData, TmdbSearchResult } from '@/lib/api/movies';
 import type { ActionResult } from '@/lib/errors';
 import { CONNECTION_ERROR } from '@/lib/run-action';
+import { releaseYear } from '@/lib/utils/release-year';
 import { posterSrc } from '@/lib/poster-src';
 import { IMDB_ID_REGEX } from '@/lib/validations/imdb-lta';
 
@@ -27,11 +28,6 @@ type MovieSearchProps = {
   disabled?: boolean;
   placeholder?: string;
 };
-
-function releaseYear(date: Date | string) {
-  const year = new Date(date).getFullYear();
-  return Number.isNaN(year) ? null : year;
-}
 
 type TmdbStatus = 'idle' | 'searching' | 'done' | 'error';
 

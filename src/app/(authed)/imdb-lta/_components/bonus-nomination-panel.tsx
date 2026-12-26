@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import * as Sentry from '@sentry/nextjs';
 import { CONNECTION_ERROR, runAction } from '@/lib/run-action';
+import { releaseYear } from '@/lib/utils/release-year';
 import { Film, Loader2, Lock, Search, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -63,11 +64,6 @@ async function fetchTmdbResults(q: string): Promise<TmdbSearchResult[] | null> {
     Sentry.captureException(error);
     return null;
   }
-}
-
-function releaseYear(date: string | Date) {
-  const year = new Date(date).getFullYear();
-  return Number.isFinite(year) ? year : null;
 }
 
 function formatWhen(iso: string) {

@@ -2,6 +2,7 @@ import { env } from '@/env';
 import { prisma } from '@/lib/db';
 import { escapeHtml, sendTelegramMessage } from '@/lib/utils/telegram';
 import { sendClaimed } from '@/lib/api/telegram-claims';
+import { releaseYear } from '@/lib/utils/release-year';
 
 /** Telegram claim keys. Close carries the time because a list can be reopened and closed again. */
 const openKey = (listId: number) => `list-open:${listId}`;
@@ -78,15 +79,6 @@ export function formatListApprovedMessage(input: {
   return `✅ <b>${escapeHtml(input.name)}</b> está lista: ${moviesLabel(input.movieCount)}. ${formatLink(input.url, 'Verla en la web')}`;
 }
 
-function movieYear(releaseDate: Date | null | undefined): number | null {
-  if (!releaseDate) return null;
-  try {
-    return releaseDate.getFullYear();
-  } catch {
-    return null;
-  }
-}
-
 async function getListForMessage(listId: number) {
   return await prisma.list.findUnique({
     where: { id: listId },
@@ -153,7 +145,7 @@ export async function notifyListMovieAdded(
     formatListMovieAddedMessage({
       adderName: user.name,
       title: movie.title,
-      year: movieYear(movie.releaseDate),
+      year: releaseYear(movie.releaseDate),
       listName: list.name,
     }),
     { chatId: env.TELEGRAM_CHAT_ID }

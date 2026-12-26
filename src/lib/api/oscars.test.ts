@@ -76,7 +76,7 @@ describe('getOscarCategories', () => {
   });
 });
 
-describe('getUserBallot / hasUserVoted', () => {
+describe('getUserBallot', () => {
   it('maps picks with their nominee, movie and category', async () => {
     const submittedAt = new Date('2026-03-01');
     db.oscarBallot.findUnique.mockResolvedValue({

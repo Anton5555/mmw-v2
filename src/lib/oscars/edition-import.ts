@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-/** Same slug rule as `scripts/seed-oscars.ts`. */
 function slugify(text: string): string {
   return text
     .toLowerCase()

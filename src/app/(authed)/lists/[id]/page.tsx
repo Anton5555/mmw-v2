@@ -7,7 +7,7 @@ import { getAllGenres, getAllDirectors, getAllCountries } from '@/lib/api/movies
 import { ListMovieGrid } from '@/components/list-movie-grid';
 import { ListMovieGridWrapper } from '@/components/list-movie-grid-wrapper';
 import { ListMovieFilters } from '@/components/list-movie-filters';
-import { ListBreadcrumbUpdater } from '@/components/list-breadcrumb-updater';
+import { BreadcrumbLabel } from '@/components/breadcrumb-label';
 import { getSeenMovieIds, getListSeenProgress } from '@/lib/api/movie-seen';
 import { ListSeenProgress } from '@/components/movie/seen-progress';
 import { SeenFilterSwitch } from '@/components/movie/seen-filter-switch';
@@ -90,7 +90,7 @@ export default async function ListPage({ params, searchParams }: PageProps) {
 
   return (
     <div className="min-h-svh bg-background text-white">
-      <ListBreadcrumbUpdater listName={list.name} />
+      <BreadcrumbLabel label={list.name} />
 
       {/* Hero Section */}
       {/* -mt-11 tucks the hero under the breadcrumb trail */}

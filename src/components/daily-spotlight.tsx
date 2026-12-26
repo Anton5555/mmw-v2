@@ -3,25 +3,13 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { DailyRecommendationData } from '@/lib/api/daily-recommendation';
+import { getInitials } from '@/lib/utils/initials';
 
 interface DailySpotlightProps {
   recommendation: DailyRecommendationData;
 }
 
 export function DailySpotlight({ recommendation }: DailySpotlightProps) {
-  const getInitials = (name: string) => {
-    const words = name.trim().split(/\s+/).filter((word) => word.length > 0);
-    if (words.length === 0) return '??';
-    const firstLetter = words[0]?.[0]?.toUpperCase() || '?';
-    if (words.length === 1) {
-      const secondLetter = words[0]?.[1]?.toUpperCase() || firstLetter;
-      return (firstLetter + secondLetter).slice(0, 2);
-    }
-    const lastLetter =
-      words[words.length - 1]?.[0]?.toUpperCase() || firstLetter;
-    return (firstLetter + lastLetter).slice(0, 2);
-  };
-
   if (recommendation.type === 'movie') {
     const { movie, curator } = recommendation;
     const rank = movie.mamRank;

@@ -5,13 +5,11 @@
 export class RateLimiter {
   private queue: Array<() => Promise<void>> = [];
   private running = false;
-  private requestsPerSecond: number;
   private delayBetweenRequests: number;
 
   constructor(requestsPerSecond: number = 4) {
     // TMDB allows 40 requests per 10 seconds, so ~4 per second
     // Using 4 per second to maximize throughput while staying within limits
-    this.requestsPerSecond = requestsPerSecond;
     this.delayBetweenRequests = 1000 / requestsPerSecond;
   }
 
@@ -62,7 +60,6 @@ export class RateLimiter {
  */
 export async function processInBatches<T, R>(
   items: T[],
-  batchSize: number,
   processor: (item: T, rateLimiter: RateLimiter) => Promise<R>
 ): Promise<R[]> {
   // Use 4 requests/second to maximize throughput (TMDB allows 40 per 10 seconds)

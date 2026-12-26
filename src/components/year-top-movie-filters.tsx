@@ -54,7 +54,7 @@ function FiltersContent({
         <label className="text-sm text-zinc-400">
           Año
         </label>
-        <div className="flex items-center gap-4 overflow-x-auto pb-2 scrollbar-hide">
+        <div className="flex items-center gap-4 overflow-x-auto pb-2 no-scrollbar">
           <div className="flex gap-2">
             {availableYears.map((y) => (
               <button
@@ -152,7 +152,7 @@ export function YearTopMovieFilters({
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top,0px))] z-20 mb-8 hidden md:block">
         <div className="flex flex-col space-y-6 mb-8 border-b border-border/60 pb-8">
           {/* PRESTIGE YEAR SWITCHER */}
-          <div className="flex items-center gap-4 overflow-x-auto pb-2 scrollbar-hide">
+          <div className="flex items-center gap-4 overflow-x-auto pb-2 no-scrollbar">
             <span className="shrink-0 text-sm text-muted-foreground">
               Año
             </span>

@@ -355,28 +355,6 @@ export async function getOscarLeaderboard(
   return result;
 }
 
-/**
- * Check if user has already submitted a ballot for an edition
- */
-export async function hasUserVoted(
-  userId: string,
-  editionId: number,
-): Promise<boolean> {
-  const ballot = await prisma.oscarBallot.findUnique({
-    where: {
-      userId_editionId: {
-        userId,
-        editionId,
-      },
-    },
-    select: {
-      id: true,
-    },
-  });
-
-  return ballot !== null;
-}
-
 export type AdminOscarEdition = {
   id: number;
   year: number;

@@ -12,21 +12,13 @@ import {
 } from '@/components/ui/drawer';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
+import { getLeadingInitials } from '@/lib/utils/initials';
 import type { LeaderboardEntry } from '@/lib/api/oscars';
 import type {
   ArchiveBallot,
   ArchiveCategory,
   EditionArchive,
 } from '@/lib/api/oscars-archive';
-
-function getInitials(name: string): string {
-  return name
-    .split(/\s+/)
-    .map((s) => s[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-}
 
 function BallotDetail({
   ballot,
@@ -185,7 +177,7 @@ export function ArchiveLeaderboard({
                             />
                           )}
                           <AvatarFallback className="bg-zinc-800 text-xs font-medium text-zinc-300">
-                            {getInitials(entry.userName)}
+                            {getLeadingInitials(entry.userName)}
                           </AvatarFallback>
                         </Avatar>
                         <span
