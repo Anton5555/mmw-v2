@@ -12,6 +12,11 @@ import { ImdbLtaPhaseNav } from '../../_components/imdb-lta-phase-nav';
 import { ImdbLtaTriviaPanel } from './_components/imdb-lta-trivia-panel';
 import { toTriviaPanelGame } from './_components/to-trivia-panel-game';
 
+// Trivia actions posted here crop with sharp and upload to Telegram, which can
+// exceed Hobby's 10s default. A killed function never runs the catch that
+// reverts the state already claimed in the DB.
+export const maxDuration = 60;
+
 export default function ImdbLtaTriviaPage() {
   return (
     <Suspense fallback={<LoadingSpinner />}>

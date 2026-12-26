@@ -49,7 +49,7 @@ The proxy treated a leftover cookie as a logged-in user and the layout then fail
 
 - Google OAuth deploy failures were missing env vars, not a bad callback. The set is whatever `src/env.ts` requires.
 - Vercel/serverless Prisma is the driver adapter in `src/lib/db.ts`. An early "Prisma module not found on Vercel" incident was the generated client and bundling, not a reason to change ORMs.
-- Admin batch rotate could outlive the default function limit: Telegram got the album, the action returned an error, and the UI looked failed. This tree sets `maxDuration = 60` on `/imdb-lta` (the page that hosts the batch panel) and on `/lists/new`. It does not set it on `/imdb-lta/admin`.
+- Admin batch rotate could outlive the default function limit: Telegram got the album, the action returned an error, and the UI looked failed. The pages that post slow actions now set `maxDuration = 60`; see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Chats that are not project memory
 
