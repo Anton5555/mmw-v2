@@ -16,7 +16,6 @@ import {
   getOscarLeaderboard,
   getOscarPredictionStats,
   getUserBallot,
-  hasUserVoted,
 } from './oscars';
 
 const movie = { id: 9, title: 'Anora', posterUrl: 'p.jpg', imdbId: 'tt9', extra: 'dropped' };
@@ -82,11 +81,10 @@ describe('getOscarCategories', () => {
   });
 });
 
-describe('getUserBallot / hasUserVoted', () => {
+describe('getUserBallot', () => {
   it('returns null when the user has not voted', async () => {
     db.oscarBallot.findUnique.mockResolvedValue(null);
     await expect(getUserBallot('u1', 7)).resolves.toBeNull();
-    await expect(hasUserVoted('u1', 7)).resolves.toBe(false);
   });
 
   it('looks the ballot up by user and edition', async () => {
@@ -127,11 +125,6 @@ describe('getUserBallot / hasUserVoted', () => {
     expect(ballot?.picks[0].nominee.movie).toEqual({ id: 9, title: 'Anora', posterUrl: 'p.jpg', imdbId: 'tt9' });
     expect(ballot?.picks[0].category).toEqual({ id: 1, name: 'Best Picture', slug: 'best-picture', order: 1 });
     expect(ballot?.picks[1].nominee.movie).toBeNull();
-  });
-
-  it('hasUserVoted is true when a ballot exists', async () => {
-    db.oscarBallot.findUnique.mockResolvedValue({ id: 'b1' });
-    await expect(hasUserVoted('u1', 7)).resolves.toBe(true);
   });
 });
 

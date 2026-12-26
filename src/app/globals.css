@@ -43,24 +43,6 @@
 }
 
 /* Keyframes - moved to CSS */
-@keyframes collapse {
-  from {
-    height: var(--radix-collapsible-content-height);
-  }
-  to {
-    height: 0px;
-  }
-}
-
-@keyframes expand {
-  from {
-    height: 0px;
-  }
-  to {
-    height: var(--radix-collapsible-content-height);
-  }
-}
-
 @keyframes shimmer {
   100% {
     transform: translateX(100%);
@@ -167,7 +149,6 @@
 @layer base {
   :root {
     /* Film stock palette: teal ink, label cream, box red, box yellow */
-    --cinema-black: #0f2226;
     --cinema-gold: 242, 182, 50;
     
     --background: 0 0% 100%;
@@ -189,20 +170,7 @@
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
     --ring: 222.2 84% 4.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
     --radius: 0.5rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
     /* Film stock (dark only). HSL triples, same names shadcn expects. */
@@ -225,19 +193,6 @@
     --border: 192 34% 25%; /* #2a4c55 */
     --input: 192 34% 25%;
     --ring: 41 88% 57%;
-    --chart-1: 41 88% 57%;
-    --chart-2: 5 70% 51%;
-    --chart-3: 186 45% 55%;
-    --chart-4: 42 47% 90%;
-    --chart-5: 160 40% 40%;
-    --sidebar-background: 190 43% 8%;
-    --sidebar-foreground: 42 47% 90%;
-    --sidebar-primary: 41 88% 57%;
-    --sidebar-primary-foreground: 190 43% 10%;
-    --sidebar-accent: 193 40% 19%;
-    --sidebar-accent-foreground: 42 47% 90%;
-    --sidebar-border: 192 34% 25%;
-    --sidebar-ring: 41 88% 57%;
   }
 }
 
@@ -287,28 +242,8 @@
   }
 }
 
-/* The card's outer glow on hover */
-@media (hover: hover) and (pointer: fine) {
-  .card-glow-1:hover {
-    box-shadow: 0 0 30px -5px rgba(var(--cinema-gold), 0.3);
-  }
-}
-
-/* Ultra-thin glass border */
-.glass-border {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background-clip: padding-box;
-}
-
 /* Horizontal chip/filter rows scroll by touch; the bar itself is noise */
 @utility no-scrollbar {
-  scrollbar-width: none;
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-@utility scrollbar-hide {
   scrollbar-width: none;
   &::-webkit-scrollbar {
     display: none;

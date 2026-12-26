@@ -13,7 +13,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
-import { aboutItem, mobileTabItems, navItems } from '@/lib/nav-items';
+import { aboutItem, isNavItemActive, mobileTabItems, navItems } from '@/lib/nav-items';
 
 const tabIcons: Record<string, LucideIcon> = {
   '/home': Home,
@@ -21,10 +21,6 @@ const tabIcons: Record<string, LucideIcon> = {
   '/mam': Trophy,
   '/imdb-lta': Star,
 };
-
-function isActive(pathname: string, url: string) {
-  return pathname === url || pathname.startsWith(`${url}/`);
-}
 
 const tabClass = (active: boolean) =>
   cn(
@@ -36,8 +32,8 @@ export function MobileTabBar() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const moreActive = !mobileTabItems.some((item) => isActive(pathname, item.url)) &&
-    [...navItems, aboutItem].some((item) => isActive(pathname, item.url));
+  const moreActive = !mobileTabItems.some((item) => isNavItemActive(pathname, item.url)) &&
+    [...navItems, aboutItem].some((item) => isNavItemActive(pathname, item.url));
 
   return (
     <nav
@@ -45,7 +41,7 @@ export function MobileTabBar() {
       className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-[#0a181b] pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] lg:hidden"
     >
       {mobileTabItems.map((item) => {
-        const active = isActive(pathname, item.url);
+        const active = isNavItemActive(pathname, item.url);
         const Icon = tabIcons[item.url];
         return (
           <Link
@@ -83,7 +79,7 @@ export function MobileTabBar() {
           <SheetDescription className="sr-only">Navegación principal</SheetDescription>
           <div className="flex flex-col py-2">
             {[...navItems, aboutItem].map((item) => {
-              const active = isActive(pathname, item.url);
+              const active = isNavItemActive(pathname, item.url);
               return (
                 <Link
                   key={item.url}

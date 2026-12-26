@@ -22,8 +22,6 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:migrate:status": "prisma migrate status",
     "db:push": "prisma db push",
-    "seed:oscars": "tsx scripts/seed-oscars.ts",
-    "seed:oscars-2": "tsx scripts/seed-oscars-2.ts",
     "mam:generate-sql": "tsx scripts/generate-mam-sql.ts",
     "mam:generate-reviews-sql": "tsx scripts/generate-mam-reviews-sql.ts",
     "mam:generate-special-mentions-sql": "tsx scripts/generate-mam-special-mentions-sql.ts",

@@ -5,7 +5,7 @@ import { loadMamMoviesSearchParams } from '@/lib/searchParams';
 import { MamMovieFilters } from '@/components/mam-movie-filters';
 import { MamSkeletonGrid } from '@/components/mam-skeleton-grid';
 import { SpecialMentionsGrid } from './_components/special-mentions-grid';
-import { SpecialMentionsGridWrapper } from './_components/special-mentions-grid-wrapper';
+import { MamMovieGridWrapper } from '@/components/mam-movie-grid-wrapper';
 
 interface SpecialMentionsPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -59,11 +59,11 @@ export default async function SpecialMentionsPage({
         />
 
         {/* Movie Grid with client-side loading state and Suspense */}
-        <SpecialMentionsGridWrapper initialParams={params}>
+        <MamMovieGridWrapper initialParams={params}>
           <Suspense key={suspenseKey} fallback={<MamSkeletonGrid />}>
             <SpecialMentionsGrid searchParams={params} />
           </Suspense>
-        </SpecialMentionsGridWrapper>
+        </MamMovieGridWrapper>
       </div>
     </div>
   );

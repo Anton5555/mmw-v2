@@ -11,23 +11,12 @@ import { notFound } from 'next/navigation';
 import { getCurrentSession } from '@/lib/get-session';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
 import { memberHref } from '@/lib/users/member-href';
+import { getInitials } from '@/lib/utils/initials';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface ParticipantPageProps {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}
-
-function getInitials(name: string) {
-  const words = name.trim().split(/\s+/).filter((word) => word.length > 0);
-  if (words.length === 0) return '??';
-  const firstLetter = words[0]?.[0]?.toUpperCase() || '?';
-  if (words.length === 1) {
-    const secondLetter = words[0]?.[1]?.toUpperCase() || firstLetter;
-    return (firstLetter + secondLetter).slice(0, 2);
-  }
-  const lastLetter = words[words.length - 1]?.[0]?.toUpperCase() || firstLetter;
-  return (firstLetter + lastLetter).slice(0, 2);
 }
 
 // The session (seen marks) and searchParams are request-time data, so the

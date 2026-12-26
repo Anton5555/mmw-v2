@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/db';
 import { escapeHtml, getLtaTelegramChatId } from '@/lib/utils/telegram';
 import { sendClaimed as sendClaimedTo } from '@/lib/api/telegram-claims';
+import { releaseYear } from '@/lib/utils/release-year';
 
 export function formatWantToWatchMessage(input: {
   userName: string;
@@ -61,15 +62,6 @@ async function sendClaimed(key: string, message: string): Promise<void> {
   await sendClaimedTo(getLtaTelegramChatId(), key, message);
 }
 
-function movieYear(releaseDate: Date | null | undefined): number | null {
-  if (!releaseDate) return null;
-  try {
-    return releaseDate.getFullYear();
-  } catch {
-    return null;
-  }
-}
-
 export async function notifyWantToWatch(
   userId: string,
   movieId: number
@@ -104,7 +96,7 @@ export async function notifyWantToWatch(
   const message = formatWantToWatchMessage({
     userName: user.name,
     title: movie.title,
-    year: movieYear(movie.releaseDate),
+    year: releaseYear(movie.releaseDate),
     otherNames: otherPins.map((pin) => pin.user.name),
   });
 

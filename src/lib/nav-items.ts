@@ -13,6 +13,11 @@ export const navItems: NavItem[] = [
 
 export const aboutItem: NavItem = { title: 'Sobre la app', url: '/about' };
 
+/** Whether `pathname` is the section at `url` or a page inside it. */
+export function isNavItemActive(pathname: string, url: string) {
+  return pathname === url || pathname.startsWith(`${url}/`);
+}
+
 /** Tabs of the mobile bottom bar (below `lg`); everything else lives under "Más". */
 export const mobileTabItems: NavItem[] = [
   { title: 'Inicio', url: '/home' },

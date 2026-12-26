@@ -244,7 +244,6 @@ export async function createList({
   // Process all movies in parallel - rate limiter will queue requests appropriately
   const newMoviesData = await processInBatches(
     newMovieIds,
-    1, // Not used anymore, but kept for API compatibility
     async (imdbId, rateLimiter) => {
       // Retry logic for API calls
       const maxRetries = 3;

@@ -1,5 +1,6 @@
 import { cacheLife } from 'next/cache';
 import { prisma } from '@/lib/db';
+import { movieCardSelect } from '@/lib/api/movie-card-select';
 import {
   getImdbIdByTmdbId,
   getMovieById,
@@ -58,17 +59,6 @@ export async function getAllCountries() {
     },
   });
 }
-
-const movieCardSelect = {
-  id: true,
-  title: true,
-  originalTitle: true,
-  originalLanguage: true,
-  releaseDate: true,
-  posterUrl: true,
-  imdbId: true,
-  tmdbId: true,
-} as const;
 
 export type MovieCardData = {
   id: number;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, ReactNode } from 'react';
-import { YearTopSkeletonGrid } from './year-top-skeleton-grid';
+import { MamSkeletonGrid } from './mam-skeleton-grid';
 import { useYearTopParams } from '@/lib/hooks/useYearTopParams';
 import { startTransition } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -57,7 +57,7 @@ export function YearTopMovieGridWrapper({
 
   // Show skeleton immediately when client params differ (user is typing, URL hasn't updated yet)
   if (paramsDiffer) {
-    return <YearTopSkeletonGrid />;
+    return <MamSkeletonGrid />;
   }
 
   // Render children (server component) with motion animations when params match

@@ -6,7 +6,7 @@ import { loadYearTopSearchParams } from '@/lib/searchParams';
 import { YearTopMovieFilters } from '@/components/year-top-movie-filters';
 import { YearTopMovieGrid } from '@/components/year-top-movie-grid';
 import { YearTopMovieGridWrapper } from '@/components/year-top-movie-grid-wrapper';
-import { YearTopSkeletonGrid } from '@/components/year-top-skeleton-grid';
+import { MamSkeletonGrid } from '@/components/mam-skeleton-grid';
 import { YearTopParticipantNav } from '@/components/year-tops/participant-nav';
 import { YearTopParticipantHeader } from '@/components/year-tops/participant-header';
 import { YearTopPickType } from '@generated/prisma/client';
@@ -149,7 +149,7 @@ export default async function YearTopTypePage({
 
         {/* Movie Grid with client-side loading state and Suspense */}
         <YearTopMovieGridWrapper initialParams={validatedParams}>
-          <Suspense key={suspenseKey} fallback={<YearTopSkeletonGrid />}>
+          <Suspense key={suspenseKey} fallback={<MamSkeletonGrid />}>
             <YearTopMovieGrid searchParams={validatedParams} />
           </Suspense>
         </YearTopMovieGridWrapper>

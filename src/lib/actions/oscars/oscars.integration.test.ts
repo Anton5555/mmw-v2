@@ -15,7 +15,6 @@ import {
   getOscarLeaderboard,
   getOscarPredictionStats,
   getUserBallot,
-  hasUserVoted,
 } from '../../api/oscars';
 import { setSingleWinnerAction } from './set-winners';
 import { submitBallotAction } from './submit-ballot';
@@ -150,15 +149,6 @@ describe('submitting a ballot', () => {
       error: expect.stringMatching(/formulario está bloqueado/),
     });
     expect(await prisma.oscarBallot.count()).toBe(0);
-  });
-
-  it('hasUserVoted reflects the stored ballot', async () => {
-    const [voter, lurker] = await createUsers(2);
-    const edition = await createOscarEdition();
-    await submitAs(voter, edition, [0, 0]);
-
-    await expect(hasUserVoted(voter.id, edition.id)).resolves.toBe(true);
-    await expect(hasUserVoted(lurker.id, edition.id)).resolves.toBe(false);
   });
 });
 

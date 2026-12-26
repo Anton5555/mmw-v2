@@ -7,15 +7,11 @@ import { usePathname } from 'next/navigation';
 import { Search } from 'lucide-react';
 import type { User } from 'better-auth';
 import { cn } from '@/lib/utils';
-import { aboutItem, navItems } from '@/lib/nav-items';
+import { aboutItem, isNavItemActive, navItems } from '@/lib/nav-items';
 import { isMac, useOpenMovieSearch } from '@/components/movie/movie-search-palette';
 import { NavUser } from './nav-user';
 
 const subscribeNever = () => () => {};
-
-function isActive(pathname: string, url: string) {
-  return pathname === url || pathname.startsWith(`${url}/`);
-}
 
 export function TopNav({ user }: { user: User }) {
   const pathname = usePathname();
@@ -24,7 +20,7 @@ export function TopNav({ user }: { user: User }) {
   const mac = useSyncExternalStore(subscribeNever, isMac, () => false);
 
   const desktopLink = (item: { title: string; url: string }) => {
-    const active = isActive(pathname, item.url);
+    const active = isNavItemActive(pathname, item.url);
     return (
       <Link
         key={item.url}

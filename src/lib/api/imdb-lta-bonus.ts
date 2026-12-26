@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { movieCardSelect } from '@/lib/api/movie-card-select';
 import { AppError } from '@/lib/errors';
 import {
   ImdbLtaNominationSource,
@@ -58,17 +59,6 @@ export type BonusCandidateLookup =
   | { status: 'multiple'; movies: BonusCandidate[] }
   | { status: 'need_imdb_id'; message: string }
   | { status: 'not_found'; message: string };
-
-const movieCardSelect = {
-  id: true,
-  title: true,
-  originalTitle: true,
-  originalLanguage: true,
-  releaseDate: true,
-  posterUrl: true,
-  imdbId: true,
-  tmdbId: true,
-} as const;
 
 /** Status is derived from the timestamps; `now === endsAt` still counts as open. */
 export function deriveBonusWindowStatus(

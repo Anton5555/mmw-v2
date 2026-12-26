@@ -47,7 +47,7 @@ describe('RateLimiter', () => {
 describe('processInBatches', () => {
   it('runs the processor for every item and preserves order', async () => {
     vi.useFakeTimers();
-    const promise = processInBatches([1, 2, 3], 2, async (n, limiter) =>
+    const promise = processInBatches([1, 2, 3], async (n, limiter) =>
       limiter.execute(async () => n * 10)
     );
     await vi.advanceTimersByTimeAsync(1000);
