@@ -1,5 +1,3 @@
-import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 import { testEnv } from './tests/env';
 
@@ -24,6 +22,12 @@ vi.mock('next/cache', () => ({
   unstable_cache: <T extends (...args: never[]) => unknown>(fn: T) => fn,
 }));
 
-afterEach(() => {
-  cleanup();
-});
+// Loading the React testing tools is slow and this file runs once per test
+// file, so only the files that ask for a DOM (`@vitest-environment jsdom`) pay.
+if (typeof document !== 'undefined') {
+  await import('@testing-library/jest-dom/vitest');
+  const { cleanup } = await import('@testing-library/react');
+  afterEach(() => {
+    cleanup();
+  });
+}
