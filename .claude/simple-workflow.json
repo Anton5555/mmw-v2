@@ -12,6 +12,12 @@
     "lintFile": "node node_modules/oxlint/bin/oxlint --quiet {file}",
     "lintFilePattern": "\\.(c|m)?[jt]sx?$"
   },
+  "browser": {
+    "mode": "ask",
+    "start": "pnpm dev",
+    "url": "http://localhost:3000",
+    "notes": "Check that DATABASE_URL is on localhost before writing anything. Sign-in: the local database has scrubbed userN@mmw.test accounts (see scripts/db/scrub-dev-db.sql); some are admins, so member and admin views can both be tried. Treat file storage, Telegram and email as live, even locally: a local database does not isolate them. Without asking the user first, do not upload, replace or remove an image, do not trigger a password reset or any other email, do not call the cron routes, and do not submit anything that can post to Telegram (creating, approving, closing or re-announcing a list; IMDB LTA ratings, want-to-watch, bonus nominations, batch rotation and trivia). Calendar events can sync to Discord: ask before saving one. For those flows, test up to the submit and report the rest as not tested."
+  },
   "docs": {
     "rules": "docs/BUSINESS_LOGIC.md",
     "decisions": "docs/DECISIONS.md",
