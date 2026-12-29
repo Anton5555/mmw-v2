@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { InfoPopover } from '@/components/ui/info-popover';
 import { ParticipantAvatar, getParticipantDisplayName } from './participant-avatar';
-import { Film, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import type { MamMovieWithPicks } from '@/lib/validations/mam';
 import { SeenCheckButton } from '@/components/movie/seen-check-button';
 import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
@@ -62,31 +62,29 @@ export function MamMovieCard({
       <div className="relative flex h-full flex-col overflow-hidden rounded-sm bg-card ring-1 ring-border transition-shadow duration-200 group-hover:z-10 group-hover:ring-primary/70">
         {/* The Poster Layer */}
         <Link href={`/mam/movie/${movie.id}`} className="block">
-          <div className="aspect-[2/3] relative overflow-hidden bg-background">
-            {movie.posterUrl ? (
-              // Gone while the poster is in the sheet, so the two can pair.
-              posterRole !== 'away' && (
-                <ViewTransition
-                  name={
-                    posterRole === 'source' ? POSTER_TRANSITION_NAME : undefined
-                  }
-                  share="movie-poster"
-                  default="none"
-                >
-                  <AppImage
-                    src={posterSrc(movie.posterUrl)}
-                    alt={displayTitle}
-                    fill
-                    className="object-cover transition-transform duration-300 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105"
-                    sizes={POSTER_CARD_SIZES}
-                    loading={eager ? 'eager' : undefined}
-                  />
-                </ViewTransition>
-              )
-            ) : (
-              <div className="w-full h-full bg-muted flex items-center justify-center">
-                <Film className="h-12 w-12 text-muted-foreground" />
-              </div>
+          <div
+            className="poster-box aspect-[2/3] relative overflow-hidden bg-background"
+            // The flying poster is captured apart, which would bare the icon.
+            data-poster-flight={posterRole !== 'idle' || undefined}
+          >
+            {/* Gone while the poster is in the sheet, so the two can pair. */}
+            {!!movie.posterUrl && posterRole !== 'away' && (
+              <ViewTransition
+                name={
+                  posterRole === 'source' ? POSTER_TRANSITION_NAME : undefined
+                }
+                share="movie-poster"
+                default="none"
+              >
+                <AppImage
+                  src={posterSrc(movie.posterUrl)}
+                  alt={displayTitle}
+                  fill
+                  className="object-cover transition-transform duration-300 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105"
+                  sizes={POSTER_CARD_SIZES}
+                  loading={eager ? 'eager' : undefined}
+                />
+              </ViewTransition>
             )}
 
             {/* Rank Badge - Minimalist style */}

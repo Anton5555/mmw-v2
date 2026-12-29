@@ -15,6 +15,7 @@
 - Functional components. Compiler is on, so skip manual memoization.
 - A page-level Suspense fallback uses the shared skeletons (`@/components/shared/page-skeletons`), never a full-screen spinner. A page gated by role or phase shows no title text in its fallback.
 - A TMDB image uses `AppImage` (`@/components/ui/app-image`) or `unoptimized`, never a bare `next/image`. For a poster, pass `posterSrc()` (`@/lib/poster-src`) as the `src`.
+- A poster card's box uses `poster-box` (`src/app/globals.css`) as the image's direct parent. It draws the placeholder, so don't add a fallback icon. A card with no caption also passes `data-title` to the image, shown if the poster fails.
 - A component that renders `motion` from `motion/react` wraps itself in `MotionProvider` (`@/components/shared/motion-provider`), which honours "reduce motion". It is not in the root layout; `motion-provider.guard.test.ts` fails for a file that skips it.
 - A heavy form dialog in shared chrome (header, home) loads with `next/dynamic` and `ssr: false`, and its import starts before the click (menu open, pointer enter or focus). The click awaits that import before opening, so a failed download shows the connection toast instead of an error screen.
 - Browser code configures Zod through `zod/v4/core` (`src/instrumentation-client.ts`): importing `z` there ships Zod to every page.

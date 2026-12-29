@@ -1,7 +1,6 @@
 'use client';
 
 import { AppImage } from '@/components/ui/app-image';
-import { Film } from 'lucide-react';
 import { useOpenMovieSheet } from '@/components/movie/movie-sheet-host';
 import type { QueVeoMovie } from '@/lib/api/watch-availability';
 import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
@@ -27,8 +26,8 @@ export function QueVeoCard({
         onClick={() => openMovie(movie.id)}
         className="group block text-left"
       >
-        <div className="relative aspect-[2/3] overflow-hidden bg-background">
-          {movie.posterUrl ? (
+        <div className="poster-box relative aspect-[2/3] overflow-hidden">
+          {!!movie.posterUrl && (
             <AppImage
               src={posterSrc(movie.posterUrl)}
               alt=""
@@ -37,10 +36,6 @@ export function QueVeoCard({
               sizes={POSTER_CARD_SIZES}
               loading={eager ? 'eager' : undefined}
             />
-          ) : (
-            <div className="flex size-full items-center justify-center bg-muted">
-              <Film className="size-12 text-muted-foreground" />
-            </div>
           )}
         </div>
         <div className="space-y-0.5 border-t border-border px-3 pt-2.5">
