@@ -287,7 +287,7 @@ Rejected: hand-run SQL (drifts after a reset), disabling the Data API in the das
 
 ### Less JavaScript up front: CSS film slate, `MotionProvider` next to what animates
 
-**Verified.** Every page downloaded `motion` (through `MotionProvider` in the root layout and the film slate) and Zod (through `instrumentation-client` and the profile dialog in the header). The film slate is now plain CSS keyframes in `globals.css`, with the same look and timing and no download, and each component that uses `motion` wraps itself in `MotionProvider`. The profile dialog and the event edit dialog load on demand, and the browser sets Zod's `jitless` through `zod/v4/core`. Zod still loads on pages that have their own forms.
+**Verified.** Every page downloaded `motion` (through `MotionProvider` in the root layout and the film slate) and Zod (through `instrumentation-client` and the profile dialog in the header). The film slate is now plain CSS keyframes in `globals.css`, with the same look and timing and no download, and each component that uses `motion` wraps itself in `MotionProvider`. The profile dialog and the event edit dialog load on demand, and the browser sets Zod's `jitless` through `zod/v4/core`. Zod still loads on pages that have their own forms. These numbers are about what a page needs to start (`/home` went from 597 KB to 401 KB compressed). Next still preloads the pages behind visible menu links in the background, and on desktop that brings Zod (Calendario, ¿Qué veo?, IMDB LTA) and `motion` (Oscalos) after the page's own scripts.
 
 Rejected: lazy-loading the `motion` slate (the first click would wait for the download, or play no slate).
 

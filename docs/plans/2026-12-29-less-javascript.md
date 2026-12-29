@@ -12,6 +12,16 @@
 
 These come from throwaway prototypes. The prototypes had no slate at all, so final `/home` and `/mam` numbers will be slightly higher. Both of the issue's hypotheses hold. Zod stays on signed-in pages only because the header imports `ProfileForm` (every page) and `NextEvents` imports `EditEventSheet` (`/home`).
 
+## Result (measured after the build, against master `3e01f3f`)
+
+| Page | Up front, before | Up front, after | All scripts about 6 s after opening, before | After |
+| --- | --- | --- | --- | --- |
+| `/privacy` | 361.5 | 272.2 | 566.2 | 369.7 |
+| `/home` | 597.3 | 400.8 | 615.5 | 594.8 |
+| `/mam` | 576.1 | 402.9 | 627.6 | 607.2 |
+
+The last two columns include what Next preloads in the background for visible links (desktop width). The menu links to Oscalos, Calendario, ¿Qué veo? and IMDB LTA still bring `motion` and Zod that way.
+
 ## Answers and assumptions
 
 - The slate becomes plain CSS keyframes instead of a lazily loaded `motion` component: same look and timing, no download, so no delay on the first click.
