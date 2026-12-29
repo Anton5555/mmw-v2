@@ -1,6 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import * as Sentry from '@sentry/nextjs';
+import { toast } from 'sonner';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { CalendarX2, Pencil, Trash2 } from 'lucide-react';
@@ -12,9 +15,16 @@ import type { Event } from '@generated/prisma/client';
 import type { CalendarEvent } from '@/lib/api/events';
 import { DiscordActions } from './discord-actions';
 import { useSession } from '@/lib/auth-client';
-import { EditEventSheet } from './edit-event-dialog';
+import { CONNECTION_ERROR } from '@/lib/run-action';
 import { DeleteEventDialog } from './delete-event-dialog';
 import { getColorClass, getTextColorClass } from './event-color-class';
+
+// The form brings Zod and react-hook-form, and only an event's owner opens it.
+const loadEditEventSheet = () =>
+  import('./edit-event-dialog').then((module) => module.EditEventSheet);
+const EditEventSheet = dynamic(loadEditEventSheet, { ssr: false });
+// A failed preload is ignored: the click loads it again and toasts if that fails.
+const preloadEditEventSheet = () => void loadEditEventSheet().catch(() => {});
 
 type NextEventsProps = {
   events: CalendarEvent[];
@@ -36,6 +46,24 @@ export function NextEvents({
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [deletingEvent, setDeletingEvent] = useState<Event | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const editRequest = useRef(0);
+
+  // `next/dynamic` renders the sheet only once it has loaded: a failed download
+  // there would reach the error boundary, and stay failed.
+  const openEditor = async (event: Event) => {
+    const request = ++editRequest.current;
+    try {
+      await loadEditEventSheet();
+    } catch (error) {
+      Sentry.captureException(error);
+      toast.error(CONNECTION_ERROR);
+      return;
+    }
+    // A later click on another event wins.
+    if (request !== editRequest.current) return;
+    setEditingEvent(event);
+    setIsEditOpen(true);
+  };
 
   if (events.length === 0) {
     return (
@@ -157,10 +185,9 @@ export function NextEvents({
                     <div className="-mb-1 mt-1 flex gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 group-focus-within:opacity-100">
                       <button
                         type="button"
-                        onClick={() => {
-                          setEditingEvent(event);
-                          setIsEditOpen(true);
-                        }}
+                        onPointerEnter={() => preloadEditEventSheet()}
+                        onFocus={() => preloadEditEventSheet()}
+                        onClick={() => openEditor(event)}
                         className="-ml-2 flex h-8 items-center gap-1.5 rounded-md px-2 text-xs text-zinc-400 transition-colors hover:bg-white/5 hover:text-white active:scale-[0.97]"
                       >
                         <Pencil className="size-3" /> Editar

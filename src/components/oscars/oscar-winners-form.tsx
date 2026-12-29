@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { motion } from 'motion/react';
 import { EASE_OUT, staggerDelay } from '@/lib/motion';
+import { MotionProvider } from '@/components/shared/motion-provider';
 import { CheckCircle2, Loader2, Send } from 'lucide-react';
 import { setSingleWinnerAction } from '@/lib/actions/oscars/set-winners';
 import { toast } from 'sonner';
@@ -22,7 +23,7 @@ interface OscarWinnersFormProps {
   editionId: number;
 }
 
-export function OscarWinnersForm({
+function OscarWinnersFormContent({
   categories,
   editionId,
 }: OscarWinnersFormProps) {
@@ -253,5 +254,15 @@ export function OscarWinnersForm({
         </p>
       </div>
     </div>
+  );
+}
+
+export function OscarWinnersForm(
+  props: React.ComponentProps<typeof OscarWinnersFormContent>
+) {
+  return (
+    <MotionProvider>
+      <OscarWinnersFormContent {...props} />
+    </MotionProvider>
   );
 }

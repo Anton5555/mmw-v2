@@ -1,21 +1,23 @@
 'use client';
 
-import { AnimatePresence } from 'motion/react';
 import { FilmSlate } from './film-slate';
 import { useFilmSlate } from '@/lib/contexts/film-slate-context';
 
 export function FilmSlateWrapper() {
-  const { isShowing, slateData, onAnimationComplete } = useFilmSlate();
+  const { isShowing, slateData, onAnimationComplete, onExitComplete } =
+    useFilmSlate();
+
+  if (!slateData) return null;
 
   return (
-    <AnimatePresence>
-      {isShowing && slateData && (
-        <FilmSlate
-          scene={slateData.scene}
-          take={slateData.take}
-          onAnimationComplete={onAnimationComplete}
-        />
-      )}
-    </AnimatePresence>
+    <FilmSlate
+      // A new slate starts its animations over, even while the last one fades.
+      key={slateData.id}
+      scene={slateData.scene}
+      take={slateData.take}
+      isLeaving={!isShowing}
+      onAnimationComplete={onAnimationComplete}
+      onExitComplete={onExitComplete}
+    />
   );
 }

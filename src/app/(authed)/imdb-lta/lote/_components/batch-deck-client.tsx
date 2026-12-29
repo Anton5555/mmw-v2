@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { runAction } from '@/lib/run-action';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { EASE_OUT } from '@/lib/motion';
+import { MotionProvider } from '@/components/shared/motion-provider';
 import {
   CheckCircle2,
   Bookmark,
@@ -194,7 +195,7 @@ function BatchParticipationList({
   );
 }
 
-export function BatchDeckClient({
+function BatchDeckClientContent({
   batch,
   deck: initialDeck,
   doneCount: initialDoneCount,
@@ -552,6 +553,16 @@ export function BatchDeckClient({
         </div>
       )}
     </div>
+  );
+}
+
+export function BatchDeckClient(
+  props: React.ComponentProps<typeof BatchDeckClientContent>
+) {
+  return (
+    <MotionProvider>
+      <BatchDeckClientContent {...props} />
+    </MotionProvider>
   );
 }
 

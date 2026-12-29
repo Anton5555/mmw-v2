@@ -6,6 +6,7 @@ import { useYearTopParams } from '@/lib/hooks/useYearTopParams';
 import { startTransition } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { EASE_OUT } from '@/lib/motion';
+import { MotionProvider } from '@/components/shared/motion-provider';
 
 interface YearTopMovieGridWrapperProps {
   initialParams: {
@@ -20,7 +21,7 @@ interface YearTopMovieGridWrapperProps {
   children?: ReactNode;
 }
 
-export function YearTopMovieGridWrapper({
+function YearTopMovieGridWrapperContent({
   initialParams,
   children,
 }: YearTopMovieGridWrapperProps) {
@@ -73,5 +74,15 @@ export function YearTopMovieGridWrapper({
         {children}
       </motion.div>
     </AnimatePresence>
+  );
+}
+
+export function YearTopMovieGridWrapper(
+  props: React.ComponentProps<typeof YearTopMovieGridWrapperContent>
+) {
+  return (
+    <MotionProvider>
+      <YearTopMovieGridWrapperContent {...props} />
+    </MotionProvider>
   );
 }
