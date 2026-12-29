@@ -12,6 +12,7 @@ import { loadMoreMoviesAction } from '@/lib/actions/lists/load-more-movies';
 import { removeListMovieAction } from '@/lib/actions/lists/remove-list-movie';
 import { canRemoveMovie } from '@/lib/lists/permissions';
 import type { ListStatus, Movie } from '@generated/prisma/client';
+import { posterSrc } from '@/lib/poster-src';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -154,7 +155,7 @@ export function MovieGrid({
           id: movie.id,
           title:
             movie.originalLanguage === 'es' ? movie.originalTitle : movie.title,
-          src: `https://image.tmdb.org/t/p/w500${movie.posterUrl}`,
+          src: posterSrc(movie.posterUrl),
           href: `/lists/movie/${movie.id}?listId=${listId}`,
           footer: renderFooter(movie),
           seen: seenSet.has(movie.id),

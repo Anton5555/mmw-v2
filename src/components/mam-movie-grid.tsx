@@ -23,6 +23,9 @@ interface MovieGridProps {
   watchPrefs: { country: string; providerIds: number[] } | null;
 }
 
+/** The server does not know the column count; 9 covers the widest first row. */
+const EAGER_POSTERS = 9;
+
 export async function MamMovieGrid({ searchParams, watchPrefs }: MovieGridProps) {
   // Convert arrays to comma-separated strings for API
   const participantsString =
@@ -91,12 +94,13 @@ export async function MamMovieGrid({ searchParams, watchPrefs }: MovieGridProps)
 
       {/* Movie Grid */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 gap-y-5">
-        {movies.map((movie) => (
+        {movies.map((movie, index) => (
           <MamMovieCard
             key={movie.id}
             movie={movie}
             rank={movie.rank}
             seen={seenSet.has(movie.id)}
+            eager={index < EAGER_POSTERS}
           />
         ))}
       </div>

@@ -4,10 +4,18 @@ import { AppImage } from '@/components/ui/app-image';
 import { Film } from 'lucide-react';
 import { useOpenMovieSheet } from '@/components/movie/movie-sheet-host';
 import type { QueVeoMovie } from '@/lib/api/watch-availability';
+import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
 
 const MAX_LOGOS = 3;
 
-export function QueVeoCard({ movie }: { movie: QueVeoMovie }) {
+export function QueVeoCard({
+  movie,
+  eager,
+}: {
+  movie: QueVeoMovie;
+  /** Load the poster right away (first cards of the page). */
+  eager?: boolean;
+}) {
   const openMovie = useOpenMovieSheet();
   const title = movie.originalLanguage === 'es' ? movie.originalTitle : movie.title;
   const extra = movie.providers.length - MAX_LOGOS;
@@ -23,11 +31,12 @@ export function QueVeoCard({ movie }: { movie: QueVeoMovie }) {
         <div className="relative aspect-[2/3] overflow-hidden bg-background">
           {movie.posterUrl ? (
             <AppImage
-              src={`https://image.tmdb.org/t/p/w500${movie.posterUrl}`}
+              src={posterSrc(movie.posterUrl)}
               alt={title}
               fill
               className="object-cover transition-transform duration-300 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105"
-              sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+              sizes={POSTER_CARD_SIZES}
+              loading={eager ? 'eager' : undefined}
             />
           ) : (
             <div className="flex size-full items-center justify-center bg-muted">

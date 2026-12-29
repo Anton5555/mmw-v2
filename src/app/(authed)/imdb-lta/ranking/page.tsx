@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import Link from 'next/link';
 import { Film, Star, Trophy } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -77,7 +77,7 @@ async function ImdbLtaRankingPageContent() {
         ) : (
           <ol className="space-y-3">
             {movies.map((movie) => {
-              const src = posterSrc(movie.posterUrl);
+              const src = posterSrc(movie.posterUrl, 'w185');
               return (
                 <li
                   key={movie.id}
@@ -92,13 +92,12 @@ async function ImdbLtaRankingPageContent() {
                     className="relative h-20 w-14 shrink-0 overflow-hidden rounded-lg border border-border bg-zinc-900 transition-colors hover:border-yellow-400/60"
                   >
                     {src ? (
-                      <Image
+                      <AppImage
                         src={src}
                         alt={movie.title}
                         fill
                         className="object-cover"
                         sizes="56px"
-                        unoptimized
                       />
                     ) : (
                       <Film className="m-auto mt-6 h-5 w-5 text-zinc-600" />

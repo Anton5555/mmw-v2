@@ -125,7 +125,7 @@ function Poster({
     <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-muted ring-1 ring-border transition-[box-shadow] hover:ring-yellow-400/60">
       {src && (
         <AppImage
-          src={posterSrc(src, 'w185')}
+          src={posterSrc(src)}
           alt={title}
           fill
           sizes={sizes}

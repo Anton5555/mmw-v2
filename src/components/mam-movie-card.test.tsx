@@ -80,3 +80,26 @@ describe('MamMovieCard seen button', () => {
     ).toHaveAttribute('aria-pressed', 'false');
   });
 });
+
+describe('MamMovieCard poster', () => {
+  it('asks for w500 once when the stored URL is already a full TMDB URL', () => {
+    render(
+      <MamMovieCard
+        movie={{ ...movie, posterUrl: 'https://image.tmdb.org/t/p/original/p.jpg' }}
+      />
+    );
+    expect(screen.getByRole('img', { name: 'Metropolis' })).toHaveAttribute(
+      'src',
+      'https://image.tmdb.org/t/p/w500/p.jpg'
+    );
+  });
+
+  it('loads eagerly only when asked', () => {
+    const { rerender } = render(<MamMovieCard movie={movie} />);
+    const poster = () => screen.getByRole('img', { name: 'Metropolis' });
+    expect(poster()).not.toHaveAttribute('loading');
+
+    rerender(<MamMovieCard movie={movie} eager />);
+    expect(poster()).toHaveAttribute('loading', 'eager');
+  });
+});

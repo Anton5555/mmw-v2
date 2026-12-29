@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import { useState } from 'react';
 import { ChevronDown, Film, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -129,13 +129,12 @@ export function ImdbLtaAdminNominationsOverview({
                     >
                       <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md border border-border bg-zinc-900">
                         {src ? (
-                          <Image
+                          <AppImage
                             src={src}
                             alt={movie.title}
                             fill
                             className="object-cover"
                             sizes="40px"
-                            unoptimized
                           />
                         ) : (
                           <Film className="m-auto mt-4 h-4 w-4 text-zinc-600" />

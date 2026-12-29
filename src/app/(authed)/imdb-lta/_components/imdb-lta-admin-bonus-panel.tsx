@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -117,13 +117,12 @@ export function ImdbLtaAdminBonusPanel({
                 >
                   <span className="relative block h-14 w-10 shrink-0 overflow-hidden rounded-md border border-border bg-zinc-900">
                     {src ? (
-                      <Image
+                      <AppImage
                         src={src}
                         alt=""
                         fill
                         className="object-cover"
                         sizes="40px"
-                        unoptimized
                       />
                     ) : (
                       <Film className="m-auto mt-4 h-4 w-4 text-zinc-600" />

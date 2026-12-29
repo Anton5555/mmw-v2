@@ -52,6 +52,9 @@ function Section({
 const MAX_PAGE = 20;
 const clampPage = (page: number) => Math.min(Math.max(page, 1), MAX_PAGE);
 
+/** The server does not know the column count; 9 covers the widest first row. */
+const EAGER_POSTERS = 9;
+
 const GRID =
   'grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 gap-y-5';
 
@@ -84,6 +87,7 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
   });
 
   const allIds = [...mam.movies, ...lists.movies, ...lta.movies].map((movie) => movie.id);
+  const firstSection = [mam, lists, lta].find((section) => section.movies.length > 0);
 
   return (
     <div className="min-h-svh">
@@ -143,8 +147,12 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
             {mam.total > 0 && (
               <Section title="Del top MAM" total={mam.total}>
                 <div className={GRID}>
-                  {mam.movies.map((movie) => (
-                    <QueVeoCard key={movie.id} movie={movie} />
+                  {mam.movies.map((movie, index) => (
+                    <QueVeoCard
+                      key={movie.id}
+                      movie={movie}
+                      eager={firstSection === mam && index < EAGER_POSTERS}
+                    />
                   ))}
                 </div>
                 {mam.movies.length < mam.total && clampPage(params.pagina) < MAX_PAGE && (
@@ -155,8 +163,12 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
             {lists.total > 0 && (
               <Section title="De las listas" total={lists.total}>
                 <div className={GRID}>
-                  {lists.movies.map((movie) => (
-                    <QueVeoCard key={movie.id} movie={movie} />
+                  {lists.movies.map((movie, index) => (
+                    <QueVeoCard
+                      key={movie.id}
+                      movie={movie}
+                      eager={firstSection === lists && index < EAGER_POSTERS}
+                    />
                   ))}
                 </div>
                 {lists.movies.length < lists.total && clampPage(params.paginaListas) < MAX_PAGE && (
@@ -167,8 +179,12 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
             {lta.total > 0 && (
               <Section title="De IMDB LTA" total={lta.total}>
                 <div className={GRID}>
-                  {lta.movies.map((movie) => (
-                    <QueVeoCard key={movie.id} movie={movie} />
+                  {lta.movies.map((movie, index) => (
+                    <QueVeoCard
+                      key={movie.id}
+                      movie={movie}
+                      eager={firstSection === lta && index < EAGER_POSTERS}
+                    />
                   ))}
                 </div>
                 {lta.movies.length < lta.total && clampPage(params.paginaLta) < MAX_PAGE && (

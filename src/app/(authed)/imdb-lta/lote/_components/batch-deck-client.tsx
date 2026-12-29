@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { runAction } from '@/lib/run-action';
@@ -611,14 +611,13 @@ function DeckCard({
             className="relative aspect-2/3 w-36 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-zinc-900 shadow-lg transition-colors hover:border-yellow-400/60 sm:w-40 lg:w-52 xl:w-64 2xl:w-72"
           >
             {src ? (
-              <Image
+              <AppImage
                 src={src}
                 alt={movie.title}
                 fill
                 className="object-cover"
                 sizes="(min-width: 1536px) 288px, (min-width: 1280px) 256px, (min-width: 1024px) 208px, 160px"
                 priority
-                unoptimized
               />
             ) : (
               <div className="flex h-full items-center justify-center">

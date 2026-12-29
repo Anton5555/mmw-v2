@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getCurrentSession } from '@/lib/get-session';
 import { getSeenOrRatedMovieIds } from '@/lib/api/movie-seen';
 import { getQueVeoMovies, getUserWatchPrefs } from '@/lib/api/watch-availability';
+import { posterSrc } from '@/lib/poster-src';
 
 const POSTERS = 4;
 
@@ -50,7 +51,7 @@ export async function QueVeoHome() {
               >
                 {movie.posterUrl && (
                   <AppImage
-                    src={`https://image.tmdb.org/t/p/w500${movie.posterUrl}`}
+                    src={posterSrc(movie.posterUrl)}
                     alt={title}
                     fill
                     sizes="(max-width: 640px) 50vw, 25vw"

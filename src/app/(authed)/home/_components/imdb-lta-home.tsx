@@ -73,7 +73,7 @@ export async function ImdbLtaHome() {
             >
               {movie.posterUrl && (
                 <AppImage
-                  src={posterSrc(movie.posterUrl, 'w185')}
+                  src={posterSrc(movie.posterUrl)}
                   alt={movie.title}
                   fill
                   sizes="(max-width: 640px) 112px, 10vw"

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import { toast } from 'sonner';
 import { runAction } from '@/lib/run-action';
 import {
@@ -506,7 +506,7 @@ export function NominationBuilder({
                     ) : suggestions.length > 0 ? (
                       suggestions.map((movie, index) => {
                         const year = releaseYear(movie.releaseDate);
-                        const src = posterSrc(movie.posterUrl);
+                        const src = posterSrc(movie.posterUrl, 'w185');
                         const alreadyAdded = movies.some(
                           (m) => m.id === movie.id
                         );
@@ -536,13 +536,12 @@ export function NominationBuilder({
                           >
                             <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-zinc-800">
                               {src ? (
-                                <Image
+                                <AppImage
                                   src={src}
                                   alt={movie.title}
                                   fill
                                   className="object-cover"
                                   sizes="40px"
-                                  unoptimized
                                 />
                               ) : (
                                 <Film className="m-auto mt-3.5 h-4 w-4 text-zinc-600" />
@@ -644,13 +643,12 @@ export function NominationBuilder({
                 <div key={movie.id} className="group relative space-y-2">
                   <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-border shadow-lg">
                     {src ? (
-                      <Image
+                      <AppImage
                         src={src}
                         alt={movie.title}
                         fill
                         className="object-cover grayscale transition-[filter] duration-200 group-hover:grayscale-0"
                         sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, (max-width: 1280px) 20vw, 16vw"
-                        unoptimized
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-zinc-900">
@@ -732,7 +730,7 @@ export function NominationBuilder({
           <div className="space-y-2 pt-2">
             {pickerMovies?.map((movie) => {
               const year = releaseYear(movie.releaseDate);
-              const src = posterSrc(movie.posterUrl);
+              const src = posterSrc(movie.posterUrl, 'w185');
               const alreadyAdded = movies.some((m) => m.id === movie.id);
               const isPending = pendingMovieId === movie.id;
 
@@ -749,13 +747,12 @@ export function NominationBuilder({
                 >
                   <div className="relative h-16 w-11 shrink-0 overflow-hidden rounded-md bg-zinc-800">
                     {src ? (
-                      <Image
+                      <AppImage
                         src={src}
                         alt={movie.title}
                         fill
                         className="object-cover"
                         sizes="44px"
-                        unoptimized
                       />
                     ) : (
                       <Film className="m-auto mt-4 h-5 w-5 text-zinc-600" />

@@ -31,17 +31,18 @@ export const Card = ({
       )}
     >
       <div className="h-full w-full relative">
-        <AppImage
-          src={card.src}
-          alt={card.title}
-          fill
-          className={cn(
-            'object-cover transition-transform duration-300 ease-out',
-            hovered === index && '[@media(hover:hover)_and_(pointer:fine)]:scale-105'
-          )}
-          sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 20vw"
-          unoptimized
-        />
+        {card.src && (
+          <AppImage
+            src={card.src}
+            alt={card.title}
+            fill
+            className={cn(
+              'object-cover transition-transform duration-300 ease-out',
+              hovered === index && '[@media(hover:hover)_and_(pointer:fine)]:scale-105'
+            )}
+            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 20vw"
+          />
+        )}
 
         <div
           className={cn(

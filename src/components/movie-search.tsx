@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import { toast } from 'sonner';
 import * as Sentry from '@sentry/nextjs';
 import { Film, Loader2, Search } from 'lucide-react';
@@ -383,13 +383,12 @@ export function MovieSearch({
                     >
                       <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-muted">
                         {src ? (
-                          <Image
+                          <AppImage
                             src={src}
                             alt={movie.title}
                             fill
                             className="object-cover"
                             sizes="40px"
-                            unoptimized
                           />
                         ) : (
                           <Film className="m-auto mt-3.5 h-4 w-4 text-muted-foreground" />
@@ -496,13 +495,12 @@ export function MovieSearch({
                     >
                       <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-muted">
                         {src ? (
-                          <Image
+                          <AppImage
                             src={src}
                             alt={result.title}
                             fill
                             className="object-cover"
                             sizes="40px"
-                            unoptimized
                           />
                         ) : (
                           <Film className="m-auto mt-3.5 h-4 w-4 text-muted-foreground" />
