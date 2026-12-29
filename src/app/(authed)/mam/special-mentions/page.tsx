@@ -6,6 +6,7 @@ import { MamMovieFilters } from '@/components/mam-movie-filters';
 import { MamSkeletonGrid } from '@/components/mam-skeleton-grid';
 import { SpecialMentionsGrid } from './_components/special-mentions-grid';
 import { MamMovieGridWrapper } from '@/components/mam-movie-grid-wrapper';
+import { requireSession } from '@/lib/require-session';
 
 interface SpecialMentionsPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -14,6 +15,8 @@ interface SpecialMentionsPageProps {
 export default async function SpecialMentionsPage({
   searchParams,
 }: SpecialMentionsPageProps) {
+  await requireSession();
+
   // Load and validate search parameters using nuqs
   const params = await loadMamMoviesSearchParams(searchParams);
 

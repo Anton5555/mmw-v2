@@ -8,6 +8,7 @@ import { getNextEvents } from '@/lib/api/events';
 import { getArgentinaDateKey } from '@/lib/utils/daily-recommendation';
 import { loadEventsSearchParams } from '@/lib/searchParams';
 import { isDiscordConfigured } from '@/lib/discord/client';
+import { requireSession } from '@/lib/require-session';
 import { ChevronDown } from 'lucide-react';
 import {
   Collapsible,
@@ -20,6 +21,8 @@ interface CalendarPageProps {
 }
 
 export default async function CalendarPage({ searchParams }: CalendarPageProps) {
+  await requireSession();
+
   const params = await loadEventsSearchParams(searchParams);
   const todayKey = getArgentinaDateKey(new Date());
   const nextEvents = await getNextEvents(todayKey);

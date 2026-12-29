@@ -13,14 +13,32 @@ import {
   ImdbLtaHomeSkeleton,
 } from './_components/imdb-lta-home';
 import { QueVeoHome } from './_components/que-veo-home';
+import { LoadingStatus } from '@/components/shared/page-skeletons';
 import { Calendar } from 'lucide-react';
 import { staggerDelay } from '@/lib/utils';
+import { requireSession } from '@/lib/require-session';
 
-export default function Home({
-  searchParams,
-}: {
+interface HomeProps {
   searchParams: Promise<{ [key: string]: string | undefined }>;
-}) {
+}
+
+export default function Home(props: HomeProps) {
+  return (
+    <Suspense
+      fallback={
+        <LoadingStatus>
+          <HomeListsCarouselSkeleton />
+        </LoadingStatus>
+      }
+    >
+      <HomeContent {...props} />
+    </Suspense>
+  );
+}
+
+async function HomeContent({ searchParams }: HomeProps) {
+  await requireSession();
+
   return (
     <div className="flex flex-col gap-16 pb-20 overflow-x-hidden">
       <section className="relative w-full overflow-hidden animate-fade-in">

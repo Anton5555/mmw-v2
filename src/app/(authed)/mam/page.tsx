@@ -16,7 +16,7 @@ import {
 } from '@/components/shared/section-nav';
 import { ParticipantNav } from '@/components/mam/participant-nav';
 import { Award, Film } from 'lucide-react';
-import { getCurrentSession } from '@/lib/get-session';
+import { requireSession } from '@/lib/require-session';
 import { getUserWatchPrefs } from '@/lib/api/watch-availability';
 import {
   FiltersSkeleton,
@@ -83,10 +83,8 @@ export default function MamPage({ searchParams }: MamPageProps) {
 }
 
 async function MamProgress() {
-  const session = await getCurrentSession();
-  const seenProgress = session?.user?.id
-    ? await getSeenProgress(session.user.id)
-    : null;
+  const session = await requireSession();
+  const seenProgress = await getSeenProgress(session.user.id);
 
   return (
     seenProgress && (
@@ -97,10 +95,10 @@ async function MamProgress() {
 
 /** One grouped control instead of three competing buttons. */
 async function MamSectionNav() {
-  const session = await getCurrentSession();
+  const session = await requireSession();
   const [participantsList, userParticipant] = await Promise.all([
     getMamParticipants(),
-    session?.user?.id ? getUserMamParticipant(session.user.id) : null,
+    getUserMamParticipant(session.user.id),
   ]);
 
   const hasUserPicks = userParticipant && userParticipant._count.picks > 0;
@@ -130,7 +128,7 @@ async function MamPageContent({ searchParams }: MamPageProps) {
   const params = await loadMamMoviesSearchParams(searchParams);
 
   // Get current user session
-  const session = await getCurrentSession();
+  const session = await requireSession();
 
   // Fetch static data (participants list, genres, directors, countries, and user info) - these don't depend on search params
   const [
@@ -144,7 +142,7 @@ async function MamPageContent({ searchParams }: MamPageProps) {
     getAllGenres(),
     getAllDirectors(),
     getMamCountriesWithMovieCounts(),
-    session?.user?.id ? getUserWatchPrefs(session.user.id) : null,
+    getUserWatchPrefs(session.user.id),
   ]);
 
   // Create a stable key for Suspense based on search params

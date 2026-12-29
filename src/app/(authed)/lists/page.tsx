@@ -4,7 +4,7 @@ import { getLists } from '@/lib/api/lists';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import { ListCard } from '@/components/list-card';
-import { getCurrentSession } from '@/lib/get-session';
+import { requireSession } from '@/lib/require-session';
 import { LoadingStatus, RowsSkeleton } from '@/components/shared/page-skeletons';
 
 const GRID =
@@ -50,9 +50,9 @@ export default function ListsPage() {
 }
 
 async function CreateListButton() {
-  const session = await getCurrentSession();
+  const session = await requireSession();
 
-  const isAdmin = session?.user.role === 'admin';
+  const isAdmin = session.user.role === 'admin';
   if (!isAdmin) return null;
 
   return (
@@ -67,7 +67,7 @@ async function CreateListButton() {
 
 async function ListsGrid() {
   // Request-time: keeps getLists out of the prerender.
-  await getCurrentSession();
+  await requireSession();
   const lists = await getLists();
 
   return lists.length === 0 ? (

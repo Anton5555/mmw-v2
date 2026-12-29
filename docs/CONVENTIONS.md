@@ -38,6 +38,7 @@
 
 ## Auth
 
+- Every page under `(authed)` checks the session itself. `await requireSession()` comes first, before any data read and before `notFound()`, in every component that reads data, unless a component that already awaited it renders it. Sibling Suspense boundaries each need their own. Never call it inside a `'use cache'` function.
 - Role string for feature gates in this app is `admin`, compared on `session.user.role`.
 - The profile form checks `ADMIN`, which does not match the pages. If you add a gate, copy the page check (`=== 'admin'`). Do not introduce a third spelling.
 - `User.role` is `String?`. The `UserRole` enum in `schema.prisma` is unused by that column.

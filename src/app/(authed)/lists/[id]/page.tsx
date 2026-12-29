@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { getListById, getListMovieIds } from '@/lib/api/lists';
 import { isListOpenAnnounced } from '@/lib/api/list-notifications';
-import { getCurrentSession } from '@/lib/get-session';
+import { requireSession } from '@/lib/require-session';
 import { ListCollabPanel } from '@/components/list-collab-panel';
 import { getAllGenres, getAllDirectors, getAllCountries } from '@/lib/api/movies';
 import { ListMovieGrid } from '@/components/list-movie-grid';
@@ -23,6 +23,7 @@ type PageProps = {
 };
 
 export default async function ListPage({ params, searchParams }: PageProps) {
+  const session = await requireSession();
   const listId = parseInt((await params).id);
 
   const list = await getListById({ id: listId });
@@ -31,22 +32,18 @@ export default async function ListPage({ params, searchParams }: PageProps) {
     notFound();
   }
 
-  const session = await getCurrentSession();
-  const viewer = session?.user
-    ? { userId: session.user.id, role: session.user.role }
-    : null;
+  const viewer = { userId: session.user.id, role: session.user.role };
   const isCollaborative = list.status !== 'PUBLISHED';
-  const collab =
-    isCollaborative && viewer
-      ? {
-          list: { status: list.status, ownerId: list.ownerId },
-          viewer,
-        }
-      : undefined;
+  const collab = isCollaborative
+    ? {
+        list: { status: list.status, ownerId: list.ownerId },
+        viewer,
+      }
+    : undefined;
   const movieIds = collab ? await getListMovieIds(listId) : [];
   // Only admins see "Reenviar anuncio", and only while the list is open.
   const announced =
-    list.status === 'OPEN' && viewer?.role === 'admin'
+    list.status === 'OPEN' && viewer.role === 'admin'
       ? await isListOpenAnnounced(listId)
       : true;
 
@@ -75,8 +72,8 @@ export default async function ListPage({ params, searchParams }: PageProps) {
       getAllGenres(),
       getAllDirectors(),
       getAllCountries(),
-      viewer ? getSeenMovieIds(viewer.userId) : [],
-      viewer ? getListSeenProgress(viewer.userId, listId) : null,
+      getSeenMovieIds(viewer.userId),
+      getListSeenProgress(viewer.userId, listId),
     ]);
 
   // Create a stable key for Suspense based on search params
@@ -156,7 +153,7 @@ export default async function ListPage({ params, searchParams }: PageProps) {
 
       {/* Movie Grid Section */}
       <section className="container relative z-10 mx-auto -mt-8 px-4 pb-20">
-        {collab && viewer && (
+        {collab && (
           <ListCollabPanel
             list={{
               id: list.id,
