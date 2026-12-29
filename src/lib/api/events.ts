@@ -3,6 +3,7 @@ import { GetMonthEventsSchema } from '../validations/events';
 import { cacheTag } from 'next/cache';
 import type { Event } from '@generated/prisma/client';
 import { discordUrlFor } from '@/lib/discord/client';
+import { getNextOccurrenceKey } from '@/lib/utils/event-time';
 
 export type CalendarEvent = Event & { discordUrl: string | null };
 
@@ -24,66 +25,28 @@ export async function getMonthEvents({ month, year }: GetMonthEventsSchema) {
   return events.map(withDiscordUrl);
 }
 
-export async function getNextEvents() {
+export async function getNextEvents(todayKey: string) {
   'use cache';
   cacheTag('events');
-  const today = new Date();
-  const currentYear = today.getFullYear();
-  const currentMonth = today.getMonth() + 1;
-  const currentDay = today.getDate();
+  const [year, month, day] = todayKey.split('-').map(Number);
 
   const events = await prisma.event.findMany({
     where: {
       OR: [
-        // Events later this year
-        {
-          year: currentYear,
-          OR: [
-            { month: { gt: currentMonth } },
-            {
-              month: currentMonth,
-              day: { gte: currentDay },
-            },
-          ],
-        },
-        // Recurring annual events (no year) that are upcoming
-        {
-          year: null,
-          OR: [
-            { month: { gt: currentMonth } },
-            {
-              month: currentMonth,
-              day: { gte: currentDay },
-            },
-          ],
-        },
-        // Events next year
-        {
-          year: { gt: currentYear },
-        },
+        { year: null },
+        { year: { gt: year } },
+        { year, month: { gt: month } },
+        { year, month, day: { gte: day } },
       ],
     },
-    orderBy: [
-      { month: 'asc' },
-      { day: 'asc' },
-      { year: 'asc' },
-      { time: 'asc' },
-    ],
-    take: 5,
+    // Order within a day; events without a time go last.
+    orderBy: [{ time: 'asc' }],
   });
 
-  // Sort events chronologically by their actual dates
-  const sortedEvents = events.sort((a, b) => {
-    // For recurring events (year is null), use current year for comparison
-    const yearA = a.year || currentYear;
-    const yearB = b.year || currentYear;
-
-    // Create dates for comparison
-    const dateA = new Date(yearA, a.month - 1, a.day);
-    const dateB = new Date(yearB, b.month - 1, b.day);
-
-    return dateA.getTime() - dateB.getTime();
-  });
-
-  return sortedEvents.map(withDiscordUrl);
+  // The limit applies to the next occurrences, which the database cannot order by.
+  return events
+    .map((event) => ({ event, key: getNextOccurrenceKey(event, todayKey) }))
+    .sort((a, b) => a.key.localeCompare(b.key))
+    .slice(0, 5)
+    .map(({ event }) => withDiscordUrl(event));
 }

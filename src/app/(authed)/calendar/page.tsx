@@ -5,6 +5,7 @@ import { EventsGrid } from './_components/events-grid';
 import { EventsCalendarSkeleton } from './_components/events-calendar-skeleton';
 import { NextEvents } from './_components/next-events';
 import { getNextEvents } from '@/lib/api/events';
+import { getArgentinaDateKey } from '@/lib/utils/daily-recommendation';
 import { loadEventsSearchParams } from '@/lib/searchParams';
 import { isDiscordConfigured } from '@/lib/discord/client';
 import { ChevronDown } from 'lucide-react';
@@ -20,7 +21,8 @@ interface CalendarPageProps {
 
 export default async function CalendarPage({ searchParams }: CalendarPageProps) {
   const params = await loadEventsSearchParams(searchParams);
-  const nextEvents = await getNextEvents();
+  const todayKey = getArgentinaDateKey(new Date());
+  const nextEvents = await getNextEvents(todayKey);
 
   const discordEnabled = isDiscordConfigured();
 
@@ -33,7 +35,11 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
       <div className="grid items-start gap-6 xl:grid-cols-[20rem_minmax(0,1fr)]">
         <aside className="min-w-0">
           <div className="hidden rounded-xl border border-border bg-zinc-900/40 p-5 xl:sticky xl:top-20 xl:block">
-            <NextEvents events={nextEvents} discordEnabled={discordEnabled} />
+            <NextEvents
+              events={nextEvents}
+              todayKey={todayKey}
+              discordEnabled={discordEnabled}
+            />
           </div>
 
           <Collapsible
@@ -53,6 +59,7 @@ export default async function CalendarPage({ searchParams }: CalendarPageProps) 
               <div className="border-t border-border p-4">
                 <NextEvents
                   events={nextEvents}
+                  todayKey={todayKey}
                   showTitle={false}
                   discordEnabled={discordEnabled}
                 />

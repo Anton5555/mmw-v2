@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { differenceInCalendarDays, format } from 'date-fns';
+import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { CalendarX2, Pencil, Trash2 } from 'lucide-react';
 
 import { EVENT_COLORS, EVENT_ICONS } from '@/lib/utils/constants';
 import { cn } from '@/lib/utils';
+import { getNextOccurrenceKey } from '@/lib/utils/event-time';
 import type { Event } from '@generated/prisma/client';
 import type { CalendarEvent } from '@/lib/api/events';
 import { DiscordActions } from './discord-actions';
@@ -17,12 +18,15 @@ import { getColorClass, getTextColorClass } from './event-color-class';
 
 type NextEventsProps = {
   events: CalendarEvent[];
+  /** Today in Argentina (YYYY-MM-DD), the date `events` was queried for. */
+  todayKey: string;
   showTitle?: boolean;
   discordEnabled?: boolean;
 };
 
 export function NextEvents({
   events,
+  todayKey,
   showTitle = true,
   discordEnabled = false,
 }: NextEventsProps) {
@@ -41,9 +45,6 @@ export function NextEvents({
       </div>
     );
   }
-
-  // oxlint-disable-next-line react/purity -- pre-existing, found when switching to oxlint (ESLint missed it); fix in a follow-up
-  const today = new Date();
 
   return (
     <>
@@ -66,21 +67,13 @@ export function NextEvents({
             const color = EVENT_COLORS[event.type];
             const isOwner = currentUserId && event.createdBy === currentUserId;
 
-            // Yearly events (no year) have already happened this year once
-            // their date passes; show them at their next occurrence.
-            let eventDate = new Date(
-              event.year || today.getFullYear(),
-              event.month - 1,
-              event.day
+            const dateKey = getNextOccurrenceKey(event, todayKey);
+            // A date-only key parses as local midnight, so the day never shifts.
+            const eventDate = parseISO(dateKey);
+            const daysAway = differenceInCalendarDays(
+              eventDate,
+              parseISO(todayKey)
             );
-            if (!event.year && differenceInCalendarDays(eventDate, today) < 0) {
-              eventDate = new Date(
-                today.getFullYear() + 1,
-                event.month - 1,
-                event.day
-              );
-            }
-            const daysAway = differenceInCalendarDays(eventDate, today);
             const relative =
               daysAway === 0
                 ? 'Hoy'

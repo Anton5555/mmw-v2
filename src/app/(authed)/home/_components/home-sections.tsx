@@ -59,7 +59,8 @@ export function HomeDailyRecommendationSkeleton() {
 
 export async function HomeNextEvents() {
   await connection();
-  const nextEvents = await getNextEvents();
+  const todayKey = getArgentinaDateKey(new Date());
+  const nextEvents = await getNextEvents(todayKey);
 
   if (nextEvents.length === 0) {
     return (
@@ -78,6 +79,7 @@ export async function HomeNextEvents() {
   return (
     <NextEvents
       events={nextEvents}
+      todayKey={todayKey}
       showTitle={false}
       discordEnabled={isDiscordConfigured()}
     />
