@@ -30,11 +30,12 @@ export const Card = ({
         className
       )}
     >
-      <div className="h-full w-full relative">
+      <div className="poster-box h-full w-full relative">
         {card.src && (
           <AppImage
             src={card.src}
             alt={card.title}
+            data-title={card.title}
             fill
             className={cn(
               'object-cover transition-transform duration-300 ease-out',

@@ -4,7 +4,7 @@ import { AppImage } from '@/components/ui/app-image';
 import Link from 'next/link';
 import { InfoPopover } from '@/components/ui/info-popover';
 import { ParticipantAvatar, getParticipantDisplayName } from './participant-avatar';
-import { Film, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import type { YearTopMovieWithPicks } from '@/lib/validations/year-top';
 import { YearTopPickType } from '@generated/prisma/enums';
 import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
@@ -36,8 +36,8 @@ export function YearTopMovieCard({ movie, totalPoints, pickType }: YearTopMovieC
           href={`/year-tops/movie/${movie.id}`}
           className="block"
         >
-          <div className="aspect-[2/3] relative overflow-hidden bg-background">
-            {movie.posterUrl ? (
+          <div className="poster-box aspect-[2/3] relative overflow-hidden">
+            {!!movie.posterUrl && (
               <AppImage
                 src={posterSrc(movie.posterUrl)}
                 alt={displayTitle}
@@ -45,10 +45,6 @@ export function YearTopMovieCard({ movie, totalPoints, pickType }: YearTopMovieC
                 className="object-cover"
                 sizes={POSTER_CARD_SIZES}
               />
-            ) : (
-              <div className="w-full h-full bg-muted flex items-center justify-center">
-                <Film className="h-12 w-12 text-muted-foreground" />
-              </div>
             )}
 
             {/* Hover overlay: scrim keeps text readable over busy posters */}

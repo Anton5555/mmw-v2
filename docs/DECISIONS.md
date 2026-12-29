@@ -213,6 +213,10 @@ Source: [Next.js prerendering error](e0ec2f02-930f-4faf-b57d-efdb2a6e3a84).
 
 The sheet renders from `useDeferredValue` of `?movie=`, not from a `startTransition` around the nuqs setter: nuqs can apply the new id from its own synchronous store, outside the transition, and React runs a transition started in `popstate` (the back button) without animation. A sheet opened from a MAM card fades instead of sliding, because a sliding panel would move the poster's landing place while the poster is travelling. Every other way in keeps the slide, unless it opens the movie of the card tapped last on that page. The provider sits inside the session gate because it reads the URL, and the shell outside the gate is prerendered.
 
+### A poster's placeholder is a static CSS background
+
+`poster-box` puts a film icon behind the image, and the image paints over it. There is nothing to remove when the poster arrives, even from the cache or before hydration. It does not delay the largest paint. A missing or failed poster ends in the same box. List cards have no caption, so there a failed poster also shows the title. On MAM the icon goes off when a card's poster leaves for the movie sheet, and stays off on that card until another movie is tapped. Rejected: state set by `onLoad` (it misses images that finished before hydration) and a shimmer (it needs script to stop when a poster fails).
+
 ### Filter state lives in the URL
 
 **Verified.** nuqs parsers in `src/lib/searchParams.ts`. Page changes are transitions so the grid does not freeze on every click.

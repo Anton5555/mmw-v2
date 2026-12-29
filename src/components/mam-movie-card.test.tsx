@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
+import { useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -20,6 +22,10 @@ vi.mock('next/image', () => ({
 }));
 
 import { MamMovieCard } from './mam-movie-card';
+import {
+  MovieSheetProvider,
+  useMovieSheet,
+} from '@/components/movie/movie-sheet-context';
 import type { MamMovieWithPicks } from '@/lib/validations/mam';
 
 const movie = {
@@ -102,6 +108,56 @@ describe('MamMovieCard poster', () => {
 
     rerender(<MamMovieCard movie={movie} eager />);
     expect(poster()).toHaveAttribute('loading', 'eager');
+  });
+});
+
+describe('MamMovieCard poster box', () => {
+  it('is marked in flight only for the card whose poster is in the sheet', async () => {
+    let sheet!: ReturnType<typeof useMovieSheet>;
+    function Controls() {
+      const value = useMovieSheet();
+      useEffect(() => {
+        sheet = value;
+      });
+      return null;
+    }
+    const { container } = render(
+      <NuqsTestingAdapter hasMemory>
+        <MovieSheetProvider>
+          <Controls />
+          <MamMovieCard movie={movie} />
+          <MamMovieCard movie={movie} />
+        </MovieSheetProvider>
+      </NuqsTestingAdapter>
+    );
+    const inFlight = () =>
+      Array.from(container.querySelectorAll('.poster-box'), (box) =>
+        box.hasAttribute('data-poster-flight')
+      );
+    expect(inFlight()).toEqual([false, false]);
+
+    act(() => {
+      sheet.setSource({
+        cardId: container.querySelector<HTMLElement>('[data-poster-card]')!
+          .dataset.posterCard!,
+        movieId: 7,
+        title: 'Metropolis',
+        posterUrl: '/p.jpg',
+        pathname: '/mam',
+        link: document.body,
+      });
+    });
+    expect(inFlight()).toEqual([true, false]);
+
+    act(() => void sheet.setMovieId(7));
+    await waitFor(() => expect(screen.getAllByRole('img')).toHaveLength(1));
+    expect(inFlight()).toEqual([true, false]);
+  });
+
+  it('has no image when the movie has no poster', () => {
+    const { container } = render(<MamMovieCard movie={{ ...movie, posterUrl: '' }} />);
+    expect(container.querySelector('.poster-box')).not.toBeNull();
+    expect(container.querySelector('.poster-box img')).toBeNull();
   });
 });
 
