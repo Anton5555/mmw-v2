@@ -8,14 +8,27 @@ import {
   listOpenBatchDeck,
 } from '@/lib/api/imdb-lta';
 import { getCurrentSession } from '@/lib/get-session';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import {
+  DetailSkeleton,
+  PageSkeleton,
+} from '@/components/shared/page-skeletons';
 import { ImdbLtaPhaseNav } from '../_components/imdb-lta-phase-nav';
 import { BatchDeckClient } from './_components/batch-deck-client';
 import { BonusNominationSection } from '../_components/bonus-nomination-section';
 
 export default function ImdbLtaLotePage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="mx-auto w-full px-4 py-8 sm:max-w-screen-sm md:max-w-screen-md lg:max-w-5xl xl:max-w-[1600px] xl:px-8 2xl:max-w-[1800px]"
+          innerClassName="mx-auto w-full max-w-xl lg:max-w-4xl xl:max-w-6xl 2xl:max-w-7xl"
+          tabs
+        >
+          <DetailSkeleton panels={['h-[32rem]']} />
+        </PageSkeleton>
+      }
+    >
       <ImdbLtaLotePageContent />
     </Suspense>
   );

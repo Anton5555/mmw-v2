@@ -7,7 +7,10 @@ import {
   listTriviaWinnerOptions,
 } from '@/lib/api/imdb-lta-trivia';
 import { getCurrentSession } from '@/lib/get-session';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import {
+  DetailSkeleton,
+  PageSkeleton,
+} from '@/components/shared/page-skeletons';
 import { ImdbLtaPhaseNav } from '../_components/imdb-lta-phase-nav';
 import { ImdbLtaTriviaPanel } from '../admin/trivia/_components/imdb-lta-trivia-panel';
 import { toTriviaPanelGame } from '../admin/trivia/_components/to-trivia-panel-game';
@@ -20,7 +23,20 @@ export const maxDuration = 60;
 /** For the member an admin picked to run the current trivia. */
 export default function ImdbLtaHostTriviaPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="container mx-auto px-4 py-8"
+          innerClassName="mx-auto max-w-5xl"
+          tabs
+          headerClassName="mb-8"
+          titleClassName="sm:h-9 md:h-9"
+          subtitleClassName="h-20 max-w-full sm:h-10"
+        >
+          <DetailSkeleton panels={['h-96']} />
+        </PageSkeleton>
+      }
+    >
       <ImdbLtaHostTriviaPageContent />
     </Suspense>
   );

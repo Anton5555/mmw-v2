@@ -1,14 +1,23 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import { PageSkeleton, RowsSkeleton } from '@/components/shared/page-skeletons';
 import { MyTopEditor } from '@/components/year-tops/my-top-editor';
 import { getLatestSeason, getMyYearTop } from '@/lib/api/year-top-submission';
 import { getCurrentSession } from '@/lib/get-session';
 
 export default function MyYearTopPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="container mx-auto max-w-3xl px-4 pb-12 pt-6"
+          headerClassName="mb-8 pt-4 md:pt-8"
+        >
+          <RowsSkeleton count={6} rowClassName="h-[106px]" poster />
+        </PageSkeleton>
+      }
+    >
       <MyYearTopContent />
     </Suspense>
   );

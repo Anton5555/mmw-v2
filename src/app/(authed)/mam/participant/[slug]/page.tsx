@@ -1,5 +1,9 @@
 import { Suspense } from 'react';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import {
+  DetailSkeleton,
+  PageSkeleton,
+  ResultsSkeleton,
+} from '@/components/shared/page-skeletons';
 import { getMamMovies } from '@/lib/api/mam';
 import { getMamParticipantBySlug } from '@/lib/api/mam';
 import { loadMamMoviesSearchParams } from '@/lib/searchParams';
@@ -23,7 +27,21 @@ interface ParticipantPageProps {
 // content renders inside Suspense (Cache Components).
 export default function ParticipantPage(props: ParticipantPageProps) {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton className="container mx-auto px-4 pb-8 pt-6">
+          <DetailSkeleton
+            header={{
+              className: 'mb-8',
+              avatarClassName: 'size-16',
+              lines: ['h-9', 'mt-2 h-6', 'mt-1 h-5'],
+            }}
+            panels={[]}
+          />
+          <ResultsSkeleton />
+        </PageSkeleton>
+      }
+    >
       <ParticipantPageContent {...props} />
     </Suspense>
   );

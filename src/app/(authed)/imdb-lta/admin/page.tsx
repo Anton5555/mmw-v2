@@ -16,7 +16,10 @@ import {
   listBonusNominations,
 } from '@/lib/api/imdb-lta-bonus';
 import { getCurrentSession } from '@/lib/get-session';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import {
+  DetailSkeleton,
+  PageSkeleton,
+} from '@/components/shared/page-skeletons';
 import { ImdbLtaPhaseNav } from '../_components/imdb-lta-phase-nav';
 import { ImdbLtaAdminPhaseSwitcher } from '../_components/imdb-lta-admin-phase-switcher';
 import { ImdbLtaAdminBatchPanel } from '../_components/imdb-lta-admin-batch-panel';
@@ -73,7 +76,17 @@ function lotesFrom(
 
 export default function ImdbLtaAdminVotesPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="container mx-auto px-4 py-8"
+          innerClassName="mx-auto max-w-5xl"
+          tabs
+        >
+          <DetailSkeleton panels={['h-40', 'h-64', 'h-96']} />
+        </PageSkeleton>
+      }
+    >
       <ImdbLtaAdminVotesPageContent />
     </Suspense>
   );

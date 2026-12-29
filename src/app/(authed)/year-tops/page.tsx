@@ -3,14 +3,29 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { NotebookPen, ShieldCheck } from 'lucide-react';
 import { YearTopsHero } from '@/components/year-tops-hero';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import { Skeleton } from '@/components/ui/skeleton';
+import { PageSkeleton, RowsSkeleton } from '@/components/shared/page-skeletons';
 import { getPublishedYears } from '@/lib/api/year-top';
 import { getLatestSeason } from '@/lib/api/year-top-submission';
 import { getCurrentSession } from '@/lib/get-session';
 
 export default function YearTopsPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="container mx-auto px-4 py-12"
+          headerClassName="mb-12"
+          headerExtra={<Skeleton className="mt-6 h-[34px] w-48" />}
+        >
+          <RowsSkeleton
+            count={4}
+            className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4"
+            rowClassName="h-[102px] rounded-xl"
+          />
+        </PageSkeleton>
+      }
+    >
       <YearTopsPageContent />
     </Suspense>
   );

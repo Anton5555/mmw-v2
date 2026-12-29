@@ -9,7 +9,11 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getCurrentSession } from '@/lib/get-session';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import {
+  FiltersSkeleton,
+  LoadingStatus,
+  ResultsSkeleton,
+} from '@/components/shared/page-skeletons';
 
 interface MyListPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -17,9 +21,26 @@ interface MyListPageProps {
 
 export default function MyListPage({ searchParams }: MyListPageProps) {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
-      <MyListPageContent searchParams={searchParams} />
-    </Suspense>
+    <div className="container mx-auto px-4 pb-8 pt-4">
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold mb-2">Mi Lista</h1>
+        <p className="text-muted-foreground">
+          Tus películas seleccionadas para Míralas Antes de Morir.
+        </p>
+      </div>
+
+      <Suspense
+        fallback={
+          <LoadingStatus>
+            <FiltersSkeleton className="mb-8" />
+            <ResultsSkeleton />
+          </LoadingStatus>
+        }
+      >
+        <MyListPageContent searchParams={searchParams} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -63,15 +84,7 @@ async function MyListPageContent({ searchParams }: MyListPageProps) {
   const { movies, pagination } = moviesData;
 
   return (
-    <div className="container mx-auto px-4 pb-8 pt-4">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Mi Lista</h1>
-        <p className="text-muted-foreground">
-          Tus películas seleccionadas para Míralas Antes de Morir.
-        </p>
-      </div>
-
+    <>
       {/* Filters */}
       <div className="mb-8">
         <MamMovieFilters
@@ -167,6 +180,6 @@ async function MyListPageContent({ searchParams }: MyListPageProps) {
           )}
         </div>
       )}
-    </div>
+    </>
   );
 }

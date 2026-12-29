@@ -3,8 +3,9 @@ import { notFound, redirect } from 'next/navigation';
 import { getClosedEditionArchive } from '@/lib/api/oscars-archive';
 import { loadOscarArchiveSearchParams } from '@/lib/searchParams';
 import { getCurrentSession } from '@/lib/get-session';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import { PageSkeleton, RowsSkeleton } from '@/components/shared/page-skeletons';
 import { TabNav } from '@/components/shared/tab-nav';
+import { Skeleton } from '@/components/ui/skeleton';
 import { ArchiveLeaderboard } from '../_components/archive-leaderboard';
 import { ArchiveCategories } from '../_components/archive-categories';
 
@@ -17,7 +18,17 @@ export default function OscarsArchiveEditionPage(
   props: OscarsArchiveEditionPageProps,
 ) {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="container mx-auto max-w-4xl px-4 py-12"
+          headerClassName="mb-6"
+          headerExtra={<Skeleton className="mt-6 h-[45px] w-full" />}
+        >
+          <RowsSkeleton count={6} rowClassName="h-16" />
+        </PageSkeleton>
+      }
+    >
       <OscarsArchiveEditionContent {...props} />
     </Suspense>
   );

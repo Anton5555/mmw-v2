@@ -3,13 +3,28 @@ import { redirect } from 'next/navigation';
 import { ImdbLtaPhase } from '@generated/prisma/client';
 import { getImdbLtaPhase, loadImdbLtaDashboard } from '@/lib/api/imdb-lta';
 import { getCurrentSession } from '@/lib/get-session';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import {
+  DetailSkeleton,
+  PageSkeleton,
+} from '@/components/shared/page-skeletons';
 import { ImdbLtaPhaseNav } from '../_components/imdb-lta-phase-nav';
 import { StatsDashboard } from './_components/stats-dashboard';
 
 export default function ImdbLtaStatsPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="mx-auto w-full px-4 py-8 sm:max-w-screen-sm md:max-w-screen-md lg:max-w-5xl xl:max-w-[1600px] xl:px-8 2xl:max-w-[1800px]"
+          tabs
+          headerClassName="mb-6"
+          titleClassName="h-8 sm:h-9 md:h-9"
+          subtitleClassName="mt-1 h-10 sm:h-5"
+        >
+          <DetailSkeleton panels={['h-48', 'h-96']} />
+        </PageSkeleton>
+      }
+    >
       <ImdbLtaStatsPageContent />
     </Suspense>
   );

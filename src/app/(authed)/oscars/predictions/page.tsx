@@ -3,11 +3,24 @@ import { redirect } from 'next/navigation';
 import { getActiveEdition, getOscarPredictionStats } from '@/lib/api/oscars';
 import { OscarPredictionsView } from '@/components/oscars/oscar-predictions-view';
 import { getCurrentSession } from '@/lib/get-session';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import {
+  DetailSkeleton,
+  PageSkeleton,
+} from '@/components/shared/page-skeletons';
 
 export default function OscarsPredictionsPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="container mx-auto max-w-6xl px-4 py-12"
+          headerClassName="mb-10"
+          subtitleClassName="mt-3 h-12 sm:h-6"
+        >
+          <DetailSkeleton panels={['h-64', 'h-96']} />
+        </PageSkeleton>
+      }
+    >
       <OscarsPredictionsPageContent />
     </Suspense>
   );

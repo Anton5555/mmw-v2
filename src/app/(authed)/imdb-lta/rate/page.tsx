@@ -18,7 +18,10 @@ import { RevisarProgressCard } from './_components/revisar-progress-card';
 import { RevisarMyNominations } from './_components/revisar-my-nominations';
 import { BonusNominationSection } from '../_components/bonus-nomination-section';
 import { getCurrentSession } from '@/lib/get-session';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import {
+  DetailSkeleton,
+  PageSkeleton,
+} from '@/components/shared/page-skeletons';
 
 interface RatePageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -70,7 +73,16 @@ function serializeMovie(
 
 export default function ImdbLtaRatePage({ searchParams }: RatePageProps) {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="mx-auto w-full px-4 py-8 sm:max-w-screen-sm md:max-w-screen-md lg:max-w-5xl xl:max-w-[1600px] xl:px-8 2xl:max-w-[1800px]"
+          tabs
+        >
+          <DetailSkeleton panels={['h-72 sm:h-52', 'h-96']} />
+        </PageSkeleton>
+      }
+    >
       <ImdbLtaRatePageContent searchParams={searchParams} />
     </Suspense>
   );

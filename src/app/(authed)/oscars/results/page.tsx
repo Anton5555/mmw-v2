@@ -9,11 +9,24 @@ import { OscarResultsPageClient } from '@/components/oscars/oscar-results-page-c
 import { hasArchiveLink } from '@/lib/api/oscars-archive';
 import { ArchiveLink } from '@/components/oscars/archive-link';
 import { getCurrentSession } from '@/lib/get-session';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import {
+  DetailSkeleton,
+  PageSkeleton,
+} from '@/components/shared/page-skeletons';
 
 export default function OscarsResultsPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="container mx-auto max-w-6xl px-4 py-12"
+          headerClassName="mb-10"
+          subtitleClassName="mt-3 h-12 sm:h-6"
+        >
+          <DetailSkeleton panels={['h-64', 'h-96']} />
+        </PageSkeleton>
+      }
+    >
       <OscarsResultsPageContent />
     </Suspense>
   );
