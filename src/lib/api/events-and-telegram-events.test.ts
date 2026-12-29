@@ -1,5 +1,5 @@
 import { cacheTag } from 'next/cache';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({ event: { findMany: vi.fn() } }));
 vi.mock('@/lib/db', () => ({ prisma: db }));
@@ -25,45 +25,58 @@ describe('getMonthEvents', () => {
 });
 
 describe('getNextEvents', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 5, 15, 12)); // 15 June 2026, local time
-  });
-  afterEach(() => {
-    vi.useRealTimers();
+  /** The ids returned when the query yields `rows` and today is `todayKey`. */
+  async function nextIds(rows: ReturnType<typeof event>[], todayKey = '2026-12-29') {
+    db.event.findMany.mockResolvedValue(rows);
+    return (await getNextEvents(todayKey)).map((e) => e.id);
+  }
+
+  it('returns a yearly event that falls next year', async () => {
+    await expect(nextIds([event('yearly-march', 3, 5, null)])).resolves.toEqual(['yearly-march']);
   });
 
-  it('queries upcoming events from today (this year, recurring, and future years) limited to 5', async () => {
-    db.event.findMany.mockResolvedValue([]);
-    await getNextEvents();
+  it('puts an event of this week first, ahead of many next-year events, and returns at most 5', async () => {
+    const rows = [
+      event('dated-jan', 1, 10, 2027),
+      event('yearly-feb', 2, 10, null),
+      event('dated-mar', 3, 10, 2027),
+      event('yearly-apr', 4, 10, null),
+      event('dated-may', 5, 10, 2027),
+      event('yearly-jun', 6, 10, null),
+      event('this-week', 12, 31, 2026),
+    ];
 
-    const { where, take } = db.event.findMany.mock.calls[0][0];
-    const upcoming = [{ month: { gt: 6 } }, { month: 6, day: { gte: 15 } }];
-    expect(where.OR).toEqual([
-      { year: 2026, OR: upcoming },
-      { year: null, OR: upcoming },
-      { year: { gt: 2026 } },
+    await expect(nextIds(rows)).resolves.toEqual([
+      'this-week',
+      'dated-jan',
+      'yearly-feb',
+      'dated-mar',
+      'yearly-apr',
     ]);
-    expect(take).toBe(5);
+  });
+
+  it('puts a yearly event of today first and sends one of yesterday to next year', async () => {
+    const rows = [
+      event('yesterday', 12, 28, null),
+      event('next-november', 11, 1, 2027),
+      event('today', 12, 29, null),
+    ];
+
+    await expect(nextIds(rows)).resolves.toEqual(['today', 'next-november', 'yesterday']);
+  });
+
+  it('still counts today as today at 22:00 in Argentina', async () => {
+    const todayKey = getArgentinaDateKey(new Date('2026-12-30T01:00:00Z'));
+    const rows = [event('tomorrow', 12, 30, null), event('today', 12, 29, null)];
+
+    await expect(nextIds(rows, todayKey)).resolves.toEqual(['today', 'tomorrow']);
+  });
+
+  it('keeps the query order for events on the same day and tags the cache', async () => {
+    const rows = [event('first', 1, 2, null), event('second', 1, 2, 2027), event('third', 1, 2, null)];
+
+    await expect(nextIds(rows)).resolves.toEqual(['first', 'second', 'third']);
     expect(cacheTag).toHaveBeenCalledWith('events');
-  });
-
-  it('sorts chronologically, treating recurring events as happening this year', async () => {
-    db.event.findMany.mockResolvedValue([
-      event('next-year', 1, 10, 2027),
-      event('recurring-dec', 12, 25, null),
-      event('this-year-jul', 7, 4, 2026),
-      event('recurring-jun', 6, 20, null),
-    ]);
-
-    const result = await getNextEvents();
-
-    expect(result.map((e) => e.id)).toEqual([
-      'recurring-jun',
-      'this-year-jul',
-      'recurring-dec',
-      'next-year',
-    ]);
   });
 });
 

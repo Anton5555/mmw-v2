@@ -16,3 +16,25 @@ export function hasChosenTime(time: Date | null | undefined): time is Date {
 export function isTodayOrLater(time: Date, now = new Date()): boolean {
   return getArgentinaDateKey(time) >= getArgentinaDateKey(now);
 }
+
+/**
+ * The date (YYYY-MM-DD) an event next happens on, seen from `todayKey`. Dated
+ * events keep their date; yearly ones move to next year once it has passed. A
+ * day the month does not have (29 February) becomes the month's last day.
+ */
+export function getNextOccurrenceKey(
+  { day, month, year }: { day: number; month: number; year: number | null },
+  todayKey: string
+): string {
+  const keyIn = (inYear: number) => {
+    const lastDay = new Date(Date.UTC(inYear, month, 0)).getUTCDate();
+    const pad = (value: number) => String(value).padStart(2, '0');
+    return `${inYear}-${pad(month)}-${pad(Math.min(day, lastDay))}`;
+  };
+
+  if (year) return keyIn(year);
+
+  const thisYear = Number(todayKey.slice(0, 4));
+  const key = keyIn(thisYear);
+  return key >= todayKey ? key : keyIn(thisYear + 1);
+}
