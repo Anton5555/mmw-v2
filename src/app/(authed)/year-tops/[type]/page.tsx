@@ -9,6 +9,7 @@ import { YearTopMovieGridWrapper } from '@/components/year-top-movie-grid-wrappe
 import { MamSkeletonGrid } from '@/components/mam-skeleton-grid';
 import { YearTopParticipantNav } from '@/components/year-tops/participant-nav';
 import { YearTopParticipantHeader } from '@/components/year-tops/participant-header';
+import { requireSession } from '@/lib/require-session';
 import { YearTopPickType } from '@generated/prisma/client';
 
 interface YearTopTypePageProps {
@@ -45,6 +46,7 @@ export default async function YearTopTypePage({
   params,
   searchParams,
 }: YearTopTypePageProps) {
+  await requireSession();
   const { type } = await params;
 
   // Validate type

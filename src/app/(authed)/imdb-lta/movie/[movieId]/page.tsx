@@ -1,7 +1,7 @@
 import { getYearTopMovieDetailData } from '@/lib/api/movie-detail';
 import { MovieDetail } from '@/components/movie';
 import { notFound } from 'next/navigation';
-import { getCurrentSession } from '@/lib/get-session';
+import { requireSession } from '@/lib/require-session';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
 
 interface ImdbLtaMoviePageProps {
@@ -11,16 +11,14 @@ interface ImdbLtaMoviePageProps {
 export default async function ImdbLtaMoviePage({
   params,
 }: ImdbLtaMoviePageProps) {
+  const session = await requireSession();
   const movieId = parseInt((await params).movieId);
 
   if (isNaN(movieId)) {
     notFound();
   }
 
-  const [data, session] = await Promise.all([
-    getYearTopMovieDetailData(movieId),
-    getCurrentSession(),
-  ]);
+  const data = await getYearTopMovieDetailData(movieId);
 
   if (!data) {
     notFound();
@@ -28,7 +26,7 @@ export default async function ImdbLtaMoviePage({
 
   const { movie, otherLists, yearTopSummary, director, genre, watchProviders } = data;
 
-  const seenIds = session?.user?.id ? await getSeenMovieIds(session.user.id) : [];
+  const seenIds = await getSeenMovieIds(session.user.id);
 
   return (
     <MovieDetail

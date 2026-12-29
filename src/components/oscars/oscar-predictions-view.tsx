@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react';
 import { EASE_OUT, staggerDelay } from '@/lib/motion';
+import { MotionProvider } from '@/components/shared/motion-provider';
 import type {
   CategoryPredictionStats,
   OscarEdition,
@@ -13,7 +14,7 @@ interface OscarPredictionsViewProps {
   edition: OscarEdition;
 }
 
-export function OscarPredictionsView({
+function OscarPredictionsViewContent({
   stats,
 }: OscarPredictionsViewProps) {
   return (
@@ -89,5 +90,15 @@ export function OscarPredictionsView({
         </div>
       </div>
     </motion.div>
+  );
+}
+
+export function OscarPredictionsView(
+  props: React.ComponentProps<typeof OscarPredictionsViewContent>
+) {
+  return (
+    <MotionProvider>
+      <OscarPredictionsViewContent {...props} />
+    </MotionProvider>
   );
 }

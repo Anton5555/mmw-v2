@@ -12,7 +12,7 @@ import { Film } from 'lucide-react';
 import { BreadcrumbLabel } from '@/components/breadcrumb-label';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getCurrentSession } from '@/lib/get-session';
+import { requireSession } from '@/lib/require-session';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
 import { memberHref } from '@/lib/users/member-href';
 import { getInitials } from '@/lib/utils/initials';
@@ -51,14 +51,13 @@ async function ParticipantPageContent({
   params,
   searchParams,
 }: ParticipantPageProps) {
+  const session = await requireSession();
   const { slug } = await params;
 
   // The participant header, the movie list and the member's seen marks do
   // not depend on each other, so read them in parallel.
   const participantPromise = getMamParticipantBySlug(slug);
-  const seenIdsPromise = getCurrentSession().then((session) =>
-    session?.user ? getSeenMovieIds(session.user.id) : []
-  );
+  const seenIdsPromise = getSeenMovieIds(session.user.id);
   const { title, imdb, page, limit } = await loadMamMoviesSearchParams(
     searchParams
   );

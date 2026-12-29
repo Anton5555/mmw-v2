@@ -1,37 +1,42 @@
 'use client';
 
-import { motion } from 'motion/react';
-import { EASE_OUT } from '@/lib/motion';
-
 interface FilmSlateProps {
   scene: string;
   take: string;
-  onAnimationComplete?: () => void;
+  /** Fades out; `onExitComplete` fires once it has. */
+  isLeaving: boolean;
+  /** The clap landed. */
+  onAnimationComplete: () => void;
+  onExitComplete: () => void;
 }
 
-export function FilmSlate({ scene, take, onAnimationComplete }: FilmSlateProps) {
+export function FilmSlate({
+  scene,
+  take,
+  isLeaving,
+  onAnimationComplete,
+  onExitComplete,
+}: FilmSlateProps) {
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.96 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.15, ease: EASE_OUT }}
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-md"
+    <div
+      data-testid="film-slate"
+      // `animationend` bubbles: only the overlay's own exit removes the slate.
+      onAnimationEnd={(event) => {
+        if (isLeaving && event.target === event.currentTarget) onExitComplete();
+      }}
+      className={`${
+        isLeaving ? 'film-slate-leaving' : 'film-slate'
+      } fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-md`}
     >
       <div className="relative w-96 max-w-[90vw] h-auto min-h-64 bg-zinc-900 border-4 border-white rounded-lg flex flex-col overflow-hidden shadow-2xl">
         
         {/* Top Hinge Bar (Animated) */}
-        <motion.div 
-          initial={{ rotate: -30, originX: 0, originY: 1 }}
-          animate={{ rotate: 0 }}
-          transition={{
-            type: 'spring',
-            duration: 0.35,
-            bounce: 0.25,
-            delay: 0.05,
+        <div 
+          data-testid="film-slate-hinge"
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget) onAnimationComplete();
           }}
-          onAnimationComplete={onAnimationComplete}
-          className="h-16 w-[120%] bg-zinc-800 border-b-4 border-white flex items-center overflow-hidden"
+          className="film-slate-hinge h-16 w-[120%] bg-zinc-800 border-b-4 border-white flex items-center overflow-hidden"
           style={{ marginLeft: '-10%' }}
         >
           {/* Traditional Slate Stripes */}
@@ -40,7 +45,7 @@ export function FilmSlate({ scene, take, onAnimationComplete }: FilmSlateProps) 
               <div key={i} className="w-12 h-full bg-white skew-x-[45deg] mr-8 first:ml-[-20px]" />
             ))}
           </div>
-        </motion.div>
+        </div>
 
         {/* Slate Body */}
         <div className="flex-1 p-4 pb-6 grid grid-cols-2 gap-4 font-mono text-white uppercase italic">
@@ -68,6 +73,6 @@ export function FilmSlate({ scene, take, onAnimationComplete }: FilmSlateProps) 
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

@@ -2,7 +2,7 @@ import { getListMovieDetailData } from '@/lib/api/movie-detail';
 import { MovieDetail } from '@/components/movie';
 import { ListMovieBreadcrumbUpdater } from '@/components/list-movie-breadcrumb-updater';
 import { notFound } from 'next/navigation';
-import { getCurrentSession } from '@/lib/get-session';
+import { requireSession } from '@/lib/require-session';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
 
 interface ListMoviePageProps {
@@ -14,6 +14,7 @@ export default async function ListMoviePage({
   params,
   searchParams,
 }: ListMoviePageProps) {
+  const session = await requireSession();
   const movieId = parseInt((await params).movieId);
   const { listId } = await searchParams;
 
@@ -21,10 +22,7 @@ export default async function ListMoviePage({
     notFound();
   }
 
-  const [data, session] = await Promise.all([
-    getListMovieDetailData(movieId, listId),
-    getCurrentSession(),
-  ]);
+  const data = await getListMovieDetailData(movieId, listId);
 
   if (!data) {
     notFound();
@@ -33,7 +31,7 @@ export default async function ListMoviePage({
   const { movie, selectedList, otherLists, yearTopSummary, director, genre, watchProviders } =
     data;
 
-  const seenIds = session?.user?.id ? await getSeenMovieIds(session.user.id) : [];
+  const seenIds = await getSeenMovieIds(session.user.id);
 
   return (
     <>

@@ -39,7 +39,8 @@ vi.mock('motion/react', async () => {
         },
     }
   );
-  return { motion, AnimatePresence: ({ children }: { children: React.ReactNode }) => children };
+  const Passthrough = ({ children }: { children: React.ReactNode }) => children;
+  return { motion, AnimatePresence: Passthrough, MotionConfig: Passthrough };
 });
 
 import { OscarBallotForm } from './oscar-ballot-form';

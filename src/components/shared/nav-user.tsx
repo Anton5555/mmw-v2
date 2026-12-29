@@ -1,8 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import * as Sentry from '@sentry/nextjs';
+import { toast } from 'sonner';
 import { Bug, Lightbulb, LogOut, Settings, User as UserIcon, Users } from 'lucide-react';
 import { User } from 'better-auth';
 import { signOut } from '@/lib/auth-client';
@@ -16,17 +19,39 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import ProfileForm from '../profile-form';
 import { memberHref } from '@/lib/users/member-href';
+import { CONNECTION_ERROR } from '@/lib/run-action';
 
 // The issue forms in .github/ISSUE_TEMPLATE. Filing one needs a GitHub account.
 const NEW_ISSUE_URL = 'https://github.com/Anton5555/mmw-v2/issues/new';
 const REPORT_BUG_URL = `${NEW_ISSUE_URL}?template=bug.yml`;
 const PROPOSE_IDEA_URL = `${NEW_ISSUE_URL}?template=idea.yml`;
 
+// The header is on every page, and the form brings Zod and react-hook-form.
+const loadProfileForm = () => import('../profile-form');
+const ProfileForm = dynamic(loadProfileForm, { ssr: false });
+// A failed preload is ignored: the click loads it again and toasts if that fails.
+const preloadProfileForm = () => void loadProfileForm().catch(() => {});
+
 export function NavUser({ user }: { user: User }) {
   const router = useRouter();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  // Stays mounted after the first open, so the close animation plays.
+  const [hasOpenedProfile, setHasOpenedProfile] = useState(false);
+
+  // `next/dynamic` renders the form only once it has loaded: a failed download
+  // there would reach the error boundary, and stay failed.
+  const openProfile = async () => {
+    try {
+      await loadProfileForm();
+    } catch (error) {
+      Sentry.captureException(error);
+      toast.error(CONNECTION_ERROR);
+      return;
+    }
+    setHasOpenedProfile(true);
+    setIsProfileOpen(true);
+  };
 
   const handleLogout = async () => {
     await signOut({
@@ -40,13 +65,20 @@ export function NavUser({ user }: { user: User }) {
 
   return (
     <>
-      <ProfileForm
-        open={isProfileOpen}
-        onOpenChange={setIsProfileOpen}
-        user={user}
-      />
+      {hasOpenedProfile && (
+        <ProfileForm
+          open={isProfileOpen}
+          onOpenChange={setIsProfileOpen}
+          user={user}
+        />
+      )}
 
-      <DropdownMenu>
+      <DropdownMenu
+        onOpenChange={(open) => {
+          // So "Ajustes" opens without waiting for the download.
+          if (open) preloadProfileForm();
+        }}
+      >
         <DropdownMenuTrigger
           aria-label={`Cuenta de ${user.name}`}
           className="flex size-11 items-center justify-center focus-visible:outline-2 focus-visible:outline-primary"
@@ -85,7 +117,7 @@ export function NavUser({ user }: { user: User }) {
                 Miembros
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setIsProfileOpen(true)}>
+            <DropdownMenuItem onClick={openProfile}>
               <Settings className="mr-2 h-4 w-4" />
               Ajustes
             </DropdownMenuItem>

@@ -7,7 +7,6 @@ import { getNextEvents } from '@/lib/api/events';
 import { getDailyRecommendation } from '@/lib/api/daily-recommendation';
 import { getArgentinaDateKey } from '@/lib/utils/daily-recommendation';
 import { isDiscordConfigured } from '@/lib/discord/client';
-import { getCurrentSession } from '@/lib/get-session';
 import { pickHomeNow } from '@/lib/home/now';
 import { cn, staggerDelay } from '@/lib/utils';
 import { NextEvents } from '@/app/(authed)/calendar/_components/next-events';
@@ -24,15 +23,13 @@ import { QueVeoHome, QueVeoHomeSkeleton } from './que-veo-home';
  * The "now" item is chosen before any section is drawn, so the choice never
  * moves a section. Each section then loads on its own.
  */
-export async function HomeContent() {
+export async function HomeSections({ userId }: { userId: string }) {
   await connection();
-  const session = await getCurrentSession();
-  const userId = session?.user?.id;
   const todayKey = getArgentinaDateKey(new Date());
   const [lote, events, openList] = await Promise.all([
-    userId ? getHomeLote(userId) : null,
+    getHomeLote(userId),
     getNextEvents(todayKey),
-    userId ? getOpenListToFill(userId) : null,
+    getOpenListToFill(userId),
   ]);
   const now = pickHomeNow({ lote, events, openList, todayKey });
 
