@@ -28,7 +28,7 @@ const user = {
 } as React.ComponentProps<typeof NavUser>['user'];
 
 const chooseSettings = async () => {
-  fireEvent.keyDown(screen.getByRole('button', { name: 'Cuenta' }), {
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Cuenta de Lucho' }), {
     key: 'Enter',
   });
   // Let the preload finish: Vitest hands the real module to a second import

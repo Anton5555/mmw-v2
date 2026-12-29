@@ -20,7 +20,7 @@ These come from throwaway prototypes. The prototypes had no slate at all, so fin
 | `/home` | 597.3 | 400.8 | 615.5 | 594.8 |
 | `/mam` | 576.1 | 402.9 | 627.6 | 607.2 |
 
-The last two columns include what Next preloads in the background for visible links (desktop width). The menu links to Oscalos, Calendario, ¿Qué veo? and IMDB LTA still bring `motion` and Zod that way.
+The last two columns include what Next preloads in the background for visible links (desktop width). The menu links to Oscalos, Calendario, ¿Qué veo? and IMDB LTA still bring `motion` and Zod that way. At phone width the tab bar has no link to Oscalos, so only Zod comes: 518.8 KB on `/home` and 534.9 KB on `/mam`.
 
 ## Answers and assumptions
 
