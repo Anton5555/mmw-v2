@@ -52,17 +52,21 @@ const sheetVariants = cva(
 interface SheetContentProps
   extends
     React.ComponentProps<typeof SheetPrimitive.Content>,
-    VariantProps<typeof sheetVariants> {}
+    VariantProps<typeof sheetVariants> {
+  /** Portal target. With one, the content mounts in the same commit. */
+  container?: HTMLElement;
+}
 
 function SheetContent({
   side = "right",
   className,
   children,
   ref,
+  container,
   ...props
 }: SheetContentProps) {
   return (
-    <SheetPortal>
+    <SheetPortal container={container}>
       <SheetOverlay />
       <SheetPrimitive.Content
         ref={ref}

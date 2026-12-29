@@ -20,6 +20,8 @@ interface MovieDetailProps {
   watchProviders?: MovieWatchProvidersView | null;
   /** Compact layout for the details sheet. */
   compact?: boolean;
+  /** The sheet poster is paired with a card poster. */
+  flight?: boolean;
 }
 
 export function MovieDetail({
@@ -32,6 +34,7 @@ export function MovieDetail({
   yearTopSummary = [],
   watchProviders = null,
   compact = false,
+  flight = false,
 }: MovieDetailProps) {
   const hasPicks = movie.picks && movie.picks.length > 0;
 
@@ -57,6 +60,7 @@ export function MovieDetail({
         genre={genre}
         seen={seen}
         compact={compact}
+        flight={flight}
       />
 
       <section

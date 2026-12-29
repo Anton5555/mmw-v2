@@ -350,3 +350,32 @@
     bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+/* ---- Movie poster view transition (card to sheet, #211) ---- */
+::view-transition-group(.movie-poster) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease-drawer);
+}
+
+/* The closing sheet, overlay and panel. Opacity only, so reduced motion keeps it */
+::view-transition-old(.movie-sheet) {
+  animation: 200ms var(--ease-out) both movie-sheet-out;
+}
+
+@keyframes movie-sheet-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Taps go through to the page while a transition runs */
+::view-transition {
+  pointer-events: none;
+}
+
+/* No travel or resize: the poster sits at its end position and crossfades */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.movie-poster) {
+    animation-name: none !important;
+  }
+}

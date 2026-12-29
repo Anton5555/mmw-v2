@@ -1,22 +1,31 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState, ViewTransition } from 'react';
 import { usePathname } from 'next/navigation';
-import { parseAsInteger, useQueryState } from 'nuqs';
+import { useQueryState } from 'nuqs';
 import {
   getMovieSheetDataAction,
   type MovieSheetData,
   type MovieSheetKind,
 } from '@/lib/actions/movies/get-movie-sheet-data';
 import { MovieDetail } from './movie-detail';
+import { MovieHeroPreview } from './movie-hero';
 import { MovieSheet } from './movie-sheet';
+import {
+  movieParam,
+  useMovieSheet,
+} from './movie-sheet-context';
 
 const MOVIE_HREF = /^\/(?:lists|mam|year-tops|imdb-lta)\/movie\/(\d+)\/?$/;
 
 /** True when the current `?movie=` entry was pushed by us (so close = back). */
 let openedInApp = false;
 
-const movieParam = parseAsInteger.withOptions({ history: 'push' });
+/**
+ * How long after the request a flight waits to show the answer: past the 300 ms
+ * of `.movie-poster` in globals.css, so it can't cancel the opening transition.
+ */
+const FLIGHT_SETTLE_MS = 400;
 
 export function useOpenMovieSheet() {
   const [, setMovieId] = useQueryState('movie', movieParam);
@@ -48,6 +57,16 @@ function fullPageHref(id: number, kind: MovieSheetKind, listId?: string) {
   return `${base}/movie/${id}`;
 }
 
+function SkeletonBody() {
+  return (
+    <div className="space-y-4 px-4 py-6">
+      <div className="h-20 rounded-xl bg-white/5" />
+      <div className="h-32 rounded-xl bg-white/5" />
+      <div className="h-32 rounded-xl bg-white/5" />
+    </div>
+  );
+}
+
 function SheetSkeleton() {
   return (
     <div className="animate-pulse" aria-hidden>
@@ -59,11 +78,7 @@ function SheetSkeleton() {
           <div className="h-7 w-32 rounded bg-white/5" />
         </div>
       </div>
-      <div className="space-y-4 px-4 py-6">
-        <div className="h-20 rounded-xl bg-white/5" />
-        <div className="h-32 rounded-xl bg-white/5" />
-        <div className="h-32 rounded-xl bg-white/5" />
-      </div>
+      <SkeletonBody />
     </div>
   );
 }
@@ -73,10 +88,31 @@ function SheetSkeleton() {
  * render of the page underneath) and the details are fetched on demand.
  */
 export function MovieSheetHost() {
-  const [movieId, setMovieId] = useQueryState('movie', movieParam);
+  // `movieId` is the URL; `shownId` is what's on screen, one transition later.
+  const { movieId, shownId, setMovieId, source, setSource } = useMovieSheet();
   const pathname = usePathname();
   const { kind, listId } = getContext(pathname);
-  const key = movieId == null ? null : `${kind}:${listId ?? ''}:${movieId}`;
+  const contextKey = `${kind}:${listId ?? ''}`;
+  const key = shownId == null ? null : `${contextKey}:${shownId}`;
+
+  // Decided once per opened movie and kept through its closing render: a page
+  // change or a cleared `source` must not swap the sheet that is open. A direct
+  // URL is never a flight.
+  const [previousId, setPreviousId] = useState(shownId);
+  const [flight, setFlight] = useState(false);
+  if (shownId !== previousId) {
+    setPreviousId(shownId);
+    if (shownId != null) {
+      setFlight(source?.movieId === shownId && source.pathname === pathname);
+    }
+  }
+
+  // Latest values for the listeners below, without resubscribing.
+  const isCurrent = useEffectEvent((id: number) => movieId === id);
+  const isFlightTo = useEffectEvent(
+    (id: number) => source?.movieId === id && source.pathname === pathname
+  );
+  const getPathname = useEffectEvent(() => pathname);
 
   const [loaded, setLoaded] = useState<{
     key: string;
@@ -112,13 +148,31 @@ export function MovieSheetHost() {
 
       e.preventDefault();
       e.stopPropagation();
+      const id = parseInt(match[1]);
+      // A second tap before the sheet shows must not push a second entry.
+      if (isCurrent(id)) return;
       openedInApp = true;
-      void setMovieId(parseInt(match[1]));
+      // A normal update, so the card has its shared name before the deferred
+      // render that opens the sheet.
+      const card = anchor.closest<HTMLElement>('[data-poster-card]')?.dataset;
+      setSource(
+        card?.posterUrl && 'startViewTransition' in document
+          ? {
+              cardId: card.posterCard!,
+              movieId: id,
+              title: card.posterTitle!,
+              posterUrl: card.posterUrl,
+              pathname: getPathname(),
+              link: anchor,
+            }
+          : null
+      );
+      void setMovieId(id);
     };
 
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
-  }, [setMovieId]);
+  }, [setMovieId, setSource]);
 
   useEffect(() => {
     if (movieId == null) {
@@ -126,22 +180,37 @@ export function MovieSheetHost() {
       return;
     }
     let cancelled = false;
+    let timer: number | undefined;
+    const flying = isFlightTo(movieId);
+    const showFrom = Date.now() + (flying ? FLIGHT_SETTLE_MS : 0);
+    // A plain update: a transition would animate the poster a second time, and
+    // closing would have to wait for it.
+    const save = (data: MovieSheetData | null) => {
+      if (cancelled) return;
+      const key = `${contextKey}:${movieId}`;
+      const show = async () => {
+        // A slow phone can still be animating when the hold ends.
+        if (flying) {
+          // `next build` type-checks with TypeScript 5, which lacks this property.
+          const { activeViewTransition } = document as Document & {
+            activeViewTransition?: ViewTransition | null;
+          };
+          await activeViewTransition?.finished.catch(() => {});
+        }
+        if (!cancelled) setLoaded({ key, id: movieId, kind, listId, data });
+      };
+      const wait = showFrom - Date.now();
+      if (wait > 0) timer = window.setTimeout(show, wait);
+      else void show();
+    };
     getMovieSheetDataAction(movieId, kind, listId)
-      .then((result) => {
-        if (!cancelled) {
-          const data = result.ok ? result.data : null;
-          setLoaded({ key: key!, id: movieId, kind, listId, data });
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setLoaded({ key: key!, id: movieId, kind, listId, data: null });
-        }
-      });
+      .then((result) => save(result.ok ? result.data : null))
+      .catch(() => save(null));
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
-  }, [movieId, kind, listId, key]);
+  }, [movieId, kind, listId, contextKey]);
 
   const close = () => {
     if (openedInApp) {
@@ -155,7 +224,9 @@ export function MovieSheetHost() {
   // Keep the last loaded movie around so the sheet can animate out.
   const current = loaded?.key === key ? loaded : null;
   const shown = current ?? loaded;
-  if (movieId == null && !loaded) return null;
+  // In flight the sheet leaves at once, so its poster can travel back. Otherwise
+  // it stays mounted to slide out.
+  if (shownId == null && (flight || !loaded)) return null;
 
   const data = current?.data ?? null;
   const title = data
@@ -164,25 +235,42 @@ export function MovieSheetHost() {
       : data.movie.title
     : 'Película';
 
-  return (
+  const sheet = (
     <MovieSheet
-      open={movieId != null}
+      // A flight needs a dialog that mounts already open.
+      key={flight ? 'flight' : 'slide'}
+      flight={flight}
+      returnFocusTo={flight ? source?.link : undefined}
+      open={shownId != null}
       onClose={close}
       title={title}
       fullPageHref={
         current?.data?.fullPageHref ??
         fullPageHref(
-          movieId ?? shown?.id ?? 0,
+          shownId ?? shown?.id ?? 0,
           shown?.kind ?? kind,
           shown?.listId ?? listId
         )
       }
     >
-      {!shown || (movieId != null && !current) ? (
-        <SheetSkeleton />
+      {!shown || (shownId != null && !current) ? (
+        flight && source?.movieId === shownId ? (
+          <>
+            <MovieHeroPreview
+              title={source.title}
+              posterUrl={source.posterUrl}
+            />
+            <div className="animate-pulse" aria-hidden>
+              <SkeletonBody />
+            </div>
+          </>
+        ) : (
+          <SheetSkeleton />
+        )
       ) : shown.data ? (
         <MovieDetail
           compact
+          flight={flight}
           movie={shown.data.movie}
           rank={shown.data.rank}
           director={shown.data.director}
@@ -198,5 +286,14 @@ export function MovieSheetHost() {
         </p>
       )}
     </MovieSheet>
+  );
+  // Only a flight gets a boundary: any other sheet would start a view transition
+  // on its first open. A flight sheet leaves at once; this fades its snapshot.
+  return flight ? (
+    <ViewTransition default="none" exit="movie-sheet">
+      {sheet}
+    </ViewTransition>
+  ) : (
+    sheet
   );
 }

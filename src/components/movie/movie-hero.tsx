@@ -1,5 +1,6 @@
 'use client';
 
+import { ViewTransition } from 'react';
 import { AppImage } from '@/components/ui/app-image';
 import { Calendar, Film } from 'lucide-react';
 import ReactCountryFlag from 'react-country-flag';
@@ -7,7 +8,74 @@ import { cn } from '@/lib/utils';
 import { GlassButton } from '../ui/glass-button';
 import type { MamMovieWithPicks } from '@/lib/validations/mam';
 import { SeenToggle } from './seen-toggle';
-import { posterSrc } from '@/lib/poster-src';
+import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
+import { POSTER_TRANSITION_NAME } from './movie-sheet-context';
+
+/**
+ * Poster that lands where the card's poster was. It asks for the card's
+ * `sizes`, so the browser reuses the file it already has.
+ */
+function FlightPoster({ posterUrl, alt }: { posterUrl: string; alt: string }) {
+  return (
+    <ViewTransition
+      name={POSTER_TRANSITION_NAME}
+      share="movie-poster"
+      default="none"
+    >
+      <AppImage
+        src={posterSrc(posterUrl)}
+        alt={alt}
+        fill
+        className="object-cover"
+        sizes={POSTER_CARD_SIZES}
+        loading="eager"
+        decoding="sync"
+      />
+    </ViewTransition>
+  );
+}
+
+/**
+ * Loading state of the compact hero for a sheet opened from a card. Poster and
+ * title use the same classes as `MovieHero`; the placeholders stand in for the
+ * meta line and buttons, which wrap onto two rows on phones.
+ */
+export function MovieHeroPreview({
+  title,
+  posterUrl,
+}: {
+  title: string;
+  posterUrl: string;
+}) {
+  return (
+    <div className="relative w-full overflow-hidden border-b border-border">
+      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
+      <div className="relative pb-6 pt-6">
+        <div className="px-4">
+          <div className="grid grid-cols-[88px_1fr] gap-4 sm:grid-cols-[110px_1fr]">
+            <div className="relative self-start">
+              <div className="aspect-[2/3] overflow-hidden rounded-sm ring-1 ring-border">
+                <FlightPoster posterUrl={posterUrl} alt={title} />
+              </div>
+            </div>
+            <div className="flex flex-col justify-end space-y-4">
+              <div className="space-y-2">
+                <h1 className="text-balance text-2xl font-bold">
+                  {title}
+                </h1>
+                <div className="h-12 w-3/4 animate-pulse rounded bg-white/5 sm:h-5" />
+              </div>
+              <div className="flex flex-col gap-3 sm:flex-row" aria-hidden>
+                <div className="h-[30px] w-20 animate-pulse rounded-sm bg-white/5 pointer-coarse:h-10" />
+                <div className="h-[30px] w-40 animate-pulse rounded-sm bg-white/5 pointer-coarse:h-10" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface MovieHeroProps {
   movie: MamMovieWithPicks;
@@ -17,6 +85,8 @@ interface MovieHeroProps {
   seen?: boolean;
   /** Compact layout for the details sheet (no viewport-height hero). */
   compact?: boolean;
+  /** The sheet poster is paired with a card poster (compact only). */
+  flight?: boolean;
 }
 
 export function MovieHero({
@@ -26,6 +96,7 @@ export function MovieHero({
   genre,
   seen = false,
   compact = false,
+  flight = false,
 }: MovieHeroProps) {
   const displayTitle =
     movie.originalLanguage === 'es' ? movie.originalTitle : movie.title;
@@ -77,15 +148,21 @@ export function MovieHero({
               className={cn('relative', compact ? 'self-start' : 'hidden md:block')}
             >
               <div className="aspect-[2/3] overflow-hidden rounded-sm ring-1 ring-border">
-                {movie.posterUrl && (
-                  <AppImage
-                    src={posterSrc(movie.posterUrl)}
-                    alt={displayTitle}
-                    fill
-                    className="object-cover"
-                    sizes={compact ? '(max-width: 640px) 88px, 110px' : '300px'}
-                  />
-                )}
+                {movie.posterUrl &&
+                  (compact && flight ? (
+                    <FlightPoster
+                      posterUrl={movie.posterUrl}
+                      alt={displayTitle}
+                    />
+                  ) : (
+                    <AppImage
+                      src={posterSrc(movie.posterUrl)}
+                      alt={displayTitle}
+                      fill
+                      className="object-cover"
+                      sizes={compact ? '(max-width: 640px) 88px, 110px' : '300px'}
+                    />
+                  ))}
               </div>
               {displayRank && (
                 <div

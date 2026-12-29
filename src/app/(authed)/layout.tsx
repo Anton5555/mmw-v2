@@ -6,6 +6,7 @@ import { FilmSlateProvider } from '@/lib/contexts/film-slate-context';
 import { FilmSlateWrapper } from '@/components/shared/film-slate-wrapper';
 import { MovieSearchProvider } from '@/components/movie/movie-search-palette';
 import { MovieSheetHost } from '@/components/movie/movie-sheet-host';
+import { MovieSheetProvider } from '@/components/movie/movie-sheet-context';
 import { LoadingSpinner } from '@/components/shared/loading-spinner';
 import { MobileTabBar } from '@/components/shared/mobile-tab-bar';
 import { NavAccount, NavAccountPlaceholder } from './_components/nav-account';
@@ -32,8 +33,10 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
                 <FilmSlateProvider>
                   <FilmSlateWrapper />
                   <BreadcrumbsNav />
-                  {children}
-                  <MovieSheetHost />
+                  <MovieSheetProvider>
+                    {children}
+                    <MovieSheetHost />
+                  </MovieSheetProvider>
                 </FilmSlateProvider>
               </BreadcrumbProvider>
             </SessionGate>
