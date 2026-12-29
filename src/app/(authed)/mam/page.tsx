@@ -49,13 +49,16 @@ export default function MamPage({ searchParams }: MamPageProps) {
             <p className="max-w-xl text-pretty text-muted-foreground">
               Las películas que hay que ver antes de morir.
             </p>
-            <Suspense
-              fallback={
-                <Skeleton aria-hidden="true" className="h-[52px] w-full max-w-xs" />
-              }
-            >
-              <MamProgress />
-            </Suspense>
+            {/* Keeps the height when there is only the one-line hint. */}
+            <div className="min-h-[52px]">
+              <Suspense
+                fallback={
+                  <Skeleton aria-hidden="true" className="h-[52px] w-full max-w-xs" />
+                }
+              >
+                <MamProgress />
+              </Suspense>
+            </div>
           </div>
 
           <Suspense fallback={<SectionNavSkeleton />}>
