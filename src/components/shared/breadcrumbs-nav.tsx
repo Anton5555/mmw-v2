@@ -38,6 +38,16 @@ const PATH_TRANSLATIONS: Record<string, string> = {
   miembro: 'Miembros',
 };
 
+// Pages that name themselves (BreadcrumbLabel) under a single parent crumb. The
+// label arrives in an effect, so without the row from the first render the page
+// jumps. Add any new page of this kind here.
+const SELF_NAMED_ROUTES = [
+  /^\/lists\/(movie\/)?\d+$/,
+  /^\/mam\/movie\/\d+$/,
+  /^\/mam\/participant\/[^/]+$/,
+  /^\/miembro\/[^/]+$/,
+];
+
 export function BreadcrumbsNav() {
   const { currentPageLabel, intermediateBreadcrumbs } = useBreadcrumb();
   const pathname = usePathname();
@@ -80,8 +90,14 @@ export function BreadcrumbsNav() {
   // Find where to insert intermediate breadcrumbs (after the last path-based breadcrumb, before the current page)
   const lastPathIndex = breadcrumbItems.length - 1;
 
+  const isLabelPending =
+    !currentPageLabel &&
+    SELF_NAMED_ROUTES.some((route) => route.test(pathname));
+
   // Top-level pages (/mam, /calendar...) already show their own title
-  if (breadcrumbItems.length <= 1 && !currentPageLabel) return null;
+  if (breadcrumbItems.length <= 1 && !currentPageLabel && !isLabelPending) {
+    return null;
+  }
   // Nothing to lead back to: the label alone would just repeat the page heading.
   if (breadcrumbItems.length === 0 && intermediateBreadcrumbs.length === 0) {
     return null;
@@ -116,7 +132,7 @@ export function BreadcrumbsNav() {
             const displayText =
               PATH_TRANSLATIONS[path] || path.replace(/-/g, ' ');
             const isCurrent = isLastPathItem && !currentPageLabel &&
-              intermediateBreadcrumbs.length === 0;
+              !isLabelPending && intermediateBreadcrumbs.length === 0;
 
             return (
               <React.Fragment key={`${path}-${originalIndex}`}>
