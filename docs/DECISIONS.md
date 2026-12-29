@@ -213,6 +213,8 @@ Source: [Next.js prerendering error](e0ec2f02-930f-4faf-b57d-efdb2a6e3a84).
 
 **Verified.** Better Auth's default (7 days) signed out anyone who didn't open the app for a week, which feels wrong in an installed app. Sessions now last 90 days and are extended at most once a day. Trade-off: a stolen cookie lives longer. Revoking sessions (admin plugin) or changing the password still signs a device out.
 
+The email form has a checkbox "Mantener la sesión iniciada", ticked by default. Unticked, the session lasts at most 1 day (its cookie also ends when the browser closes) and is not extended, for shared computers. It used to be unticked by default, so email sign-ins silently got 1 day (#203). Rejected: removing the checkbox, because then a shared computer has no short session. Google sign-in has no checkbox and always gets 90 days.
+
 ### Dónde verla is stored, refreshed in batches by an external cron
 
 **Verified.** Providers are read from the database, not from TMDB on each page view. cron-job.org calls the sync because Vercel cron frequency is limited on this plan, and each call only refreshes the stalest batch so it fits cron-job.org's 30 s timeout. A failed TMDB call leaves the movie's sync date alone, so the next run retries it. `MovieWatchProviders.providers` is JSON in a `TEXT` column because `zod-prisma-types` generates broken code for Prisma `Json` fields with Prisma 7.

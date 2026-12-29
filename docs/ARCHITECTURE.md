@@ -123,7 +123,7 @@ Sentry (org `anton-uc`, project `mmw-v2`, free Developer plan) receives errors f
 - `public/sw.js` is registered in production by `src/components/shared/sw-register.tsx`. It only serves `public/offline.html` when a navigation fails. It caches no pages, RSC payloads or API responses.
 - Android APK: a Trusted Web Activity built with Bubblewrap from the live manifest. `public/.well-known/assetlinks.json` ties the APK's signing key to the domain; until its fingerprint is filled in, the app shows a URL bar.
 - `src/proxy.ts` lets the manifest, icons, `sw.js`, `offline.html` and `/.well-known/` through without a session cookie (`src/proxy.test.ts`).
-- Sessions last 90 days and slide forward once a day while used (`session.expiresIn` / `updateAge` in `src/lib/auth.ts`).
+- Sessions last 90 days and slide forward once a day while used (`session.expiresIn` / `updateAge` in `src/lib/auth.ts`). The exception: an email sign-in with "Mantener la sesión iniciada" unticked lasts at most 1 day (its cookie also ends when the browser closes) and does not slide.
 - Below `lg` the authed layout shows a fixed bottom tab bar (`src/components/shared/mobile-tab-bar.tsx`: Inicio, ¿Qué veo?, MAM, IMDB LTA, and Más, which opens the full nav sheet). The content wrapper reserves its height, and bottom-sticky footers and Sonner's `mobileOffset` sit above it.
 
 ## What this app does not use

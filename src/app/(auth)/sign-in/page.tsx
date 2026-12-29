@@ -2,7 +2,6 @@
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Loader2, Mail, Lock } from 'lucide-react';
 import { signIn } from '@/lib/auth-client';
@@ -55,7 +54,7 @@ export default function SignIn() {
     defaultValues: {
       email: '',
       password: '',
-      rememberMe: false,
+      rememberMe: true,
     },
   });
 
@@ -98,7 +97,11 @@ export default function SignIn() {
 
       <div className="p-8 pt-6">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="space-y-5"
+            noValidate
+          >
             <div className="space-y-4">
               <FormField
                 control={form.control}
@@ -110,6 +113,8 @@ export default function SignIn() {
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500 group-focus-within:text-yellow-500 transition-colors" />
                       <FormControl>
                         <Input
+                          type="email"
+                          autoComplete="email"
                           placeholder="m@example.com"
                           className="h-11 pl-10 bg-zinc-950 border-border rounded-lg focus-visible:ring-1 focus-visible:ring-yellow-500"
                           {...field}
@@ -143,6 +148,7 @@ export default function SignIn() {
                       <FormControl>
                         <Input
                           type="password"
+                          autoComplete="current-password"
                           placeholder="••••••••"
                           className="h-11 pl-10 bg-zinc-950 border-border rounded-lg focus-visible:ring-1 focus-visible:ring-yellow-500"
                           {...field}
@@ -166,9 +172,9 @@ export default function SignIn() {
                         className="border-white/20 data-[state=checked]:bg-yellow-500 data-[state=checked]:text-black"
                       />
                     </FormControl>
-                    <Label className="text-sm text-zinc-400 cursor-pointer">
-                      Recordame en esta sesión
-                    </Label>
+                    <FormLabel className="text-sm text-zinc-400 cursor-pointer">
+                      Mantener la sesión iniciada
+                    </FormLabel>
                   </FormItem>
                 )}
               />

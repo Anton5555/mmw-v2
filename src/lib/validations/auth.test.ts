@@ -24,6 +24,12 @@ describe('signInSchema', () => {
     expect(issueFor(result, 'email')).toBe('Ingresa un email válido');
     expect(issueFor(result, 'password')).toBe('La contraseña debe tener al menos 8 caracteres');
   });
+
+  it('keeps the session unless rememberMe is false', () => {
+    const credentials = { email: 'ana@example.com', password: 'supersecret' };
+    expect(signInSchema.parse(credentials).rememberMe).toBe(true);
+    expect(signInSchema.parse({ ...credentials, rememberMe: false }).rememberMe).toBe(false);
+  });
 });
 
 describe('signUpSchema', () => {
