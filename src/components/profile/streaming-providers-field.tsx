@@ -93,7 +93,7 @@ export function StreamingProvidersField({
       <p className="text-xs font-black uppercase tracking-widest text-zinc-500">
         Mis servicios
       </p>
-      <p className="text-xs text-zinc-600">
+      <p className="text-xs text-zinc-500">
         Elegí los servicios que tenés. Los usamos en ¿Qué veo hoy? y en el filtro de MAM.
       </p>
       {usingDefaultCountry && (

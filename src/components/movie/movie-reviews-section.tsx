@@ -109,9 +109,9 @@ export function MovieReviewsSection({ picks }: MovieReviewsSectionProps) {
       {/* Special Mentions Section */}
       {specialMentions.length > 0 && (
         <div className="pt-8 border-t border-border">
-          <h3 className="mb-4 text-xl font-bold">
+          <h2 className="mb-4 text-xl font-bold">
             Menciones especiales
-          </h3>
+          </h2>
           <div className="space-y-3">
             {specialMentions.map((pick) => (
               <ReviewCard

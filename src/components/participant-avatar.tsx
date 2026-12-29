@@ -43,12 +43,12 @@ export function ParticipantAvatar({
     const colors = [
       'bg-[#a8483a] text-[#f1e9d8]',
       'bg-[#2f6f78] text-[#f1e9d8]',
-      'bg-[#5d7a45] text-[#f1e9d8]',
+      'bg-[#547040] text-[#f1e9d8]',
       'bg-[#c99a3a] text-[#0f2226]',
       'bg-[#6e5880] text-[#f1e9d8]',
-      'bg-[#9a5a6a] text-[#f1e9d8]',
+      'bg-[#925464] text-[#f1e9d8]',
       'bg-[#46628e] text-[#f1e9d8]',
-      'bg-[#8a6a44] text-[#f1e9d8]',
+      'bg-[#7f613e] text-[#f1e9d8]',
     ];
 
     let hash = 0;

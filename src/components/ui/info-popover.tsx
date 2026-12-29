@@ -16,12 +16,25 @@ interface InfoPopoverProps {
 export function InfoPopover({ children, content, className, side = 'top' }: InfoPopoverProps) {
   const isTouch = useIsTouch();
   const [open, setOpen] = React.useState(false);
+  const [tooltipOpen, setTooltipOpen] = React.useState(false);
 
   if (!isTouch) {
     return (
       <TooltipProvider>
-        <Tooltip delayDuration={200}>
-          <TooltipTrigger asChild>{children}</TooltipTrigger>
+        <Tooltip delayDuration={200} open={tooltipOpen} onOpenChange={setTooltipOpen}>
+          <TooltipTrigger
+            asChild
+            onClick={(e) => {
+              // Radix closes the tooltip on click, which would leave keyboard
+              // users (detail 0: Enter or Space) no way to open it again.
+              if (e.detail === 0) {
+                e.preventDefault();
+                setTooltipOpen(true);
+              }
+            }}
+          >
+            {children}
+          </TooltipTrigger>
           <TooltipContent 
             side={side} 
             className={cn('z-50 w-64 p-3 bg-zinc-950/95 backdrop-blur-md border-border max-w-xs break-words text-popover-foreground', className)}

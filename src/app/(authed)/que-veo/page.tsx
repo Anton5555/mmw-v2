@@ -217,7 +217,7 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
           </div>
         )}
 
-        <p className="mt-12 text-xs text-zinc-600">Datos de disponibilidad: JustWatch.</p>
+        <p className="mt-12 text-xs text-zinc-500">Datos de disponibilidad: JustWatch.</p>
       </div>
     </div>
   );

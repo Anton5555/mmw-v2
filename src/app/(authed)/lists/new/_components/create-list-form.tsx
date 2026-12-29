@@ -503,7 +503,7 @@ export function CreateListForm({ users }: { users: OwnerOption[] }) {
                   <FormLabel className="text-sm text-zinc-400 flex items-center gap-2">
                     <LinkIcon className="w-3 h-3" /> Letterboxd Reference
                     {mode === 'open' && (
-                      <span className="text-xs text-zinc-600">(opcional)</span>
+                      <span className="text-xs text-zinc-500">(opcional)</span>
                     )}
                   </FormLabel>
                   <FormControl>
@@ -546,7 +546,7 @@ export function CreateListForm({ users }: { users: OwnerOption[] }) {
             <div className="space-y-3">
               <p className="text-sm text-zinc-400">
                 Película de ejemplo{' '}
-                <span className="text-xs text-zinc-600">(opcional)</span>
+                <span className="text-xs text-zinc-500">(opcional)</span>
               </p>
               <MovieSearch
                 onSelect={(movie) => {

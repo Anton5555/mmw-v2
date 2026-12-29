@@ -32,7 +32,7 @@ export async function YearTopMovieGrid({ searchParams }: YearTopMovieGridProps) 
     return (
       <div className="text-center py-12">
         <Film className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-        <h3 className="text-lg font-semibold mb-2">Tipo de lista inválido</h3>
+        <h2 className="text-lg font-semibold mb-2">Tipo de lista inválido</h2>
       </div>
     );
   }
@@ -51,9 +51,9 @@ export async function YearTopMovieGrid({ searchParams }: YearTopMovieGridProps) 
     return (
       <div className="text-center py-12">
         <Film className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-        <h3 className="text-lg font-semibold mb-2">
+        <h2 className="text-lg font-semibold mb-2">
           No se encontraron películas
-        </h3>
+        </h2>
         <p className="text-muted-foreground">
           Intenta ajustar tus criterios de búsqueda
         </p>

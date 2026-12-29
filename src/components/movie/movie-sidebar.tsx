@@ -76,9 +76,9 @@ export function MovieSidebar({
       {/* Year Tops Widget */}
       {yearTopSummary.length > 0 && (
         <div className="space-y-4">
-          <h3 className="text-lg font-bold">
+          <h2 className="text-lg font-bold">
             Historial de Tops
-          </h3>
+          </h2>
           <div className="flex flex-col gap-2">
             {Object.entries(
               yearTopSummary.reduce((acc, item) => {
@@ -92,7 +92,7 @@ export function MovieSidebar({
               .sort(([yearA], [yearB]) => parseInt(yearB) - parseInt(yearA))
               .map(([year, items]) => (
                 <div key={year} className="space-y-2">
-                  <h4 className="text-sm font-semibold text-muted-foreground tabular-nums">{year}</h4>
+                  <h3 className="font-sans text-sm font-semibold text-muted-foreground tabular-nums">{year}</h3>
                   <div className="space-y-2">
                     {items.map((item) => {
                       const pickTypeLabel =
@@ -129,17 +129,20 @@ export function MovieSidebar({
                           side="top"
                           className="max-w-[200px]"
                         >
-                          <div className="group flex cursor-pointer items-center justify-between rounded-sm border border-border bg-card p-3 transition-colors hover:border-primary/60">
-                            <div>
-                              <div className="text-sm font-semibold text-foreground">
+                          <button
+                            type="button"
+                            className="group flex w-full cursor-pointer items-center justify-between rounded-sm border border-border bg-card p-3 text-left transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                          >
+                            <span>
+                              <span className="block text-sm font-semibold text-foreground">
                                 {pickTypeLabel}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                              </span>
+                            </span>
+                            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                               <Star className="size-3 fill-primary text-primary" />
                               <span className="font-medium">{item.totalPoints} pts</span>
-                            </div>
-                          </div>
+                            </span>
+                          </button>
                         </InfoPopover>
                       );
                     })}
@@ -153,9 +156,9 @@ export function MovieSidebar({
       {/* Other Lists Widget - Pill Style */}
       {otherLists.length > 0 && (
         <div className="space-y-4">
-          <h3 className="text-lg font-bold">
+          <h2 className="text-lg font-bold">
             En colecciones
-          </h3>
+          </h2>
           <div className="flex flex-wrap gap-2">
             {otherLists.map((list) => (
               <Link

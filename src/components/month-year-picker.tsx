@@ -73,7 +73,7 @@ export function MonthYearPicker({
         value={getMonth(month).toString()}
         onValueChange={handleMonthChange}
       >
-        <SelectTrigger className="lg:w-[180px] capitalize">
+        <SelectTrigger aria-label="Mes" className="lg:w-[180px] capitalize">
           <SelectValue>{format(month, 'MMMM', { locale: es })}</SelectValue>
         </SelectTrigger>
 
@@ -95,7 +95,7 @@ export function MonthYearPicker({
         value={getYear(month).toString()}
         onValueChange={handleYearChange}
       >
-        <SelectTrigger className="w-[120px]">
+        <SelectTrigger aria-label="Año" className="w-[120px]">
           <SelectValue>{format(month, 'yyyy', { locale: es })}</SelectValue>
         </SelectTrigger>
 

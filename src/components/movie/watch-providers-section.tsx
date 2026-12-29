@@ -28,9 +28,9 @@ export function WatchProvidersSection({
   return (
     <section className="space-y-3" aria-labelledby="watch-providers-title">
       <div className="flex items-center justify-between gap-3">
-        <h3 id="watch-providers-title" className="text-lg font-bold">
+        <h2 id="watch-providers-title" className="text-lg font-bold">
           Dónde verla
-        </h3>
+        </h2>
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <ReactCountryFlag
             countryCode={country}
@@ -47,7 +47,7 @@ export function WatchProvidersSection({
       <div className="flex flex-wrap gap-px overflow-hidden rounded-sm border border-border bg-border">
         {groups.map((kind) => (
           <div key={kind} className="min-w-36 flex-1 space-y-2.5 bg-card p-4">
-            <h4 className="text-xs text-muted-foreground">{KIND_LABELS[kind]}</h4>
+            <h3 className="font-sans text-xs text-muted-foreground">{KIND_LABELS[kind]}</h3>
             <ul className="flex flex-wrap items-center gap-2">
               <WatchLogoItems
                 mine={providers[kind]

@@ -54,9 +54,9 @@ export function ListCard({ list }: ListCardProps) {
 
         {/* Title sits on the requester; hover opens room for the description */}
         <div className="absolute inset-x-0 bottom-0 flex flex-col p-4 sm:p-5">
-          <h3 className="text-balance font-display text-xl font-bold uppercase leading-[1.05] sm:text-2xl text-foreground">
+          <h2 className="text-balance font-display text-xl font-bold uppercase leading-[1.05] sm:text-2xl text-foreground">
             {list.name}
-          </h3>
+          </h2>
 
           {list.description ? (
             <div className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr] motion-reduce:transition-none [@media(hover:none)]:grid-rows-[1fr]">
