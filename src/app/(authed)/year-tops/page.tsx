@@ -5,7 +5,7 @@ import { NotebookPen, ShieldCheck } from 'lucide-react';
 import { YearTopsHero } from '@/components/year-tops-hero';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PageSkeleton, RowsSkeleton } from '@/components/shared/page-skeletons';
-import { getPublishedYears } from '@/lib/api/year-top';
+import { getPublishedYears, getYearTopCovers } from '@/lib/api/year-top';
 import { getLatestSeason } from '@/lib/api/year-top-submission';
 import { getCurrentSession } from '@/lib/get-session';
 
@@ -21,7 +21,7 @@ export default function YearTopsPage() {
           <RowsSkeleton
             count={4}
             className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4"
-            rowClassName="h-[102px] rounded-xl"
+            rowClassName="h-[134px] rounded-xl md:h-[339px] lg:h-[269px] xl:h-[317px] 2xl:h-[348px]"
           />
         </PageSkeleton>
       }
@@ -36,8 +36,9 @@ async function YearTopsPageContent() {
   await connection();
 
   // Only public years: a season that is open or closed keeps its picks private.
-  const [availableYears, season, session] = await Promise.all([
+  const [availableYears, covers, season, session] = await Promise.all([
     getPublishedYears(),
+    getYearTopCovers(),
     getLatestSeason(),
     getCurrentSession(),
   ]);
@@ -75,7 +76,7 @@ async function YearTopsPageContent() {
             </div>
           </Link>
         )}
-        <YearTopsHero availableYears={availableYears} />
+        <YearTopsHero availableYears={availableYears} covers={covers} />
       </div>
     </div>
   );

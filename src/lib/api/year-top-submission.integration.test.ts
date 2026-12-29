@@ -3,6 +3,7 @@ import { prisma, resetDatabase } from '../../../tests/integration/db';
 import { createMovie, createMovies, createUser } from '../../../tests/integration/factories';
 import {
   getPublishedYears,
+  getYearTopCovers,
   getYearTopMovies,
   getYearTopParticipants,
   getYearTopStatsForMovie,
@@ -583,6 +584,77 @@ describe('publish and visibility', () => {
     await setSeasonStatus({ year: YEAR, from: 'OPEN', to: 'CLOSED' });
     await publishSeason(YEAR);
     expect(await prisma.yearTopMovieStats.count()).toBe(4);
+  });
+});
+
+describe('getYearTopCovers', () => {
+  it('leaves out a year whose season is OPEN or CLOSED until it is PUBLISHED', async () => {
+    const [user, movie] = [await member(), await createMovie()];
+    await openSeason({ year: YEAR, closesAt: null });
+    await addPick(pick(user.id, movie.id, 'TOP_10'));
+    // Stats normally appear on publish: force them to prove the season decides.
+    await prisma.yearTopMovieStats.create({
+      data: { movieId: movie.id, year: YEAR, pickType: 'TOP_10', totalPoints: 2 },
+    });
+    expect((await getYearTopCovers())[YEAR]).toBeUndefined();
+
+    await setSeasonStatus({ year: YEAR, from: 'OPEN', to: 'CLOSED' });
+    expect((await getYearTopCovers())[YEAR]).toBeUndefined();
+
+    await publishSeason(YEAR);
+    expect((await getYearTopCovers())[YEAR]?.['top-10']).toEqual([
+      { id: movie.id, posterUrl: movie.posterUrl },
+    ]);
+  });
+
+  it('matches the first two movies of getYearTopMovies for each list', async () => {
+    const [ana, beto] = [await member('Ana Pérez'), await member('Beto Gómez')];
+    // Created out of title and date order, so ids cannot stand in for either.
+    const movies = [];
+    for (const [title, releaseDate] of [
+      ['Delta', '2001-01-01'],
+      ['Charlie', '2003-01-01'],
+      ['Bravo', '2002-01-01'],
+      ['Alpha', '2001-01-01'],
+    ]) {
+      movies.push(
+        await createMovie({
+          title,
+          releaseDate: new Date(releaseDate),
+          posterUrl: `/${title}.jpg`,
+        })
+      );
+    }
+    await openSeason({ year: YEAR, closesAt: null });
+    for (const movie of movies) {
+      await addPick(pick(ana.id, movie.id, 'TOP_10'));
+    }
+    // Peores holds three picks, so Duales has three movies.
+    for (const movie of movies.slice(1)) {
+      await addPick(pick(beto.id, movie.id, 'WORST_3'));
+    }
+    await addPick(pick(beto.id, movies[0].id, 'TOP_10'));
+    // Mejor vista holds one pick per member.
+    const carla = await member('Carla Díaz');
+    for (const [i, user] of [ana, beto, carla].entries()) {
+      await addPick(pick(user.id, movies[i].id, 'BEST_SEEN'));
+    }
+    await setSeasonStatus({ year: YEAR, from: 'OPEN', to: 'CLOSED' });
+    await publishSeason(YEAR);
+
+    const covers = (await getYearTopCovers())[YEAR];
+    for (const [slug, pickType] of [
+      ['top-10', 'TOP_10'],
+      ['best-seen', 'BEST_SEEN'],
+      ['worst-3', 'WORST_3'],
+      ['best-and-worst', 'BEST_AND_WORST'],
+    ] as const) {
+      const page = await getYearTopMovies({ year: YEAR, pickType, page: 1, limit: 30 });
+      expect(page.movies.length).toBeGreaterThan(2);
+      expect(covers?.[slug]).toEqual(
+        page.movies.slice(0, 2).map((m) => ({ id: m.id, posterUrl: m.posterUrl }))
+      );
+    }
   });
 });
 

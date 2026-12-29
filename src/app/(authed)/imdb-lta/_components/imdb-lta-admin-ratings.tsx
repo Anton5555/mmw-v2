@@ -6,6 +6,7 @@ import { Check, ChevronDown, Copy, Film } from 'lucide-react';
 import { IMDB_LTA_MIN_RATINGS_TO_QUALIFY } from '@/lib/validations/imdb-lta';
 import { cn } from '@/lib/utils';
 import { posterSrc } from '@/lib/poster-src';
+import { distinctOriginalTitle } from '@/lib/original-title';
 
 export type AdminRatingsView = {
   movieCount: number;
@@ -553,10 +554,9 @@ function MovieList({
         <ul className="space-y-2">
           {movies.map((movie) => {
             const nominators = nominatorsByMovieId.get(movie.id) ?? [];
-            const meta =
-              movie.originalTitle && movie.originalTitle !== movie.title
-                ? `${movie.originalTitle} · ${movie.imdbId}`
-                : movie.imdbId;
+            const meta = [distinctOriginalTitle(movie), movie.imdbId]
+              .filter(Boolean)
+              .join(' · ');
             return (
               <li
                 key={movie.id}
@@ -835,7 +835,9 @@ function LotePanel({
                       {movie.position}. {movie.title}
                     </p>
                     <p className="truncate text-[11px] text-zinc-500">
-                      {movie.originalTitle} · {movie.imdbId}
+                      {[distinctOriginalTitle(movie), movie.imdbId]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </p>
                   </div>
                   <div className="shrink-0 text-right">

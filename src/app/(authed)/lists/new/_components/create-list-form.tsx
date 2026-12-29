@@ -24,6 +24,7 @@ import {
 import { MovieSearch } from '@/components/movie-search';
 import type { MovieCardData } from '@/lib/api/movies';
 import { posterSrc } from '@/lib/poster-src';
+import { distinctOriginalTitle } from '@/lib/original-title';
 import { cn } from '@/lib/utils';
 import {
   CreateListFormValues,
@@ -247,9 +248,11 @@ export function CreateListForm({ users }: { users: OwnerOption[] }) {
                   <p className="text-xs font-medium text-zinc-100 truncate leading-tight">
                     {movie.title}
                   </p>
-                  <p className="text-xs text-zinc-500 truncate">
-                    {movie.originalTitle}
-                  </p>
+                  {distinctOriginalTitle(movie) && (
+                    <p className="text-xs text-zinc-500 truncate">
+                      {distinctOriginalTitle(movie)}
+                    </p>
+                  )}
                 </div>
               </div>
             ))}

@@ -33,6 +33,7 @@ import {
 } from '@/lib/actions/imdb-lta/trivia';
 import { TRIVIA_IMAGE_STEP_COUNT } from '@/lib/utils/trivia-image-constants';
 import { posterSrc } from '@/lib/poster-src';
+import { distinctOriginalTitle } from '@/lib/original-title';
 
 export type TriviaPanelGame = {
   id: number;
@@ -176,9 +177,9 @@ export function ImdbLtaTriviaPanel({
                     ({game.movie.year})
                   </span>
                 </h2>
-                {game.movie.originalTitle !== game.movie.title && (
+                {distinctOriginalTitle(game.movie) && (
                   <p className="text-sm text-yellow-200/60">
-                    {game.movie.originalTitle}
+                    {distinctOriginalTitle(game.movie)}
                   </p>
                 )}
                 <p className="text-xs text-yellow-200/50">
