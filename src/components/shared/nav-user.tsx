@@ -4,6 +4,8 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import * as Sentry from '@sentry/nextjs';
+import { toast } from 'sonner';
 import { Bug, Lightbulb, LogOut, Settings, User as UserIcon, Users } from 'lucide-react';
 import { User } from 'better-auth';
 import { signOut } from '@/lib/auth-client';
@@ -18,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { memberHref } from '@/lib/users/member-href';
+import { CONNECTION_ERROR } from '@/lib/run-action';
 
 // The issue forms in .github/ISSUE_TEMPLATE. Filing one needs a GitHub account.
 const NEW_ISSUE_URL = 'https://github.com/Anton5555/mmw-v2/issues/new';
@@ -27,7 +30,7 @@ const PROPOSE_IDEA_URL = `${NEW_ISSUE_URL}?template=idea.yml`;
 // The header is on every page, and the form brings Zod and react-hook-form.
 const loadProfileForm = () => import('../profile-form');
 const ProfileForm = dynamic(loadProfileForm, { ssr: false });
-// A failed preload is not an error: opening the dialog imports it again.
+// A failed preload is ignored: the click loads it again and toasts if that fails.
 const preloadProfileForm = () => void loadProfileForm().catch(() => {});
 
 export function NavUser({ user }: { user: User }) {
@@ -35,6 +38,20 @@ export function NavUser({ user }: { user: User }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   // Stays mounted after the first open, so the close animation plays.
   const [hasOpenedProfile, setHasOpenedProfile] = useState(false);
+
+  // `next/dynamic` renders the form only once it has loaded: a failed download
+  // there would reach the error boundary, and stay failed.
+  const openProfile = async () => {
+    try {
+      await loadProfileForm();
+    } catch (error) {
+      Sentry.captureException(error);
+      toast.error(CONNECTION_ERROR);
+      return;
+    }
+    setHasOpenedProfile(true);
+    setIsProfileOpen(true);
+  };
 
   const handleLogout = async () => {
     await signOut({
@@ -100,12 +117,7 @@ export function NavUser({ user }: { user: User }) {
                 Miembros
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => {
-                setHasOpenedProfile(true);
-                setIsProfileOpen(true);
-              }}
-            >
+            <DropdownMenuItem onClick={openProfile}>
               <Settings className="mr-2 h-4 w-4" />
               Ajustes
             </DropdownMenuItem>
