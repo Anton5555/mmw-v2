@@ -13,13 +13,25 @@ import {
 import { cn } from '@/lib/utils';
 import { isImdbLtaNominationDeadlinePassed } from '@/lib/validations/imdb-lta';
 import { getCurrentSession } from '@/lib/get-session';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import {
+  DetailSkeleton,
+  PageSkeleton,
+} from '@/components/shared/page-skeletons';
 
 export const maxDuration = 60;
 
 export default function ImdbLtaPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="container mx-auto px-4 py-8"
+          innerClassName="mx-auto max-w-5xl"
+        >
+          <DetailSkeleton panels={['h-40', 'h-96']} />
+        </PageSkeleton>
+      }
+    >
       <ImdbLtaPageContent />
     </Suspense>
   );

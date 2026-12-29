@@ -16,11 +16,25 @@ import { Suspense } from 'react';
 import { hasArchiveLink } from '@/lib/api/oscars-archive';
 import { ArchiveLink } from '@/components/oscars/archive-link';
 import { getCurrentSession } from '@/lib/get-session';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import {
+  DetailSkeleton,
+  PageSkeleton,
+  SectionNavSkeleton,
+} from '@/components/shared/page-skeletons';
 
 export default function OscarsPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="container mx-auto px-4 py-12 max-w-4xl"
+          headerClassName="mb-10"
+          headerExtra={<SectionNavSkeleton className="mt-6" />}
+        >
+          <DetailSkeleton panels={['h-96', 'h-96']} />
+        </PageSkeleton>
+      }
+    >
       <OscarsPageContent />
     </Suspense>
   );

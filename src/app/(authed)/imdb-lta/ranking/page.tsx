@@ -8,12 +8,25 @@ import { getImdbLtaPhase, listOfficialRanking } from '@/lib/api/imdb-lta';
 import { redirect } from 'next/navigation';
 import { ImdbLtaPhaseNav } from '../_components/imdb-lta-phase-nav';
 import { getCurrentSession } from '@/lib/get-session';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import { PageSkeleton, RowsSkeleton } from '@/components/shared/page-skeletons';
 import { posterSrc } from '@/lib/poster-src';
 
 export default function ImdbLtaRankingPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="container mx-auto px-4 py-8"
+          innerClassName="mx-auto max-w-3xl"
+          tabs
+          headerClassName="mb-8"
+          titleClassName="sm:h-9 md:h-9"
+          subtitleClassName="mt-3 h-[158px] sm:h-[106px]"
+        >
+          <RowsSkeleton count={8} rowClassName="h-[106px]" poster />
+        </PageSkeleton>
+      }
+    >
       <ImdbLtaRankingPageContent />
     </Suspense>
   );

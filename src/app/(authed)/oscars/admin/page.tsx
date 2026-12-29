@@ -9,14 +9,24 @@ import { OscarWinnersForm } from '@/components/oscars/oscar-winners-form';
 import { OscarEditionList } from '@/components/oscars/oscar-edition-list';
 import { OscarEditionSetup } from '@/components/oscars/oscar-edition-setup';
 import { getCurrentSession } from '@/lib/get-session';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import { PageSkeleton, RowsSkeleton } from '@/components/shared/page-skeletons';
 
 // The preview looks up about 120 films on TMDB, which can exceed the default.
 export const maxDuration = 60;
 
 export default function OscarsAdminPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="container mx-auto px-4 py-12 max-w-6xl"
+          headerClassName="mb-6"
+          subtitleClassName="h-12 sm:h-6"
+        >
+          <RowsSkeleton count={4} rowClassName="h-20" />
+        </PageSkeleton>
+      }
+    >
       <OscarsAdminPageContent />
     </Suspense>
   );

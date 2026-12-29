@@ -1,7 +1,10 @@
 import { Suspense } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { BreadcrumbLabel } from '@/components/breadcrumb-label';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import {
+  DetailSkeleton,
+  PageSkeleton,
+} from '@/components/shared/page-skeletons';
 import { getMemberProfile, resolveMemberParam } from '@/lib/api/member-profile';
 import { getSeenProgress } from '@/lib/api/movie-seen';
 import { getCurrentSession } from '@/lib/get-session';
@@ -14,7 +17,20 @@ export default function MemberPage({
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton className="container mx-auto max-w-6xl px-4 pb-10 pt-2">
+          <DetailSkeleton
+            header={{
+              className: 'mb-6 pt-4 md:mb-8 md:pt-8',
+              avatarClassName: 'size-16 sm:size-20',
+              lines: ['h-9 sm:h-10', 'h-5'],
+            }}
+            panels={['h-48', 'h-64']}
+          />
+        </PageSkeleton>
+      }
+    >
       <MemberPageContent params={params} />
     </Suspense>
   );

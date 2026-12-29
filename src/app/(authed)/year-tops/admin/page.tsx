@@ -2,13 +2,22 @@ import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { YearTopAdminPanel } from '@/components/year-tops/admin-panel';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import {
+  DetailSkeleton,
+  PageSkeleton,
+} from '@/components/shared/page-skeletons';
 import { loadYearTopsAdmin } from '@/lib/api/year-top-admin';
 import { getCurrentSession } from '@/lib/get-session';
 
 export default function YearTopsAdminPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton className="container mx-auto max-w-4xl px-4 py-12">
+          <DetailSkeleton panels={['h-48', 'h-96']} />
+        </PageSkeleton>
+      }
+    >
       <YearTopsAdminPageContent />
     </Suspense>
   );

@@ -13,6 +13,7 @@
 ## React and Next
 
 - Functional components. Compiler is on, so skip manual memoization.
+- A page-level Suspense fallback uses the shared skeletons (`@/components/shared/page-skeletons`), never a full-screen spinner. A page gated by role or phase shows no title text in its fallback.
 - A TMDB image uses `AppImage` (`@/components/ui/app-image`) or `unoptimized`, never a bare `next/image`. For a poster, pass `posterSrc()` (`@/lib/poster-src`) as the `src`.
 - Keep server actions authenticated and Zod-parsed even if the page already redirected.
 - Do not pass whole Prisma rows into client components. Pass the fields the client renders.

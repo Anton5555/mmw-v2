@@ -7,7 +7,9 @@ import { loadQueVeoSearchParams } from '@/lib/searchParams';
 import { getSeenOrRatedMovieIds } from '@/lib/api/movie-seen';
 import { getQueVeoMovies, getUserWatchPrefs } from '@/lib/api/watch-availability';
 import { watchCountryName } from '@/lib/watch-countries';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import { LoadingStatus } from '@/components/shared/page-skeletons';
+import { MamSkeletonGrid } from '@/components/mam-skeleton-grid';
+import { Skeleton } from '@/components/ui/skeleton';
 import { QueVeoCard } from './_components/que-veo-card';
 import { RandomPickButton } from './_components/random-pick-button';
 import { ShowMoreButton } from './_components/show-more-button';
@@ -20,9 +22,32 @@ interface QueVeoPageProps {
 
 export default function QueVeoPage({ searchParams }: QueVeoPageProps) {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
-      <QueVeoContent searchParams={searchParams} />
-    </Suspense>
+    <div className="min-h-svh">
+      <div className="container mx-auto px-4 pt-6">
+        <h1 className="text-balance pt-4 text-3xl sm:text-4xl md:pt-8 md:text-5xl">
+          ¿Qué veo hoy?
+        </h1>
+      </div>
+
+      <Suspense
+        fallback={
+          <LoadingStatus className="container mx-auto px-4 pb-8">
+            <div className="mb-8 mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="max-w-xl text-pretty text-muted-foreground">
+                Películas del top MAM, de las listas y de IMDB LTA que podés ver en{' '}
+                <Skeleton className="inline-block h-4 w-24 align-middle" />.
+              </div>
+              <Skeleton className="h-9 shrink-0 pointer-coarse:h-11 sm:w-36" />
+            </div>
+            <Skeleton className="mb-8 h-6 w-48 pointer-coarse:h-10" />
+            <Skeleton className="mb-4 h-5 w-40" />
+            <MamSkeletonGrid />
+          </LoadingStatus>
+        }
+      >
+        <QueVeoContent searchParams={searchParams} />
+      </Suspense>
+    </div>
   );
 }
 
@@ -90,18 +115,15 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
   const firstSection = [mam, lists, lta].find((section) => section.movies.length > 0);
 
   return (
-    <div className="min-h-svh">
-      <div className="container mx-auto px-4 pb-8 pt-6">
-        <header className="mb-8 flex flex-col gap-4 pt-4 md:pt-8 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-2">
-            <h1 className="text-balance text-3xl sm:text-4xl md:text-5xl">¿Qué veo hoy?</h1>
-            <p className="max-w-xl text-pretty text-muted-foreground">
-              Películas del top MAM, de las listas y de IMDB LTA que podés ver en {countryName}
-              {byServices ? ', en tus servicios' : ''}.
-            </p>
-          </div>
+    <div>
+      <div className="container mx-auto px-4 pb-8">
+        <div className="mb-8 mt-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <p className="max-w-xl text-pretty text-muted-foreground">
+            Películas del top MAM, de las listas y de IMDB LTA que podés ver en {countryName}
+            {byServices ? ', en tus servicios' : ''}.
+          </p>
           <RandomPickButton movieIds={allIds} />
-        </header>
+        </div>
 
         {!hasServices && (
           <div className="mb-8 flex flex-wrap items-center gap-3 rounded-sm border border-border bg-card p-4">

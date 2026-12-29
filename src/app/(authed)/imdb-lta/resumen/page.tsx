@@ -5,14 +5,30 @@ import { getCurrentSession } from '@/lib/get-session';
 import { getImdbLtaPhase } from '@/lib/api/imdb-lta';
 import { loadSeasonRecap } from '@/lib/api/imdb-lta-recap';
 import { ImdbLtaPhase } from '@generated/prisma/client';
-import { LoadingSpinner } from '@/components/shared/loading-spinner';
+import {
+  DetailSkeleton,
+  PageSkeleton,
+} from '@/components/shared/page-skeletons';
 import { ImdbLtaPhaseNav } from '../_components/imdb-lta-phase-nav';
 import { RecapClub } from './_components/recap-club';
 import { RecapPersonal } from './_components/recap-personal';
 
 export default function ImdbLtaRecapPage() {
   return (
-    <Suspense fallback={<LoadingSpinner />}>
+    <Suspense
+      fallback={
+        <PageSkeleton
+          className="container mx-auto px-4 py-8"
+          innerClassName="mx-auto max-w-3xl space-y-8"
+          tabs
+          headerClassName="space-y-2"
+          titleClassName="sm:h-9 md:h-9"
+          subtitleClassName="h-20 sm:h-10"
+        >
+          <DetailSkeleton panels={['h-96', 'h-96']} />
+        </PageSkeleton>
+      }
+    >
       <ImdbLtaRecapPageContent />
     </Suspense>
   );
