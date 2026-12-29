@@ -6,7 +6,7 @@ export const signInSchema = z.object({
     .string()
     .min(1, { error: 'La contraseña es requerida' })
     .min(8, { error: 'La contraseña debe tener al menos 8 caracteres' }),
-  rememberMe: z.boolean().default(false),
+  rememberMe: z.boolean().default(true),
 });
 
 export const signUpSchema = z
