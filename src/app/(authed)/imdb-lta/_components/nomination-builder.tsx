@@ -41,6 +41,7 @@ import {
 } from '@/lib/validations/imdb-lta';
 import type { MovieCardData } from '@/lib/api/movies';
 import { posterSrc } from '@/lib/poster-src';
+import { distinctOriginalTitle } from '@/lib/original-title';
 
 type NominationMovieClient = {
   id: number;
@@ -506,6 +507,9 @@ export function NominationBuilder({
                     ) : suggestions.length > 0 ? (
                       suggestions.map((movie, index) => {
                         const year = releaseYear(movie.releaseDate);
+                        const meta = [distinctOriginalTitle(movie), year]
+                          .filter(Boolean)
+                          .join(' · ');
                         const src = posterSrc(movie.posterUrl, 'w185');
                         const alreadyAdded = movies.some(
                           (m) => m.id === movie.id
@@ -551,10 +555,11 @@ export function NominationBuilder({
                               <p className="truncate text-sm font-bold uppercase">
                                 {movie.title}
                               </p>
-                              <p className="truncate text-xs text-zinc-500">
-                                {movie.originalTitle}
-                                {year ? ` · ${year}` : ''}
-                              </p>
+                              {meta && (
+                                <p className="truncate text-xs text-zinc-500">
+                                  {meta}
+                                </p>
+                              )}
                               <p className="font-mono text-[10px] text-zinc-500">
                                 {movie.imdbId}
                               </p>
@@ -636,6 +641,7 @@ export function NominationBuilder({
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 italic">
             {movies.map((movie) => {
               const year = releaseYear(movie.releaseDate);
+              const meta = year ?? distinctOriginalTitle(movie);
               const src = posterSrc(movie.posterUrl);
               const isPending = pendingMovieId === movie.id;
 
@@ -677,9 +683,11 @@ export function NominationBuilder({
                     <p className="truncate text-xs font-bold uppercase leading-tight text-zinc-100">
                       {movie.title}
                     </p>
-                    <p className="truncate text-xs text-zinc-500">
-                      {year ?? movie.originalTitle}
-                    </p>
+                    {meta && (
+                      <p className="truncate text-xs text-zinc-500">
+                        {meta}
+                      </p>
+                    )}
                   </div>
                 </div>
               );
@@ -730,6 +738,9 @@ export function NominationBuilder({
           <div className="space-y-2 pt-2">
             {pickerMovies?.map((movie) => {
               const year = releaseYear(movie.releaseDate);
+              const meta = [distinctOriginalTitle(movie), year]
+                .filter(Boolean)
+                .join(' · ');
               const src = posterSrc(movie.posterUrl, 'w185');
               const alreadyAdded = movies.some((m) => m.id === movie.id);
               const isPending = pendingMovieId === movie.id;
@@ -762,10 +773,11 @@ export function NominationBuilder({
                     <p className="truncate text-sm font-bold uppercase">
                       {movie.title}
                     </p>
-                    <p className="truncate text-xs text-zinc-500">
-                      {movie.originalTitle}
-                      {year ? ` · ${year}` : ''}
-                    </p>
+                    {meta && (
+                      <p className="truncate text-xs text-zinc-500">
+                        {meta}
+                      </p>
+                    )}
                     <p className="font-mono text-[10px] text-zinc-500">
                       {movie.imdbId}
                     </p>

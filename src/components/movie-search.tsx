@@ -16,6 +16,7 @@ import type { ActionResult } from '@/lib/errors';
 import { CONNECTION_ERROR } from '@/lib/run-action';
 import { releaseYear } from '@/lib/utils/release-year';
 import { posterSrc } from '@/lib/poster-src';
+import { distinctOriginalTitle } from '@/lib/original-title';
 import { IMDB_ID_REGEX } from '@/lib/validations/imdb-lta';
 
 type MovieSearchProps = {
@@ -355,6 +356,9 @@ export function MovieSearch({
               <>
                 {suggestions.map((movie, index) => {
                   const year = releaseYear(movie.releaseDate);
+                  const meta = [distinctOriginalTitle(movie), year]
+                    .filter(Boolean)
+                    .join(' · ');
                   const src = posterSrc(movie.posterUrl, 'w185');
                   const alreadyIn = excludedIds.includes(movie.id);
                   const isHighlighted = highlightIndex === index;
@@ -398,10 +402,11 @@ export function MovieSearch({
                         <p className="truncate text-sm font-semibold">
                           {movie.title}
                         </p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {movie.originalTitle}
-                          {year ? ` · ${year}` : ''}
-                        </p>
+                        {meta && (
+                          <p className="truncate text-xs text-muted-foreground">
+                            {meta}
+                          </p>
+                        )}
                         <p className="font-mono text-[10px] text-muted-foreground">
                           {movie.imdbId}
                         </p>
@@ -471,6 +476,9 @@ export function MovieSearch({
                   const year = result.releaseDate
                     ? releaseYear(result.releaseDate)
                     : null;
+                  const meta = [distinctOriginalTitle(result), year]
+                    .filter(Boolean)
+                    .join(' · ');
                   const src = posterSrc(result.posterUrl, 'w185');
                   const isHighlighted = highlightIndex === index;
                   const isPending = pendingTmdbId === result.tmdbId;
@@ -510,10 +518,11 @@ export function MovieSearch({
                         <p className="truncate text-sm font-semibold">
                           {result.title}
                         </p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {result.originalTitle}
-                          {year ? ` · ${year}` : ''}
-                        </p>
+                        {meta && (
+                          <p className="truncate text-xs text-muted-foreground">
+                            {meta}
+                          </p>
+                        )}
                       </div>
                       {isPending && (
                         <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />

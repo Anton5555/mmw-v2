@@ -38,6 +38,64 @@ export async function getPublishedYears(): Promise<number[]> {
   return years.map((y) => y.year);
 }
 
+const COVERS_PER_LIST = 2;
+
+type YearTopListSlug = 'top-10' | 'best-seen' | 'worst-3' | 'best-and-worst';
+
+export type YearTopCover = { id: number; posterUrl: string };
+
+export type YearTopCovers = Record<number, Record<YearTopListSlug, YearTopCover[]>>;
+
+/**
+ * The first movies of each list of every public year, in the order
+ * `getYearTopMovies` uses, for the cards on /year-tops.
+ */
+export async function getYearTopCovers(): Promise<YearTopCovers> {
+  'use cache';
+  cacheTag('year-tops');
+
+  const years = await getPublishedYears();
+  // Title order comes from the database, so ties keep its collation: the
+  // sorts below are stable.
+  const stats = await prisma.yearTopMovieStats.findMany({
+    where: { year: { in: years }, totalPoints: { gt: 0 } },
+    select: {
+      year: true,
+      pickType: true,
+      totalPoints: true,
+      movie: { select: { id: true, releaseDate: true, posterUrl: true } },
+    },
+    orderBy: { movie: { title: 'asc' } },
+  });
+
+  const covers: YearTopCovers = {};
+  for (const year of years) {
+    const ofYear = stats.filter((s) => s.year === year);
+    const byPoints = (pickType: YearTopPickType) =>
+      ofYear
+        .filter((s) => s.pickType === pickType)
+        .sort((a, b) => b.totalPoints - a.totalPoints)
+        .map((s) => s.movie);
+    const top10 = byPoints(YearTopPickType.TOP_10);
+    const worst3 = byPoints(YearTopPickType.WORST_3);
+    const worst3Ids = new Set(worst3.map((m) => m.id));
+    const dual = ofYear
+      .filter((s) => s.pickType === YearTopPickType.TOP_10 && worst3Ids.has(s.movie.id))
+      .map((s) => s.movie)
+      .sort((a, b) => b.releaseDate.getTime() - a.releaseDate.getTime());
+    const first = (movies: typeof top10) =>
+      movies.slice(0, COVERS_PER_LIST).map(({ id, posterUrl }) => ({ id, posterUrl }));
+
+    covers[year] = {
+      'top-10': first(top10),
+      'best-seen': first(byPoints(YearTopPickType.BEST_SEEN)),
+      'worst-3': first(worst3),
+      'best-and-worst': first(dual),
+    };
+  }
+  return covers;
+}
+
 /**
  * Get all YearTop participants for a specific year
  * Returns participants who have picks in the given year

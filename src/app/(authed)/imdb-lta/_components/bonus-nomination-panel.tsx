@@ -30,6 +30,7 @@ import { searchTmdbMoviesAction } from '@/lib/actions/movies/search-tmdb';
 import type { BonusCandidate } from '@/lib/api/imdb-lta-bonus';
 import type { TmdbSearchResult } from '@/lib/api/movies';
 import { posterSrc } from '@/lib/poster-src';
+import { distinctOriginalTitle } from '@/lib/original-title';
 import { IMDB_ID_REGEX } from '@/lib/validations/imdb-lta';
 
 type BonusMovieClient = {
@@ -377,6 +378,9 @@ function BonusPicker({ endsAt }: { endsAt: string }) {
         <ul className="mt-3 space-y-1">
           {results.map((movie) => {
             const year = releaseYear(movie.releaseDate);
+            const meta = [distinctOriginalTitle(movie), year]
+              .filter(Boolean)
+              .join(' · ');
             return (
               <li key={movie.id}>
                 <button
@@ -400,10 +404,11 @@ function BonusPicker({ endsAt }: { endsAt: string }) {
                     <p className="truncate text-sm font-bold uppercase">
                       {movie.title}
                     </p>
-                    <p className="truncate text-xs text-zinc-500">
-                      {movie.originalTitle}
-                      {year ? ` · ${year}` : ''}
-                    </p>
+                    {meta && (
+                      <p className="truncate text-xs text-zinc-500">
+                        {meta}
+                      </p>
+                    )}
                   </div>
                   {movie.alreadyNominated && (
                     <Badge variant="outline" className="shrink-0 text-[10px]">
@@ -464,6 +469,9 @@ function BonusPicker({ endsAt }: { endsAt: string }) {
               const year = result.releaseDate
                 ? releaseYear(result.releaseDate)
                 : null;
+              const meta = [distinctOriginalTitle(result), year]
+                .filter(Boolean)
+                .join(' · ');
               const isPending = pendingTmdbId === result.tmdbId;
               return (
                 <li key={result.tmdbId}>
@@ -484,10 +492,11 @@ function BonusPicker({ endsAt }: { endsAt: string }) {
                       <p className="truncate text-sm font-bold uppercase">
                         {result.title}
                       </p>
-                      <p className="truncate text-xs text-zinc-500">
-                        {result.originalTitle}
-                        {year ? ` · ${year}` : ''}
-                      </p>
+                      {meta && (
+                        <p className="truncate text-xs text-zinc-500">
+                          {meta}
+                        </p>
+                      )}
                     </div>
                     {isPending && (
                       <Loader2 className="h-4 w-4 shrink-0 animate-spin text-yellow-500" />

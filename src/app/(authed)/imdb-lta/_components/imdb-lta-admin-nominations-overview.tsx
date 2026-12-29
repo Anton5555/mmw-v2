@@ -6,6 +6,7 @@ import { ChevronDown, Film, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { posterSrc } from '@/lib/poster-src';
+import { distinctOriginalTitle } from '@/lib/original-title';
 
 type AdminNominationSnapshotClient = {
   uniqueMovies: number;
@@ -147,7 +148,9 @@ export function ImdbLtaAdminNominationsOverview({
                               {movie.title}
                             </p>
                             <p className="truncate text-[11px] text-zinc-500">
-                              {movie.originalTitle} · {movie.imdbId}
+                              {[distinctOriginalTitle(movie), movie.imdbId]
+                                .filter(Boolean)
+                                .join(' · ')}
                             </p>
                           </div>
                           <Badge className="shrink-0 bg-yellow-500/20 text-yellow-300 hover:bg-yellow-500/20">

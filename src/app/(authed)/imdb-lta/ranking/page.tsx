@@ -10,6 +10,7 @@ import { ImdbLtaPhaseNav } from '../_components/imdb-lta-phase-nav';
 import { getCurrentSession } from '@/lib/get-session';
 import { PageSkeleton, RowsSkeleton } from '@/components/shared/page-skeletons';
 import { posterSrc } from '@/lib/poster-src';
+import { distinctOriginalTitle } from '@/lib/original-title';
 
 export default function ImdbLtaRankingPage() {
   return (
@@ -61,15 +62,15 @@ async function ImdbLtaRankingPageContent() {
         />
 
         <header className="mb-8 space-y-3">
-          <h1 className="flex items-center gap-2 text-3xl font-black uppercase italic tracking-tight">
+          <h1 className="flex items-center gap-2 text-3xl">
             <Trophy className="h-7 w-7 text-yellow-500" />
             Ranking IMDB LTA
           </h1>
-          <div className="rounded-2xl border border-blue-500/20 bg-blue-950/40 p-4">
-            <p className="text-sm font-bold uppercase tracking-wider text-blue-300">
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-sm font-bold uppercase tracking-wider text-primary">
               Ranking oficial
             </p>
-            <p className="mt-1 text-sm text-blue-200/80">
+            <p className="mt-1 text-sm text-muted-foreground">
               Cerramos los puntajes. Este es el resultado final — no hay más
               cambios.
             </p>
@@ -91,6 +92,7 @@ async function ImdbLtaRankingPageContent() {
           <ol className="space-y-3">
             {movies.map((movie) => {
               const src = posterSrc(movie.posterUrl, 'w185');
+              const originalTitle = distinctOriginalTitle(movie);
               return (
                 <li
                   key={movie.id}
@@ -125,9 +127,11 @@ async function ImdbLtaRankingPageContent() {
                         {movie.title}
                       </Link>
                     </p>
-                    <p className="truncate text-xs text-zinc-500">
-                      {movie.originalTitle}
-                    </p>
+                    {originalTitle && (
+                      <p className="truncate text-xs text-zinc-500">
+                        {originalTitle}
+                      </p>
+                    )}
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <Badge className="bg-yellow-500/20 text-yellow-400 hover:bg-yellow-500/20">
                         <Star className="mr-1 h-3 w-3 fill-yellow-400" />
