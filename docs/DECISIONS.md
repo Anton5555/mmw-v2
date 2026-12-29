@@ -98,9 +98,15 @@ Sources: [Telegram movie trivia bot](8f695428-bcb6-4536-9802-d6a03a42f5d5), [IMD
 
 ### Collaborative lists
 
-**Verified.** An admin starts a list and names a member as owner; members fill it while it is open; the admin closes it; the owner reviews and approves. Why open: the ideas for lists come from members, and pasting IMDb ids made the admin the bottleneck. Why removal is own-only while open: anyone can add without a limit, so a member must not be able to wipe another's picks; admins can still remove anything. After close the owner decides, with the admin as fallback. Why old lists stay ownerless and `PUBLISHED`: the owner was never recorded, guessing it from the free-text `createdBy` would be wrong, and the migration stays purely additive. Published is final: reopening is only possible from `CLOSED`. Open and closed lists are visible in Listas with a badge, but kept off the home carousel, the daily spotlight and movie pages until approved. The old batch path stays as "Lista completa".
+**Verified.** An admin starts a list and names a member as owner; members fill it while it is open; the admin closes it; the owner reviews and approves. Why open: the ideas for lists come from members, and pasting IMDb ids made the admin the bottleneck. Why removal is own-only while open: anyone can add without a limit, so a member must not be able to wipe another's picks; admins can still remove anything. After close the owner decides, with the admin as fallback. Why old lists stay ownerless and `PUBLISHED`: the owner was never recorded, guessing it from the free-text `createdBy` would be wrong, and the migration stays purely additive. Published is final: reopening is only possible from `CLOSED`. Open and closed lists are visible in Listas with a badge, but kept off the home lists row, the daily spotlight and movie pages until approved. The old batch path stays as "Lista completa".
 
 **Telegram posts only while open.** The group gets the announcement, each add while the list is OPEN, and the close and approve messages. The owner's edits during review are not posted: they are curation of a finished list, and one message per swap would flood the group right when the admin has closed it. A "Lista completa" is not announced because nobody can add to it.
+
+### Home leads with what is current
+
+**Verified.** `/home` opens with one compact "now" card (lote with votes missing, event of today or tomorrow, open list to fill), and the published lists are a row, newest first (#207). Why: it used to open with a carousel of every published list in random order. That hid what changes daily, made it hard to find a list again, and drew 30 slides when most people see one or two. Older lists still come back through one "Redescubrí una lista" card, the same all day.
+
+Rejected: a big image at the top (events have no artwork, and it pushes the rest of the page below the first phone screen); shipping a smaller first step before the full change; picking the older list at random on each visit.
 
 ### Daily recommendation is keyed by the Argentina date and create-only
 
