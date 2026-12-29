@@ -11,6 +11,7 @@ import { motion } from 'motion/react';
 import { EASE_OUT } from '@/lib/motion';
 import { toast } from 'sonner';
 import { toPng } from 'html-to-image';
+import { posterSrc } from '@/lib/poster-src';
 
 interface OscarSummaryProps {
   ballot: UserBallot;
@@ -129,7 +130,7 @@ export function OscarSummary({ ballot, editionYear }: OscarSummaryProps) {
               {showPoster && pick.nominee.movie?.posterUrl && (
                 <div className="absolute inset-0 opacity-5 group-hover:opacity-10 transition-opacity">
                   <AppImage
-                    src={pick.nominee.movie.posterUrl}
+                    src={posterSrc(pick.nominee.movie.posterUrl)}
                     alt={pick.nominee.movie.title}
                     fill
                     className="object-cover"

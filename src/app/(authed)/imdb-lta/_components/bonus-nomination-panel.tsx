@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import * as Sentry from '@sentry/nextjs';
@@ -78,17 +78,16 @@ function formatWhen(iso: string) {
 }
 
 function Poster({ posterUrl, title }: { posterUrl: string; title: string }) {
-  const src = posterSrc(posterUrl);
+  const src = posterSrc(posterUrl, 'w185');
   return (
     <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-zinc-800">
       {src ? (
-        <Image
+        <AppImage
           src={src}
           alt={title}
           fill
           className="object-cover"
           sizes="40px"
-          unoptimized
         />
       ) : (
         <Film className="m-auto mt-3.5 h-4 w-4 text-zinc-600" />

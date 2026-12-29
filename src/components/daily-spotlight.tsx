@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { DailyRecommendationData } from '@/lib/api/daily-recommendation';
+import { posterSrc } from '@/lib/poster-src';
 import { getInitials } from '@/lib/utils/initials';
 
 interface DailySpotlightProps {
@@ -17,7 +18,7 @@ export function DailySpotlight({ recommendation }: DailySpotlightProps) {
     return (
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border sm:aspect-video border-border bg-zinc-900 group animate-scale-in">
         <AppImage
-          src={movie.posterUrl || '/placeholder-poster.jpg'}
+          src={posterSrc(movie.posterUrl, 'w780') || '/placeholder-poster.jpg'}
           alt={movie.title}
           fill
           className="object-cover opacity-60 transition-[transform,opacity] duration-300 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105 group-hover:opacity-75"

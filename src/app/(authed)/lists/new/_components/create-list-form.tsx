@@ -52,6 +52,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { AppImage } from '@/components/ui/app-image';
 
 type FormFields = CreateListFormValues & {
   movies?: string;
@@ -232,13 +233,15 @@ export function CreateListForm({ users }: { users: OwnerOption[] }) {
             {moviePreviews.map((movie) => (
               <div key={movie.imdbId} className="group relative space-y-2">
                 <div className="relative aspect-[2/3] overflow-hidden rounded-lg border border-border">
-                  <Image
-                    src={movie.posterUrl}
-                    alt={movie.title}
-                    fill
-                    className="object-cover"
-                    unoptimized
-                  />
+                  {movie.posterUrl && (
+                    <AppImage
+                      src={posterSrc(movie.posterUrl)}
+                      alt={movie.title}
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 640px) 50vw, 160px"
+                    />
+                  )}
                 </div>
                 <div className="space-y-0.5">
                   <p className="text-xs font-medium text-zinc-100 truncate leading-tight">
@@ -556,13 +559,12 @@ export function CreateListForm({ users }: { users: OwnerOption[] }) {
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-zinc-800">
                       {exampleMovie.posterUrl ? (
-                        <Image
+                        <AppImage
                           src={posterSrc(exampleMovie.posterUrl, 'w185')}
                           alt={exampleMovie.title}
                           fill
                           className="object-cover"
                           sizes="40px"
-                          unoptimized
                         />
                       ) : null}
                     </div>

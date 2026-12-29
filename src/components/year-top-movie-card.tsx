@@ -7,6 +7,7 @@ import { ParticipantAvatar, getParticipantDisplayName } from './participant-avat
 import { Film, Star } from 'lucide-react';
 import type { YearTopMovieWithPicks } from '@/lib/validations/year-top';
 import { YearTopPickType } from '@generated/prisma/enums';
+import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
 
 interface YearTopMovieCardProps {
   movie: YearTopMovieWithPicks;
@@ -38,11 +39,11 @@ export function YearTopMovieCard({ movie, totalPoints, pickType }: YearTopMovieC
           <div className="aspect-[2/3] relative overflow-hidden bg-background">
             {movie.posterUrl ? (
               <AppImage
-                src={movie.posterUrl.startsWith('http') ? movie.posterUrl : `https://image.tmdb.org/t/p/w500${movie.posterUrl}`}
+                src={posterSrc(movie.posterUrl)}
                 alt={displayTitle}
                 fill
                 className="object-cover"
-                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                sizes={POSTER_CARD_SIZES}
               />
             ) : (
               <div className="w-full h-full bg-muted flex items-center justify-center">

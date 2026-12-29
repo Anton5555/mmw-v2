@@ -32,6 +32,7 @@ import {
   startTriviaGameAction,
 } from '@/lib/actions/imdb-lta/trivia';
 import { TRIVIA_IMAGE_STEP_COUNT } from '@/lib/utils/trivia-image-constants';
+import { posterSrc } from '@/lib/poster-src';
 
 export type TriviaPanelGame = {
   id: number;
@@ -161,7 +162,7 @@ export function ImdbLtaTriviaPanel({
             <div className="flex flex-wrap items-start gap-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={game.movie.posterUrl}
+                src={posterSrc(game.movie.posterUrl)}
                 alt=""
                 className="h-36 w-24 rounded-lg object-cover"
               />

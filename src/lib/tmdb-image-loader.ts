@@ -1,4 +1,4 @@
-const TMDB_IMAGE = /^(https:\/\/image\.tmdb\.org\/t\/p\/)([^/]+)(\/.+)$/;
+export const TMDB_IMAGE = /^(https:\/\/image\.tmdb\.org\/t\/p\/)([^/]+)(\/.+)$/;
 
 // Fixed poster/logo sizes TMDB's CDN serves, smallest first.
 const TMDB_SIZES = [92, 154, 185, 342, 500, 780] as const;

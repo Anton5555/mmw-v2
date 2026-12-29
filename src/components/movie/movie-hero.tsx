@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { GlassButton } from '../ui/glass-button';
 import type { MamMovieWithPicks } from '@/lib/validations/mam';
 import { SeenToggle } from './seen-toggle';
+import { posterSrc } from '@/lib/poster-src';
 
 interface MovieHeroProps {
   movie: MamMovieWithPicks;
@@ -40,13 +41,15 @@ export function MovieHero({
         !compact && '-mt-11 flex min-h-[50svh] items-end md:min-h-[60svh]'
       )}
     >
-      <AppImage
-        src={`https://image.tmdb.org/t/p/original${movie.posterUrl}`}
-        alt={displayTitle}
-        fill
-        priority
-        className="scale-110 object-cover opacity-20 blur-2xl"
-      />
+      {movie.posterUrl && (
+        <AppImage
+          src={posterSrc(movie.posterUrl, 'w185')}
+          alt={displayTitle}
+          fill
+          priority
+          className="scale-110 object-cover opacity-20 blur-2xl"
+        />
+      )}
       <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
       {!compact && (
         <div className="absolute inset-x-0 top-0 h-28 bg-linear-to-b from-background/90 to-transparent" />
@@ -74,13 +77,15 @@ export function MovieHero({
               className={cn('relative', compact ? 'self-start' : 'hidden md:block')}
             >
               <div className="aspect-[2/3] overflow-hidden rounded-sm ring-1 ring-border">
-                <AppImage
-                  src={`https://image.tmdb.org/t/p/w500${movie.posterUrl}`}
-                  alt={displayTitle}
-                  fill
-                  className="object-cover"
-                  sizes={compact ? '(max-width: 640px) 88px, 110px' : '300px'}
-                />
+                {movie.posterUrl && (
+                  <AppImage
+                    src={posterSrc(movie.posterUrl)}
+                    alt={displayTitle}
+                    fill
+                    className="object-cover"
+                    sizes={compact ? '(max-width: 640px) 88px, 110px' : '300px'}
+                  />
+                )}
               </div>
               {displayRank && (
                 <div

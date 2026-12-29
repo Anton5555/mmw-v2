@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import { useRouter } from 'next/navigation';
 import { Command as CommandPrimitive } from 'cmdk';
 import { ArrowUpRight, List, Loader2, Search } from 'lucide-react';
@@ -32,6 +32,7 @@ import {
   filterLists,
 } from '@/lib/palette-commands';
 import { useOpenMovieSheet } from './movie-sheet-host';
+import { posterSrc } from '@/lib/poster-src';
 
 const MIN_LENGTH = 2;
 const DEBOUNCE_MS = 200;
@@ -260,14 +261,17 @@ function PaletteBody({
                   onSelect={() => selectMovie(m.id)}
                   className="gap-3 px-3 py-2"
                 >
-                  <Image
-                    src={m.posterUrl}
-                    alt=""
-                    width={32}
-                    height={48}
-                    unoptimized
-                    className="h-12 w-8 shrink-0 rounded-sm bg-white/5 object-cover"
-                  />
+                  {m.posterUrl ? (
+                    <AppImage
+                      src={posterSrc(m.posterUrl, 'w185')}
+                      alt=""
+                      width={32}
+                      height={48}
+                      className="h-12 w-8 shrink-0 rounded-sm bg-white/5 object-cover"
+                    />
+                  ) : (
+                    <span className="h-12 w-8 shrink-0 rounded-sm bg-white/5" aria-hidden />
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">
                       {displayTitle(m)}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { combine } from '@atlaskit/pragmatic-drag-and-drop/combine';
@@ -53,7 +53,7 @@ function MovieThumb({ movie }: { movie: MovieCardData }) {
   return (
     <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded-md bg-muted">
       {src ? (
-        <Image src={src} alt="" fill className="object-cover" sizes="40px" unoptimized />
+        <AppImage src={src} alt="" fill className="object-cover" sizes="40px" />
       ) : (
         <Film className="absolute inset-0 m-auto h-4 w-4 text-muted-foreground" aria-hidden />
       )}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import { Check, ChevronDown, Copy, Film } from 'lucide-react';
 import { IMDB_LTA_MIN_RATINGS_TO_QUALIFY } from '@/lib/validations/imdb-lta';
 import { cn } from '@/lib/utils';
@@ -266,13 +266,12 @@ function Poster({ posterUrl }: { posterUrl: string }) {
   return (
     <span className="relative block h-14 w-10 shrink-0 overflow-hidden rounded-md border border-border bg-zinc-900">
       {src ? (
-        <Image
+        <AppImage
           src={src}
           alt=""
           fill
           className="object-cover"
           sizes="40px"
-          unoptimized
         />
       ) : (
         <Film className="absolute top-1/2 left-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 text-zinc-600" />

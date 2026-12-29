@@ -16,6 +16,7 @@ import { ParticipantAvatar, getParticipantDisplayName } from './participant-avat
 import { Film, Star } from 'lucide-react';
 import type { MamMovieWithPicks } from '@/lib/validations/mam';
 import { SeenCheckButton } from '@/components/movie/seen-check-button';
+import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
 
 interface MamMovieCardProps {
   movie: MamMovieWithPicks;
@@ -27,6 +28,8 @@ interface MamMovieCardProps {
   showReview?: boolean;
   /** Whether the signed-in member saw it. Leave out to hide the check button. */
   seen?: boolean;
+  /** Load the poster right away (first cards of a grid). */
+  eager?: boolean;
 }
 
 export function MamMovieCard({
@@ -35,6 +38,7 @@ export function MamMovieCard({
   userPick,
   showReview = false,
   seen,
+  eager,
 }: MamMovieCardProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -49,11 +53,12 @@ export function MamMovieCard({
           <div className="aspect-[2/3] relative overflow-hidden bg-background">
             {movie.posterUrl ? (
               <AppImage
-                src={`https://image.tmdb.org/t/p/w500${movie.posterUrl}`}
+                src={posterSrc(movie.posterUrl)}
                 alt={displayTitle}
                 fill
                 className="object-cover transition-transform duration-300 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105"
-                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+                sizes={POSTER_CARD_SIZES}
+                loading={eager ? 'eager' : undefined}
               />
             ) : (
               <div className="w-full h-full bg-muted flex items-center justify-center">

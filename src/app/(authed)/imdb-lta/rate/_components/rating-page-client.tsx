@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import Image from 'next/image';
+import { AppImage } from '@/components/ui/app-image';
 import Link from 'next/link';
 import { runAction } from '@/lib/run-action';
 import {
@@ -381,13 +381,12 @@ function MovieRateCard({
             className="relative aspect-2/3 w-20 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-zinc-900 shadow-md transition-colors hover:border-yellow-400/60 sm:w-24 lg:w-32 xl:w-40 2xl:w-48"
           >
             {src ? (
-              <Image
+              <AppImage
                 src={src}
                 alt={movie.title}
                 fill
                 className="object-cover"
                 sizes="(min-width: 1536px) 192px, (min-width: 1280px) 160px, (min-width: 1024px) 128px, 96px"
-                unoptimized
               />
             ) : (
               <div className="flex h-full items-center justify-center">

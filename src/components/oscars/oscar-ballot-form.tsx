@@ -13,6 +13,7 @@ import { runAction } from '@/lib/run-action';
 import type { OscarCategory } from '@/lib/validations/oscars';
 import { AppImage } from '@/components/ui/app-image';
 import { intervalToDuration } from 'date-fns';
+import { posterSrc } from '@/lib/poster-src';
 
 interface OscarBallotFormProps {
   categories: OscarCategory[];
@@ -359,7 +360,7 @@ export function OscarBallotForm({
                   >
                     {nominee.movie?.posterUrl ? (
                       <AppImage
-                        src={nominee.movie.posterUrl}
+                        src={posterSrc(nominee.movie.posterUrl)}
                         alt={nominee.name}
                         fill
                         className="object-cover"
