@@ -17,6 +17,10 @@ export type FilterOption = {
   label: string;
 };
 
+/** Lower case without accents, so "accion" finds "Acción". */
+const fold = (text: string) =>
+  text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
 type FilterComboboxProps = {
   options: FilterOption[];
   selected: string[];
@@ -48,7 +52,7 @@ export function FilterCombobox({
   const filteredOptions = !search
     ? options
     : options.filter((option) =>
-        option.label.toLowerCase().includes(search.toLowerCase())
+        fold(option.label).includes(fold(search))
       );
 
   // Handle selection changes

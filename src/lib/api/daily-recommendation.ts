@@ -6,7 +6,7 @@ import type { Movie, List, MamParticipant } from '@generated/prisma/client';
 export type DailyRecommendationData =
   | {
       type: 'movie';
-      movie: Movie;
+      movie: Omit<Movie, 'keywords' | 'overviewEs'>;
       curator?: { name: string; image?: string | null };
     }
   | {

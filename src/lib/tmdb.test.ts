@@ -233,25 +233,50 @@ describe('getMovieBackdrops', () => {
   });
 });
 
-describe('getMovieWatchProviders', () => {
-  it('returns the per-country results', async () => {
-    const { getMovieWatchProviders } = await import('./tmdb');
+describe('getMovieSyncData', () => {
+  it('returns the per-country providers', async () => {
+    const { getMovieSyncData } = await import('./tmdb');
     fetchMock.mockResolvedValue(
-      jsonResponse({ id: 949, results: { AR: { link: 'L', flatrate: [] } } })
+      jsonResponse({
+        id: 949,
+        keywords: { keywords: [] },
+        translations: { translations: [] },
+        'watch/providers': { results: { AR: { link: 'L', flatrate: [] } } },
+      })
     );
-    expect(await getMovieWatchProviders(949)).toEqual({ AR: { link: 'L', flatrate: [] } });
-    expect(requestedUrl().pathname).toBe('/3/movie/949/watch/providers');
+    expect(await getMovieSyncData(949)).toEqual({
+      providers: { AR: { link: 'L', flatrate: [] } },
+      details: { runtime: null, keywords: [], overviewEs: null },
+    });
+    expect(requestedUrl().pathname).toBe('/3/movie/949');
   });
 
   it('treats a 404 as "no providers" and other errors as a failure', async () => {
-    const { getMovieWatchProviders } = await import('./tmdb');
+    const { getMovieSyncData } = await import('./tmdb');
     fetchMock.mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 404 }));
-    expect(await getMovieWatchProviders(1)).toEqual({});
+    expect(await getMovieSyncData(1)).toEqual({ providers: {}, details: null });
     fetchMock.mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 503 }));
-    expect(await getMovieWatchProviders(1)).toBeNull();
+    expect(await getMovieSyncData(1)).toBeNull();
     fetchMock.mockRejectedValueOnce(new Error('offline'));
-    expect(await getMovieWatchProviders(1)).toBeNull();
+    expect(await getMovieSyncData(1)).toBeNull();
   });
+
+  it.each(['watch/providers', 'keywords', 'translations'])(
+    'treats an answer without the %s part as a failure',
+    async (missing) => {
+      const { getMovieSyncData } = await import('./tmdb');
+      const body: Record<string, unknown> = {
+        id: 1,
+        runtime: 90,
+        keywords: { keywords: [] },
+        translations: { translations: [] },
+        'watch/providers': { results: {} },
+      };
+      delete body[missing];
+      fetchMock.mockResolvedValueOnce(jsonResponse(body));
+      expect(await getMovieSyncData(1)).toBeNull();
+    }
+  );
 });
 
 describe('getImdbIdByTmdbId', () => {

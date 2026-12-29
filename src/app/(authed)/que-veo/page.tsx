@@ -3,7 +3,15 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Tv } from 'lucide-react';
 import { getCurrentSession } from '@/lib/get-session';
-import { loadQueVeoSearchParams } from '@/lib/searchParams';
+import { loadQueVeoSearchParams, serializeQueVeo } from '@/lib/searchParams';
+import {
+  cleanQueVeoFilters,
+  countryLabel,
+  DECADE_OPTIONS,
+  GENRE_LABELS,
+  LENGTH_OPTIONS,
+} from '@/lib/que-veo-filters';
+import { getAllGenres, getMovieCountryCodes } from '@/lib/api/movies';
 import { getSeenOrRatedMovieIds } from '@/lib/api/movie-seen';
 import { getQueVeoMovies, getUserWatchPrefs } from '@/lib/api/watch-availability';
 import { watchCountryName } from '@/lib/watch-countries';
@@ -15,6 +23,7 @@ import { RandomPickButton } from './_components/random-pick-button';
 import { ShowMoreButton } from './_components/show-more-button';
 import { OpenProfileButton } from './_components/open-profile-button';
 import { ShowSeenSwitch } from './_components/show-seen-switch';
+import { QueVeoFilterBar } from './_components/que-veo-filters';
 
 interface QueVeoPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -39,7 +48,8 @@ export default function QueVeoPage({ searchParams }: QueVeoPageProps) {
               </div>
               <Skeleton className="h-9 shrink-0 pointer-coarse:h-11 sm:w-36" />
             </div>
-            <Skeleton className="mb-8 h-6 w-48 pointer-coarse:h-10" />
+            <Skeleton className="mb-4 h-6 w-48 pointer-coarse:h-10" />
+            <Skeleton className="mb-8 h-9 w-full max-w-md pointer-coarse:h-11" />
             <Skeleton className="mb-4 h-5 w-40" />
             <MamSkeletonGrid />
           </LoadingStatus>
@@ -87,10 +97,32 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
   const session = await getCurrentSession();
   if (!session?.user) redirect('/');
 
-  const [params, prefs] = await Promise.all([
+  const [params, prefs, genres, countryCodes] = await Promise.all([
     loadQueVeoSearchParams(searchParams),
     getUserWatchPrefs(session.user.id),
+    getAllGenres(),
+    getMovieCountryCodes(),
   ]);
+
+  const filters = cleanQueVeoFilters(params, countryCodes);
+  const activeParams = {
+    genero: filters.genres,
+    pais: filters.countries,
+    decada: filters.decades,
+    duracion: filters.length,
+  };
+  const hasFilters =
+    filters.genres.length + filters.countries.length + filters.decades.length > 0 ||
+    filters.length !== null;
+  const genreOptions = genres
+    .flatMap(({ name }) => {
+      const label = GENRE_LABELS[name];
+      return label ? [{ value: name, label }] : [];
+    })
+    .toSorted((a, b) => a.label.localeCompare(b.label, 'es'));
+  const countryOptions = countryCodes
+    .map((code) => ({ value: code, label: countryLabel(code) }))
+    .toSorted((a, b) => a.label.localeCompare(b.label, 'es'));
 
   const hasServices = prefs.providerIds.length > 0;
   // No `disponible` means "my services" (which is the whole country when none are picked).
@@ -109,6 +141,7 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
     listsPage: clampPage(params.paginaListas),
     ltaPage: clampPage(params.paginaLta),
     excludeMovieIds: seenIds,
+    filters,
   });
 
   const allIds = [...mam.movies, ...lists.movies, ...lta.movies].map((movie) => movie.id);
@@ -138,31 +171,62 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
         {hasServices && scope === 'pais' && (
           <p className="mb-8 text-sm text-muted-foreground">
             Mostrando todos los servicios.{' '}
-            <Link href="/que-veo" className="text-yellow-500 hover:text-yellow-400">
+            <Link
+              href={serializeQueVeo('/que-veo', activeParams)}
+              className="text-yellow-500 hover:text-yellow-400"
+            >
               Ver solo mis servicios
             </Link>
           </p>
         )}
 
-        <div className="mb-8">
+        <div className="mb-4">
           <ShowSeenSwitch />
+        </div>
+
+        <div className="mb-8">
+          <QueVeoFilterBar
+            genres={genreOptions}
+            countries={countryOptions}
+            decades={DECADE_OPTIONS}
+            lengths={LENGTH_OPTIONS}
+          />
         </div>
 
         {mam.total === 0 && lists.total === 0 && lta.total === 0 ? (
           <div className="py-12 text-center">
             <p className="text-muted-foreground">
-              No encontramos nada disponible en {countryName}
-              {byServices ? ' con tus servicios' : ''}.
-              {byServices && ' Probá con todos los servicios.'}
+              {hasFilters ? (
+                'No hay nada con estos filtros.'
+              ) : (
+                <>
+                  No encontramos nada disponible en {countryName}
+                  {byServices ? ' con tus servicios' : ''}.
+                  {byServices && ' Probá con todos los servicios.'}
+                </>
+              )}
             </p>
-            {byServices && (
-              <Link
-                href="/que-veo?disponible=pais"
-                className="mt-3 inline-block text-sm text-yellow-500 hover:text-yellow-400"
-              >
-                Ver todos los servicios
-              </Link>
-            )}
+            <div className="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
+              {hasFilters && (
+                <Link
+                  href={serializeQueVeo('/que-veo', {
+                    disponible: params.disponible,
+                    mostrarVistas: params.mostrarVistas,
+                  })}
+                  className="text-yellow-500 hover:text-yellow-400"
+                >
+                  Quitar filtros
+                </Link>
+              )}
+              {byServices && (
+                <Link
+                  href={serializeQueVeo('/que-veo', { ...activeParams, disponible: 'pais' })}
+                  className="text-yellow-500 hover:text-yellow-400"
+                >
+                  Ver todos los servicios
+                </Link>
+              )}
+            </div>
           </div>
         ) : (
           <div className="space-y-12">

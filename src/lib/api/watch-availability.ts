@@ -4,6 +4,11 @@ import type { Prisma, WatchOfferKind } from '@generated/prisma/client';
 import { prisma } from '@/lib/db';
 import { getRegionWatchProviders, type TMDBRegionProvider } from '@/lib/tmdb';
 import { DEFAULT_WATCH_COUNTRY } from '@/lib/watch-countries';
+import {
+  NO_QUE_VEO_FILTERS,
+  queVeoFilterWhere,
+  type QueVeoFilters,
+} from '@/lib/que-veo-filters';
 
 type WatchScope = 'pais' | 'servicios';
 
@@ -186,7 +191,8 @@ function toCard(row: CardRow): QueVeoMovie {
     originalTitle: row.originalTitle,
     originalLanguage: row.originalLanguage,
     posterUrl: row.posterUrl,
-    releaseYear: row.releaseDate.getFullYear(),
+    // UTC, like the stored date and the decade filter.
+    releaseYear: row.releaseDate.getUTCFullYear(),
     providers: [...providers.values()],
   };
 }
@@ -196,7 +202,8 @@ async function getMamSection(
   providerIds: number[],
   scope: WatchScope,
   page: number,
-  excludeIds: number[]
+  excludeIds: number[],
+  filters: QueVeoFilters
 ): Promise<QueVeoSection> {
   'use cache';
   cacheTag('watch-providers', 'mam');
@@ -207,6 +214,7 @@ async function getMamSection(
     mamTotalPicks: { gt: 0 },
     ...(excludeIds.length > 0 ? { id: { notIn: excludeIds } } : {}),
     ...availabilityWhere(args),
+    AND: [queVeoFilterWhere(filters)],
   };
   const [rows, total] = await Promise.all([
     prisma.movie.findMany({
@@ -225,7 +233,8 @@ async function getListsSection(
   providerIds: number[],
   scope: WatchScope,
   page: number,
-  excludeIds: number[]
+  excludeIds: number[],
+  filters: QueVeoFilters
 ): Promise<QueVeoSection> {
   'use cache';
   // Lists are not tag-cached anywhere, so a short lifetime keeps new lists visible.
@@ -241,6 +250,7 @@ async function getListsSection(
         mamTotalPicks: 0,
         ...(excludeIds.length > 0 ? { id: { notIn: excludeIds } } : {}),
         ...availabilityWhere(args),
+        AND: [queVeoFilterWhere(filters)],
       },
     },
     select: { movieId: true },
@@ -275,7 +285,8 @@ async function getLtaSection(
   providerIds: number[],
   scope: WatchScope,
   page: number,
-  excludeIds: number[]
+  excludeIds: number[],
+  filters: QueVeoFilters
 ): Promise<QueVeoSection> {
   'use cache';
   // Lists and batches are not tag-cached anywhere, so a short lifetime keeps rotations visible.
@@ -293,6 +304,7 @@ async function getLtaSection(
         MovieList: { none: { list: { status: 'PUBLISHED' } } },
         ...(excludeIds.length > 0 ? { id: { notIn: excludeIds } } : {}),
         ...availabilityWhere(args),
+        AND: [queVeoFilterWhere(filters)],
       },
     },
     select: { movieId: true },
@@ -329,12 +341,15 @@ export async function getQueVeoMovies({
   listsPage,
   ltaPage,
   excludeMovieIds = [],
+  filters = NO_QUE_VEO_FILTERS,
 }: AvailabilityArgs & {
   mamPage: number;
   listsPage: number;
   ltaPage: number;
   /** Movies to leave out of every section (the member's seen ones). */
   excludeMovieIds?: number[];
+  /** Only narrow each section. Pass them cleaned (`cleanQueVeoFilters`). */
+  filters?: QueVeoFilters;
 }): Promise<{
   mam: QueVeoSection;
   lists: QueVeoSection;
@@ -343,9 +358,9 @@ export async function getQueVeoMovies({
   // Sorted so the same set always makes the same cache key.
   const exclude = excludeMovieIds.toSorted((a, b) => a - b);
   const [mam, lists, lta] = await Promise.all([
-    getMamSection(country, providerIds, scope, clampPage(mamPage), exclude),
-    getListsSection(country, providerIds, scope, clampPage(listsPage), exclude),
-    getLtaSection(country, providerIds, scope, clampPage(ltaPage), exclude),
+    getMamSection(country, providerIds, scope, clampPage(mamPage), exclude, filters),
+    getListsSection(country, providerIds, scope, clampPage(listsPage), exclude, filters),
+    getLtaSection(country, providerIds, scope, clampPage(ltaPage), exclude, filters),
   ]);
   return { mam, lists, lta };
 }

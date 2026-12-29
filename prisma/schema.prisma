@@ -53,6 +53,12 @@ model Movie {
   letterboxdUrl        String
   imdbId               String                @unique
   posterUrl            String
+  /// Minutes, from TMDB. Null when unknown.
+  runtime              Int?
+  /// TMDB keyword names (English, lower case).
+  keywords             String[]              @default([])
+  /// Spanish plot from TMDB.
+  overviewEs           String?
   tmdbId               Int?                  @unique
   MovieList            MovieList[]
   mamPicks             MamPick[]

@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   getCurrentSession: vi.fn(),
-  getMovieWatchProviders: vi.fn(),
+  getMovieSyncData: vi.fn(),
   user: { findMany: vi.fn(), findUnique: vi.fn() },
   movie: { findMany: vi.fn(), update: vi.fn() },
   movieWatchProviders: {
@@ -27,7 +27,7 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 vi.mock('@/lib/get-session', () => ({ getCurrentSession: mocks.getCurrentSession }));
-vi.mock('@/lib/tmdb', () => ({ getMovieWatchProviders: mocks.getMovieWatchProviders }));
+vi.mock('@/lib/tmdb', () => ({ getMovieSyncData: mocks.getMovieSyncData }));
 
 import {
   getTrackedWatchCountries,
@@ -40,6 +40,12 @@ import {
 const netflix = { provider_id: 8, provider_name: 'Netflix', logo_path: '/n.jpg', display_priority: 2 };
 const mubi = { provider_id: 11, provider_name: 'MUBI', logo_path: '/m.jpg', display_priority: 1 };
 const apple = { provider_id: 2, provider_name: 'Apple TV', logo_path: null, display_priority: 5 };
+
+/** A successful TMDB answer with these providers and no new movie data. */
+const tmdb = (providers: object) => ({
+  providers,
+  details: { runtime: null, keywords: [], overviewEs: null },
+});
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -99,11 +105,13 @@ describe('syncWatchProvidersBatch', () => {
   it('stores tracked countries only, drops stale countries and stamps the movie', async () => {
     mocks.user.findMany.mockResolvedValue([{ watchCountry: 'ES' }]);
     mocks.movie.findMany.mockResolvedValue([{ id: 1, tmdbId: 949 }]);
-    mocks.getMovieWatchProviders.mockResolvedValue({
-      AR: { link: 'https://tmdb/ar', flatrate: [netflix] },
-      ES: { link: 'https://tmdb/es' }, // no providers: not stored
-      FR: { flatrate: [mubi] }, // not tracked
-    });
+    mocks.getMovieSyncData.mockResolvedValue(
+      tmdb({
+        AR: { link: 'https://tmdb/ar', flatrate: [netflix] },
+        ES: { link: 'https://tmdb/es' }, // no providers: not stored
+        FR: { flatrate: [mubi] }, // not tracked
+      })
+    );
 
     const result = await syncWatchProvidersBatch();
 
@@ -126,9 +134,9 @@ describe('syncWatchProvidersBatch', () => {
 
   it('writes offers and the catalogue matching the JSON, ignoring buy', async () => {
     mocks.movie.findMany.mockResolvedValue([{ id: 1, tmdbId: 949 }]);
-    mocks.getMovieWatchProviders.mockResolvedValue({
-      AR: { flatrate: [netflix, mubi], ads: [netflix], rent: [apple], buy: [mubi] },
-    });
+    mocks.getMovieSyncData.mockResolvedValue(
+      tmdb({ AR: { flatrate: [netflix, mubi], ads: [netflix], rent: [apple], buy: [mubi] } })
+    );
 
     await syncWatchProvidersBatch();
 
@@ -154,7 +162,7 @@ describe('syncWatchProvidersBatch', () => {
 
   it('a movie that lost every option deletes its offers', async () => {
     mocks.movie.findMany.mockResolvedValue([{ id: 1, tmdbId: 949 }]);
-    mocks.getMovieWatchProviders.mockResolvedValue({});
+    mocks.getMovieSyncData.mockResolvedValue(tmdb({}));
 
     await syncWatchProvidersBatch();
 
@@ -167,7 +175,7 @@ describe('syncWatchProvidersBatch', () => {
 
   it('a failed TMDB call writes nothing, offers included', async () => {
     mocks.movie.findMany.mockResolvedValue([{ id: 1, tmdbId: 10 }]);
-    mocks.getMovieWatchProviders.mockResolvedValue(null);
+    mocks.getMovieSyncData.mockResolvedValue(null);
 
     await syncWatchProvidersBatch();
 
@@ -180,9 +188,9 @@ describe('syncWatchProvidersBatch', () => {
       { id: 1, tmdbId: 10 },
       { id: 2, tmdbId: 20 },
     ]);
-    mocks.getMovieWatchProviders.mockImplementation(async (id: number) => ({
-      AR: id === 10 ? { flatrate: [netflix, apple] } : { flatrate: [apple, mubi] },
-    }));
+    mocks.getMovieSyncData.mockImplementation(async (id: number) =>
+      tmdb({ AR: id === 10 ? { flatrate: [netflix, apple] } : { flatrate: [apple, mubi] } })
+    );
     const order: string[] = [];
     mocks.watchProvider.upsert.mockImplementation(async (args) => {
       order.push(`provider:${args.where.id}`);
@@ -203,8 +211,8 @@ describe('syncWatchProvidersBatch', () => {
       { id: 1, tmdbId: 10 },
       { id: 2, tmdbId: 20 },
     ]);
-    mocks.getMovieWatchProviders.mockImplementation(async (id: number) =>
-      id === 10 ? null : {}
+    mocks.getMovieSyncData.mockImplementation(async (id: number) =>
+      id === 10 ? null : tmdb({})
     );
 
     const result = await syncWatchProvidersBatch();
@@ -219,10 +227,112 @@ describe('syncWatchProvidersBatch', () => {
       { id: 1, tmdbId: 10 },
       { id: 2, tmdbId: 20 },
     ]);
-    mocks.getMovieWatchProviders.mockResolvedValue({});
+    mocks.getMovieSyncData.mockResolvedValue(tmdb({}));
     mocks.$transaction.mockRejectedValueOnce(new Error('db down')).mockResolvedValue([]);
 
     expect(await syncWatchProvidersBatch()).toMatchObject({ updated: 1, failed: 1 });
+  });
+});
+
+describe('syncWatchProvidersBatch movie data', () => {
+  // The real TMDB reader, with only `fetch` faked.
+  beforeEach(async () => {
+    const actual = await vi.importActual<typeof import('@/lib/tmdb')>('@/lib/tmdb');
+    mocks.getMovieSyncData.mockImplementation(actual.getMovieSyncData);
+    mocks.movie.findMany.mockResolvedValue([{ id: 1, tmdbId: 949 }]);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const respond = (status: number, body: object = {}) => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  };
+
+  const translation = (iso_639_1: string, iso_3166_1: string, overview: string) => ({
+    iso_639_1,
+    iso_3166_1,
+    data: { overview },
+  });
+
+  const body = (overrides: object = {}) => ({
+    runtime: 170,
+    keywords: { keywords: [{ id: 1, name: 'Heist' }, { id: 2, name: 'Los Angeles' }] },
+    translations: {
+      translations: [
+        translation('en', 'US', 'A heist.'),
+        translation('es', 'ES', 'Un atraco.'),
+        translation('es', 'MX', 'Un asalto.'),
+      ],
+    },
+    'watch/providers': { results: { AR: { flatrate: [netflix] } } },
+    ...overrides,
+  });
+
+  const written = () => mocks.movie.update.mock.calls[0]![0].data;
+
+  it('writes length, keywords and Spanish plot with the offers, in one request', async () => {
+    const fetchMock = respond(200, body());
+
+    await syncWatchProvidersBatch();
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(String(fetchMock.mock.calls[0]![0])).toContain(
+      'append_to_response=keywords,translations,watch/providers'
+    );
+    expect(written()).toEqual({
+      watchProvidersSyncedAt: expect.any(Date),
+      runtime: 170,
+      keywords: ['heist', 'los angeles'],
+      overviewEs: 'Un asalto.',
+    });
+    const ops = mocks.$transaction.mock.calls[0]![0];
+    expect(ops.find((op: { op: string }) => op.op === 'offersCreate').args.data).toHaveLength(1);
+  });
+
+  it('runtime 0 is stored as null', async () => {
+    respond(200, body({ runtime: 0 }));
+    await syncWatchProvidersBatch();
+    expect(written().runtime).toBeNull();
+  });
+
+  it('without an es-MX plot it takes another Spanish one that has text', async () => {
+    respond(
+      200,
+      body({
+        translations: {
+          translations: [
+            translation('es', 'MX', '  '),
+            translation('en', 'US', 'A heist.'),
+            translation('es', 'ES', 'Un atraco.'),
+          ],
+        },
+      })
+    );
+    await syncWatchProvidersBatch();
+    expect(written().overviewEs).toBe('Un atraco.');
+  });
+
+  it('with no Spanish plot it stores null', async () => {
+    respond(200, body({ translations: { translations: [translation('en', 'US', 'A heist.')] } }));
+    await syncWatchProvidersBatch();
+    expect(written().overviewEs).toBeNull();
+  });
+
+  it('a 404 drops the offers and leaves the three columns alone', async () => {
+    respond(404);
+    await syncWatchProvidersBatch();
+    expect(written()).toEqual({ watchProvidersSyncedAt: expect.any(Date) });
+  });
+
+  it('a failed call writes nothing', async () => {
+    respond(500);
+    const result = await syncWatchProvidersBatch();
+    expect(result).toMatchObject({ failed: 1, updated: 0 });
+    expect(mocks.$transaction).not.toHaveBeenCalled();
+    expect(mocks.movie.update).not.toHaveBeenCalled();
   });
 });
 

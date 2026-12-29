@@ -338,36 +338,78 @@ export type TMDBWatchProviderCountry = {
   buy?: TMDBWatchProvider[];
 };
 
+type TMDBMovieSyncResponse = {
+  runtime?: number | null;
+  keywords?: { keywords?: { name: string }[] };
+  translations?: {
+    translations?: {
+      iso_639_1: string;
+      iso_3166_1: string;
+      data?: { overview?: string | null };
+    }[];
+  };
+  'watch/providers'?: { results?: Record<string, TMDBWatchProviderCountry> };
+};
+
+export type TMDBMovieSyncData = {
+  /** Watch providers for every country (data by JustWatch). */
+  providers: Record<string, TMDBWatchProviderCountry>;
+  /** `null` when TMDB has no such movie: the stored data stays as it is. */
+  details: {
+    runtime: number | null;
+    keywords: string[];
+    overviewEs: string | null;
+  } | null;
+};
+
+/** `es-MX` first, then any other Spanish translation with text. */
+function spanishOverview(data: TMDBMovieSyncResponse): string | null {
+  const spanish = (data.translations?.translations ?? [])
+    .filter((t) => t.iso_639_1 === 'es' && t.data?.overview?.trim())
+    .toSorted((a, b) => Number(b.iso_3166_1 === 'MX') - Number(a.iso_3166_1 === 'MX'));
+  return spanish[0]?.data?.overview?.trim() ?? null;
+}
+
 /**
- * Watch providers for every country (data by JustWatch).
- * Returns `{}` when TMDB has no such movie (404), `null` on any other failure.
+ * Everything the watch-providers job stores about a movie, in one request.
+ * No providers and no details when TMDB has no such movie (404), `null` on any
+ * other failure.
  */
-export async function getMovieWatchProviders(
+export async function getMovieSyncData(
   tmdbId: number
-): Promise<Record<string, TMDBWatchProviderCountry> | null> {
+): Promise<TMDBMovieSyncData | null> {
   try {
     const response = await fetch(
-      `https://api.themoviedb.org/3/movie/${tmdbId}/watch/providers?api_key=${env.TMDB_API_KEY}`,
+      `https://api.themoviedb.org/3/movie/${tmdbId}?api_key=${env.TMDB_API_KEY}&append_to_response=keywords,translations,watch/providers`,
       { cache: 'no-store' }
     );
 
-    if (response.status === 404) return {};
+    if (response.status === 404) return { providers: {}, details: null };
     if (!response.ok) {
-      console.error(
-        `TMDB watch providers error for movie ${tmdbId}: ${response.status}`
-      );
+      console.error(`TMDB movie sync error for movie ${tmdbId}: ${response.status}`);
       return null;
     }
 
-    const data = (await response.json()) as {
-      results?: Record<string, TMDBWatchProviderCountry>;
-    };
-    return data.results ?? {};
-  } catch (error) {
-    console.error(
-      `Error fetching watch providers for TMDB ID ${tmdbId}:`,
-      error
+    const data = (await response.json()) as TMDBMovieSyncResponse;
+    // A missing part is not an empty one: writing it would delete stored data.
+    const missing = (['watch/providers', 'keywords', 'translations'] as const).filter(
+      (part) => !data[part]
     );
+    if (missing.length > 0) {
+      console.error(`TMDB movie sync for movie ${tmdbId} came without ${missing.join(', ')}`);
+      return null;
+    }
+
+    return {
+      providers: data['watch/providers']?.results ?? {},
+      details: {
+        runtime: data.runtime || null,
+        keywords: (data.keywords?.keywords ?? []).map((k) => k.name.toLowerCase()),
+        overviewEs: spanishOverview(data),
+      },
+    };
+  } catch (error) {
+    console.error(`Error fetching sync data for TMDB ID ${tmdbId}:`, error);
     return null;
   }
 }

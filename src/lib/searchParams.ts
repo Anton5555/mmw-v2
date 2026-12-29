@@ -5,7 +5,9 @@ import {
   parseAsBoolean,
   parseAsStringLiteral,
   createLoader,
+  createSerializer,
 } from 'nuqs/server';
+import { QUE_VEO_LENGTHS } from '@/lib/que-veo-filters';
 
 export const eventsSearchParams = {
   month: parseAsInteger.withDefault(new Date().getMonth() + 1),
@@ -65,13 +67,20 @@ export const loadOscarArchiveSearchParams = createLoader(
   oscarArchiveSearchParams,
 );
 
-// ¿Qué veo hoy? (/que-veo): scope plus one "Ver más" page counter per section
+// ¿Qué veo hoy? (/que-veo): scope, filters and one "Ver más" page counter per section
 const queVeoSearchParams = {
   disponible: parseAsStringLiteral(['pais', 'servicios'] as const),
   pagina: parseAsInteger.withDefault(1), // "Del top MAM"
   paginaListas: parseAsInteger.withDefault(1), // "De las listas"
   paginaLta: parseAsInteger.withDefault(1), // "De IMDB LTA"
   mostrarVistas: parseAsBoolean.withDefault(false), // show the movies the member saw
+  // Filters; cleaned by `cleanQueVeoFilters`
+  genero: parseAsArrayOf(parseAsString).withDefault([]), // genre names
+  pais: parseAsArrayOf(parseAsString).withDefault([]), // country codes
+  decada: parseAsArrayOf(parseAsString).withDefault([]), // first year of the decade
+  duracion: parseAsStringLiteral(QUE_VEO_LENGTHS),
 };
 
 export const loadQueVeoSearchParams = createLoader(queVeoSearchParams);
+/** Builds /que-veo links that keep the filters. */
+export const serializeQueVeo = createSerializer(queVeoSearchParams);

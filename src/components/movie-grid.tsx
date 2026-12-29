@@ -16,7 +16,7 @@ import { posterSrc } from '@/lib/poster-src';
 
 const ITEMS_PER_PAGE = 20;
 
-type ListMovie = Movie & {
+type ListMovie = Omit<Movie, 'keywords' | 'overviewEs'> & {
   MovieList?: { addedById: string | null; addedBy: { name: string } | null }[];
 };
 
