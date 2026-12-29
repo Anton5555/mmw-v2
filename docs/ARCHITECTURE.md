@@ -16,13 +16,17 @@
 
 ```
 proxy.ts (cookie present? public routes?)
-  → (authed)/layout.tsx  Suspense + getCurrentSession()
+  → (authed)/layout.tsx  nav in the static shell; SessionGate in <Suspense>
   → page: requireSession() / server action
 ```
 
 `src/proxy.ts` is an optimistic gate. It redirects a missing cookie to sign-in. It does not load the user.
 
-`getCurrentSession` (`src/lib/get-session.ts`) is `React.cache` around `auth.api.getSession`. Authed pages wrap that read in `<Suspense>` so Next can prerender the shell. A missing session redirects to `/api/auth/clear-session`, which drops a stale cookie. That pattern replaced an attempt to mark every authed page `instant = false` (see [HISTORY.md](HISTORY.md)).
+`getCurrentSession` (`src/lib/get-session.ts`) is `React.cache` around `auth.api.getSession`. Reads of it sit inside `<Suspense>` so Next can prerender the shell. That pattern replaced an attempt to mark every authed page `instant = false` (see [HISTORY.md](HISTORY.md)).
+
+In `(authed)/layout.tsx` the top bar, the tab bar and the search provider are prerendered and sent before the session is known. Two things wait for it: the account menu (`_components/nav-account.tsx`) and the content area (`_components/session-gate.tsx`: breadcrumbs, film slate, the page and the movie sheet). The pathname is unknown when prerendering some routes, so the nav links read it in their own boundary (`components/shared/with-pathname.tsx`).
+
+A missing session redirects from `SessionGate` (`requireSession()`) to `/api/auth/clear-session`, which drops a stale cookie.
 
 Each signed-in page checks the session itself and does not rely on the layout: `await requireSession()` (`src/lib/require-session.ts`), or `getCurrentSession()` followed by its own redirect, before it reads any data. Sibling Suspense boundaries each do this; components rendered after the check do not need to. `/about` has only static text. `src/app/(authed)/session-check.guard.test.ts` enforces this per page.
 

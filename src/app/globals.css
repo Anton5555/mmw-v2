@@ -137,6 +137,11 @@
   animation: clap 0.35s 0.05s both;
 }
 
+/* Invisible for 300 ms, so a short wait shows nothing */
+.animate-fade-in-delayed {
+  animation: fade-in 0.2s var(--ease-out) 0.3s both;
+}
+
 /* Skeleton sweep: a soft highlight travelling across instead of a flat pulse */
 .skeleton-shimmer {
   position: relative;

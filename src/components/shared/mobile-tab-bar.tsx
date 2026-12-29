@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { Clapperboard, Home, Menu, Star, Trophy, type LucideIcon } from 'lucide-react';
 import {
   Sheet,
@@ -14,6 +13,7 @@ import {
 } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { aboutItem, isNavItemActive, mobileTabItems, navItems } from '@/lib/nav-items';
+import { WithPathname } from './with-pathname';
 
 const tabIcons: Record<string, LucideIcon> = {
   '/home': Home,
@@ -28,44 +28,79 @@ const tabClass = (active: boolean) =>
     active ? 'font-semibold text-primary' : 'text-muted-foreground hover:text-foreground',
   );
 
-export function MobileTabBar() {
-  const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
+function TabLinks({ pathname }: { pathname: string | null }) {
+  return mobileTabItems.map((item) => {
+    const active = isNavItemActive(pathname, item.url);
+    const Icon = tabIcons[item.url];
+    return (
+      <Link
+        key={item.url}
+        href={item.url}
+        aria-current={active ? 'page' : undefined}
+        className={tabClass(active)}
+      >
+        {Icon && <Icon className="size-5" aria-hidden />}
+        {item.title}
+      </Link>
+    );
+  });
+}
 
-  const moreActive = !mobileTabItems.some((item) => isNavItemActive(pathname, item.url)) &&
+function MoreTrigger({ pathname, open }: { pathname: string | null; open: boolean }) {
+  const active = !mobileTabItems.some((item) => isNavItemActive(pathname, item.url)) &&
     [...navItems, aboutItem].some((item) => isNavItemActive(pathname, item.url));
+
+  return (
+    <SheetTrigger
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      className={tabClass(active)}
+    >
+      <Menu className="size-5" aria-hidden />
+      Más
+      {active && <span className="sr-only"> (sección actual)</span>}
+    </SheetTrigger>
+  );
+}
+
+function MenuLinks({ pathname, onSelect }: { pathname: string | null; onSelect: () => void }) {
+  return [...navItems, aboutItem].map((item) => {
+    const active = isNavItemActive(pathname, item.url);
+    return (
+      <Link
+        key={item.url}
+        href={item.url}
+        onClick={onSelect}
+        aria-current={active ? 'page' : undefined}
+        className={cn(
+          'px-5 py-3 text-base',
+          active
+            ? 'bg-accent font-semibold text-foreground shadow-[inset_4px_0_0_hsl(var(--primary))]'
+            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+        )}
+      >
+        {item.title}
+      </Link>
+    );
+  });
+}
+
+export function MobileTabBar() {
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <nav
       aria-label="Secciones"
       className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-[#0a181b] pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] lg:hidden"
     >
-      {mobileTabItems.map((item) => {
-        const active = isNavItemActive(pathname, item.url);
-        const Icon = tabIcons[item.url];
-        return (
-          <Link
-            key={item.url}
-            href={item.url}
-            aria-current={active ? 'page' : undefined}
-            className={tabClass(active)}
-          >
-            {Icon && <Icon className="size-5" aria-hidden />}
-            {item.title}
-          </Link>
-        );
-      })}
+      <WithPathname>
+        {(pathname) => <TabLinks pathname={pathname} />}
+      </WithPathname>
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetTrigger
-          aria-haspopup="dialog"
-          aria-expanded={menuOpen}
-          className={tabClass(moreActive)}
-        >
-          <Menu className="size-5" aria-hidden />
-          Más
-          {moreActive && <span className="sr-only"> (sección actual)</span>}
-        </SheetTrigger>
+        <WithPathname>
+          {(pathname) => <MoreTrigger pathname={pathname} open={menuOpen} />}
+        </WithPathname>
         <SheetContent side="left" className="w-72 border-border bg-background p-0">
           <SheetTitle className="flex h-14 items-center bg-[#0a181b] px-5">
             <Image
@@ -78,25 +113,11 @@ export function MobileTabBar() {
           </SheetTitle>
           <SheetDescription className="sr-only">Navegación principal</SheetDescription>
           <div className="flex flex-col py-2">
-            {[...navItems, aboutItem].map((item) => {
-              const active = isNavItemActive(pathname, item.url);
-              return (
-                <Link
-                  key={item.url}
-                  href={item.url}
-                  onClick={() => setMenuOpen(false)}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'px-5 py-3 text-base',
-                    active
-                      ? 'bg-accent font-semibold text-foreground shadow-[inset_4px_0_0_hsl(var(--primary))]'
-                      : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                  )}
-                >
-                  {item.title}
-                </Link>
-              );
-            })}
+            <WithPathname>
+              {(pathname) => (
+                <MenuLinks pathname={pathname} onSelect={() => setMenuOpen(false)} />
+              )}
+            </WithPathname>
           </div>
         </SheetContent>
       </Sheet>

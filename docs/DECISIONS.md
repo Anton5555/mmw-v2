@@ -201,6 +201,8 @@ Rejected: Supabase branching (needs a paid plan, about $0.013 an hour per branch
 
 **Verified.** Next 16 with Cache Components complained when authed layouts called `connection()` / `getSession` in a way that blocked prerender. The fix is `getCurrentSession` inside `<Suspense>`, not `instant = false` on every page.
 
+The signed-in layout keeps the boundary small: the nav is the same for everyone, so it is prerendered, and every page stays behind `SessionGate` (#206). Rejected: rendering pages ahead of the layout's check because each page checks the session itself. The gate handles the redirect and the shared parts of the content area. It does not replace the page's own check, which every page still needs (CONVENTIONS, Auth). Both share one cached lookup, so checking twice costs nothing.
+
 Source: [Next.js prerendering error](e0ec2f02-930f-4faf-b57d-efdb2a6e3a84).
 
 ### One movie detail component
