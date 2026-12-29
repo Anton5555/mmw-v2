@@ -13,6 +13,7 @@ import {
   getListForMovie,
   getListMovies,
   getListsContainingMovie,
+  getOpenListToFill,
   removeMovieFromList,
   setListStatus,
 } from './lists';
@@ -231,6 +232,31 @@ describe('getListsContainingMovie', () => {
 
     const lists = await getListsContainingMovie(movie.id);
     expect(lists.map((l) => l.id)).toEqual([published.id]);
+  });
+});
+
+describe('getOpenListToFill', () => {
+  it('returns the newest open list the member added nothing to', async () => {
+    const [admin, member] = [await createUser(), await createUser()];
+    const movie = await createMovie();
+    const make = () => createOpenList({ data: openListData(admin.id), createdById: admin.id });
+    const add = (listId: number, addedById: string) =>
+      addMovieToList({ listId, movieId: movie.id, addedById, expectedStatus: 'OPEN' });
+
+    const othersOnly = await make();
+    const added = await make();
+    const closed = await make();
+    const published = await make();
+    await add(othersOnly.id, admin.id);
+    await add(added.id, member.id);
+    await setListStatus({ listId: closed.id, from: 'OPEN', to: 'CLOSED' });
+    await setListStatus({ listId: published.id, from: 'OPEN', to: 'CLOSED' });
+    await setListStatus({ listId: published.id, from: 'CLOSED', to: 'PUBLISHED' });
+
+    expect((await getOpenListToFill(member.id))?.id).toBe(othersOnly.id);
+
+    const newer = await make();
+    expect((await getOpenListToFill(member.id))?.id).toBe(newer.id);
   });
 });
 

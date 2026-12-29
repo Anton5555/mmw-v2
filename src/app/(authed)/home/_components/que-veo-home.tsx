@@ -4,6 +4,7 @@ import { getCurrentSession } from '@/lib/get-session';
 import { getSeenOrRatedMovieIds } from '@/lib/api/movie-seen';
 import { getQueVeoMovies, getUserWatchPrefs } from '@/lib/api/watch-availability';
 import { posterSrc } from '@/lib/poster-src';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const POSTERS = 4;
 
@@ -64,5 +65,20 @@ export async function QueVeoHome() {
         })}
       </ul>
     </section>
+  );
+}
+
+export function QueVeoHomeSkeleton() {
+  return (
+    <div className="container mx-auto px-4 lg:px-8 space-y-4">
+      <div className="border-b border-border pb-4">
+        <Skeleton className="h-7 w-40" />
+      </div>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {Array.from({ length: POSTERS }, (_, i) => (
+          <Skeleton key={i} className="aspect-[2/3] w-full rounded-sm" />
+        ))}
+      </div>
+    </div>
   );
 }

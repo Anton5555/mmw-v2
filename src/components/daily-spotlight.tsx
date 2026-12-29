@@ -5,24 +5,41 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { DailyRecommendationData } from '@/lib/api/daily-recommendation';
 import { posterSrc } from '@/lib/poster-src';
 import { getInitials } from '@/lib/utils/initials';
+import { cn } from '@/lib/utils';
 
 interface DailySpotlightProps {
   recommendation: DailyRecommendationData;
+  /** The spotlight is the first thing on the page: load it at once, no fade-in. */
+  leading?: boolean;
 }
 
-export function DailySpotlight({ recommendation }: DailySpotlightProps) {
+export function DailySpotlight({
+  recommendation,
+  leading = false,
+}: DailySpotlightProps) {
+  const imageLoading = leading
+    ? ({ loading: 'eager', fetchPriority: 'high' } as const)
+    : {};
+  const frameClass = cn(
+    'relative aspect-[4/5] overflow-hidden rounded-2xl border sm:aspect-video border-border bg-zinc-900 group',
+    !leading && 'animate-scale-in'
+  );
+
   if (recommendation.type === 'movie') {
     const { movie, curator } = recommendation;
     const rank = movie.mamRank;
 
     return (
-      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border sm:aspect-video border-border bg-zinc-900 group animate-scale-in">
+      <div className={frameClass}>
         <AppImage
+          {...imageLoading}
           src={posterSrc(movie.posterUrl, 'w780') || '/placeholder-poster.jpg'}
           alt={movie.title}
           fill
           className="object-cover opacity-60 transition-[transform,opacity] duration-300 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105 group-hover:opacity-75"
-          sizes="(max-width: 768px) 100vw, 66vw"
+          // Smaller than the slot on phones, on purpose: the poster is dimmed behind
+          // text, and w500 is less than half of w780 for the page's largest paint.
+          sizes="(max-width: 640px) 42vw, (max-width: 768px) 100vw, 66vw"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
 
@@ -61,8 +78,9 @@ export function DailySpotlight({ recommendation }: DailySpotlightProps) {
     const { list, curator } = recommendation;
 
     return (
-      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border sm:aspect-video border-border bg-zinc-900 group animate-scale-in">
+      <div className={frameClass}>
         <AppImage
+          {...imageLoading}
           src={list.imgUrl || '/placeholder-list.jpg'}
           alt={list.name}
           fill
@@ -109,7 +127,7 @@ export function DailySpotlight({ recommendation }: DailySpotlightProps) {
     const picksCount = participant._count?.picks;
 
     return (
-      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border sm:aspect-video border-border bg-zinc-900 group animate-scale-in">
+      <div className={frameClass}>
         <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/10 via-zinc-900 to-zinc-950" />
         <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
 

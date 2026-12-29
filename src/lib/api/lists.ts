@@ -18,9 +18,21 @@ export async function getLists({
 }: { publishedOnly?: boolean } = {}): Promise<List[]> {
   return await prisma.list.findMany({
     ...(publishedOnly && { where: { status: 'PUBLISHED' } }),
-    orderBy: {
-      createdAt: 'desc',
-    },
+    // The id settles equal dates, so the order is stable.
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+  });
+}
+
+export type OpenListToFill = Pick<List, 'id' | 'name' | 'imgUrl'>;
+
+/** The newest open list the member has added no movie to. */
+export async function getOpenListToFill(
+  userId: string
+): Promise<OpenListToFill | null> {
+  return await prisma.list.findFirst({
+    where: { status: 'OPEN', movies: { none: { addedById: userId } } },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    select: { id: true, name: true, imgUrl: true },
   });
 }
 

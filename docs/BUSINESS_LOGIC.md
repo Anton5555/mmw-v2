@@ -83,7 +83,7 @@ Who can do what (`src/lib/lists/permissions.ts`, checked in every action):
 
 There is no per-person limit. Status changes are conditional on the current status (`OPEN->CLOSED`, `CLOSED->OPEN`, `CLOSED->PUBLISHED`), so a stale click changes nothing. A published list cannot be reopened. Adding a movie already in the list is a clean error. Movies on open and closed lists show "Agregada por {name}" (`MovieList.addedById`).
 
-Listas shows all lists; open ones carry the badge **Abierta** and closed ones **En revisión**. Only `PUBLISHED` lists appear in the home carousel, the daily spotlight, and the "en listas" section of movie detail. Adding to a list only creates `Movie` rows; it never touches MAM, nominations or scores.
+Listas shows all lists; open ones carry the badge **Abierta** and closed ones **En revisión**. Only `PUBLISHED` lists appear in the home lists row, the daily spotlight, and the "en listas" section of movie detail. Adding to a list only creates `Movie` rows; it never touches MAM, nominations or scores.
 
 ## Vistas
 
@@ -119,6 +119,22 @@ What counts as available (stored offers, in the member's country): subscription 
 **Seen movies are hidden by default** in every section, and on the home card. "Seen" means the member marked the movie **La vi** (`MovieSeen`) or has an `ImdbLtaRating` for it; a movie marked "No vista" (`ImdbLtaSkip`) still shows. The switch "Mostrar las que ya vi" (`mostrarVistas`, default off) shows them again. The member's own ids come from the session user and are passed into the cached queries as arguments; the MAM grid keeps its own `ocultarVistas`, which counts only "La vi". Rating a movie in IMDB LTA invalidates the `seen:<userId>` tag.
 
 "Elegí por mí" picks one loaded movie from the three sections at random. The MAM grid has the same idea as the `disponible` filter (Disponible en {país} / En mis servicios). Availability is only as fresh as the watch-providers cron.
+
+## Home
+
+`/home` shows, in this order: the "now" card, "Recomendación del día" with "Próximos eventos", ¿Qué veo hoy?, the small IMDB LTA card and the lists. Phones and desktops have the same sections in the same order.
+
+The **"now" card** shows one thing the member can do, the first of these (`pickHomeNow`, `src/lib/home/now.ts`):
+
+1. **Lote:** the IMDB LTA phase is `RATING_OPEN`, a batch is `OPEN` and the member has not rated or marked "no vista" all of its movies. It shows the posters, "Votaste X de N" and "Votar el lote".
+2. **Event:** an event of today or tomorrow (Argentina dates), of any type. Today goes before tomorrow. On the same day, events that are not a birthday or anniversary go first, and otherwise the order of "Próximos eventos" holds. An event of today stays all day, also after its time. The card shows "Hoy" or "Mañana", the time in Argentina (not for an event at 00:00, which has no chosen time) and "Abrir en Discord", or "Ver calendario" without a Discord event.
+3. **Open list:** the newest `OPEN` list the member has added no movie to (`getOpenListToFill`), with "Agregar películas". Movies that others added do not count.
+
+With none of these there is no card, and the recommendation and events lead the page.
+
+**Lists:** the 5 newest `PUBLISHED` lists (by date, then id), and "Ver todas" → `/lists`. With more than 5, a sixth card, "Redescubrí una lista", shows one of the older lists: the same all day (unless a list is published that day), the next one the day after. With no published list the section is hidden.
+
+`/home?verified=true` (the email verification link) shows a success toast.
 
 ## Home spotlight
 
@@ -215,7 +231,7 @@ While `RATING_OPEN`:
 
 The original plan's "live/provisional ranking during `RATING_OPEN`" is **historical**.
 
-On `/home`, right after the lists carousel, an IMDB LTA section (`home/_components/imdb-lta-home.tsx`, `getOpenBatchHomeSummary`). While `RATING_OPEN` with an `OPEN` batch it shows "Lote #N", the lote's posters and the member's own progress, "Votaste X de N" (rated or "no vista", as on the lote deck), with "Votar el lote" → `/imdb-lta/lote`; once done, "Ya votaste este lote" with "Ver Revisar" → `/imdb-lta/rate`. In every other state it is a static teaser linking to `/imdb-lta`. Only the member's own count: no scores, rating counts or other members' progress.
+On `/home`, the open lote with votes missing is the "now" card (see [Home](#home)). Otherwise a small IMDB LTA card (`home/_components/imdb-lta-home.tsx`) comes after ¿Qué veo hoy?: "Ya votaste este lote" with "Ver Revisar" → `/imdb-lta/rate` when the member finished the open lote during `RATING_OPEN`, and in every other state a teaser linking to `/imdb-lta`. Both read `getOpenBatchHomeSummary`, once per request. Only the member's own count: no scores, rating counts or other members' progress.
 
 `/imdb-lta` still shows the nomination builder and, for admins, the phase switcher, batch panel, and group nomination overview. The Nominaciones tab stays visible in every phase (`visible: () => true`).
 
