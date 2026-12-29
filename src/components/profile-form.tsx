@@ -168,7 +168,7 @@ export default function ProfileForm({
             <div className="mt-5 md:mt-8 w-full">
               <div className="rounded-xl border border-border/60 bg-black/20 p-4">
                 <div className="flex justify-between items-center">
-                  <span className="text-xs font-black uppercase tracking-widest text-zinc-600">
+                  <span className="text-xs font-black uppercase tracking-widest text-zinc-500">
                     {(user as User & { role?: string | null })?.role === 'ADMIN'
                       ? 'Admin'
                       : 'MAM Member'}
@@ -272,7 +272,7 @@ export default function ProfileForm({
                           ))}
                         </SelectContent>
                       </Select>
-                      <p className="flex items-start gap-1.5 text-xs text-zinc-600">
+                      <p className="flex items-start gap-1.5 text-xs text-zinc-500">
                         <Tv className="mt-0.5 size-3 shrink-0" />
                         Las plataformas de cada película se muestran para este
                         país. Si cambiás a un país nuevo, puede tardar un día en
@@ -309,7 +309,7 @@ export default function ProfileForm({
                     disabled
                     className="bg-zinc-950 border-border/60 text-zinc-700 h-11 cursor-not-allowed italic"
                   />
-                  <p className="text-xs text-zinc-600">
+                  <p className="text-xs text-zinc-500">
                     El correo electrónico está vinculado a tu cuenta y no puede
                     cambiarse.
                   </p>

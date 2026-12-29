@@ -48,7 +48,7 @@ export function NavUser({ user }: { user: User }) {
 
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label="Cuenta"
+          aria-label={`Cuenta de ${user.name}`}
           className="flex size-11 items-center justify-center focus-visible:outline-2 focus-visible:outline-primary"
         >
           <Avatar className="size-9 rounded-sm">

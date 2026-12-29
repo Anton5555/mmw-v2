@@ -107,10 +107,10 @@ export function MamMovieCard({
 
         {/* Caption: year and voters sit on top (visually), title under them; any spare height falls below */}
         <div className="flex flex-1 flex-col-reverse justify-end gap-1.5 border-t border-border px-3 pb-3 pt-2.5">
-          <Link href={`/mam/movie/${movie.id}`}>
-            <h3 className="line-clamp-2 text-balance text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
+          <Link href={`/mam/movie/${movie.id}`} className="-my-[3px] py-[3px]">
+            <h2 className="line-clamp-2 text-balance text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
               {displayTitle}
-            </h3>
+            </h2>
           </Link>
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
@@ -141,9 +141,9 @@ export function MamMovieCard({
               >
                 <button
                   type="button"
-                  aria-label={`Ver participantes (${movie.picks.length})`}
-                  className="-my-2 -mr-1 flex -space-x-2 cursor-pointer py-2 pr-1 outline-none group/avatars"
+                  className="-my-2 -mr-1 flex -space-x-2 cursor-pointer py-2 pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary group/avatars"
                 >
+                  <span className="sr-only">Ver participantes ({movie.picks.length}): </span>
                   {movie.picks.slice(0, 3).map((pick) => (
                     <div
                       key={pick.id}

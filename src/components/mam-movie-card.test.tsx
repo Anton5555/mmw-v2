@@ -11,6 +11,7 @@ vi.mock('@/lib/actions/movies/set-movie-seen', () => ({
   setMovieSeenAction: mocks.setMovieSeen,
 }));
 vi.mock('sonner', () => ({ toast: { error: mocks.toastError } }));
+vi.mock('@/hooks/use-mobile', () => ({ useIsTouch: () => false }));
 vi.mock('next/image', () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: ({ fill: _fill, loader: _loader, alt, ...props }: Record<string, unknown>) => (
@@ -101,5 +102,26 @@ describe('MamMovieCard poster', () => {
 
     rerender(<MamMovieCard movie={movie} eager />);
     expect(poster()).toHaveAttribute('loading', 'eager');
+  });
+});
+
+describe('MamMovieCard participants button', () => {
+  it('is named by the count and the visible initials', () => {
+    const pick = (id: number, displayName: string) => ({
+      id,
+      participant: { id, displayName, slug: String(id), user: null },
+    });
+    render(
+      <MamMovieCard
+        movie={
+          {
+            ...movie,
+            picks: [pick(1, 'Ana Perez'), pick(2, 'Bruno Diaz')],
+          } as unknown as MamMovieWithPicks
+        }
+      />
+    );
+    const button = screen.getByRole('button', { name: /^Ver participantes \(2\):/ });
+    expect(button).toHaveAccessibleName(/AP\s*BD/);
   });
 });

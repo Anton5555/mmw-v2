@@ -10,6 +10,7 @@ function Bar({ seen, total }: Progress) {
   return (
     <div
       role="progressbar"
+      aria-label="Películas vistas"
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={seen}

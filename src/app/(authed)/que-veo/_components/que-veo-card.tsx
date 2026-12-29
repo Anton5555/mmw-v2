@@ -26,13 +26,12 @@ export function QueVeoCard({
         type="button"
         onClick={() => openMovie(movie.id)}
         className="group block text-left"
-        aria-label={`Ver ${title}`}
       >
         <div className="relative aspect-[2/3] overflow-hidden bg-background">
           {movie.posterUrl ? (
             <AppImage
               src={posterSrc(movie.posterUrl)}
-              alt={title}
+              alt=""
               fill
               className="object-cover transition-transform duration-300 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105"
               sizes={POSTER_CARD_SIZES}

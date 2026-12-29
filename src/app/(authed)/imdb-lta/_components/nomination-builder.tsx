@@ -555,7 +555,7 @@ export function NominationBuilder({
                                 {movie.originalTitle}
                                 {year ? ` · ${year}` : ''}
                               </p>
-                              <p className="font-mono text-[10px] text-zinc-600">
+                              <p className="font-mono text-[10px] text-zinc-500">
                                 {movie.imdbId}
                               </p>
                             </div>
@@ -766,7 +766,7 @@ export function NominationBuilder({
                       {movie.originalTitle}
                       {year ? ` · ${year}` : ''}
                     </p>
-                    <p className="font-mono text-[10px] text-zinc-600">
+                    <p className="font-mono text-[10px] text-zinc-500">
                       {movie.imdbId}
                     </p>
                   </div>
