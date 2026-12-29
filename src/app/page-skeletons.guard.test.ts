@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * Pages show their shape while they load (`page-skeletons.tsx`), never the
- * full-screen spinner. The spinner stays only in the signed-in layout.
+ * spinner. The spinner stays only in the signed-in layout.
  */
 const AUTHED = path.resolve(__dirname, '(authed)');
 

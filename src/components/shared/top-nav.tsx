@@ -1,24 +1,17 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { Search } from 'lucide-react';
-import type { User } from 'better-auth';
 import { cn } from '@/lib/utils';
 import { aboutItem, isNavItemActive, navItems } from '@/lib/nav-items';
 import { isMac, useOpenMovieSearch } from '@/components/movie/movie-search-palette';
-import { NavUser } from './nav-user';
+import { WithPathname } from './with-pathname';
 
 const subscribeNever = () => () => {};
 
-export function TopNav({ user }: { user: User }) {
-  const pathname = usePathname();
-  const openSearch = useOpenMovieSearch();
-  // Mac is detected after mount so the server and first client render agree.
-  const mac = useSyncExternalStore(subscribeNever, isMac, () => false);
-
+function DesktopLinks({ pathname }: { pathname: string | null }) {
   const desktopLink = (item: { title: string; url: string }) => {
     const active = isNavItemActive(pathname, item.url);
     return (
@@ -37,6 +30,24 @@ export function TopNav({ user }: { user: User }) {
       </Link>
     );
   };
+
+  return (
+    <>
+      <div className="hidden h-full items-stretch lg:flex">
+        {navItems.map(desktopLink)}
+      </div>
+
+      <div className="ml-auto hidden h-full items-stretch lg:flex">
+        {desktopLink(aboutItem)}
+      </div>
+    </>
+  );
+}
+
+export function TopNav({ account }: { account: ReactNode }) {
+  const openSearch = useOpenMovieSearch();
+  // Mac is detected after mount so the server and first client render agree.
+  const mac = useSyncExternalStore(subscribeNever, isMac, () => false);
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-[#0a181b] pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)]">
@@ -63,13 +74,9 @@ export function TopNav({ user }: { user: User }) {
           />
         </Link>
 
-        <div className="hidden h-full items-stretch lg:flex">
-          {navItems.map(desktopLink)}
-        </div>
-
-        <div className="ml-auto hidden h-full items-stretch lg:flex">
-          {desktopLink(aboutItem)}
-        </div>
+        <WithPathname>
+          {(pathname) => <DesktopLinks pathname={pathname} />}
+        </WithPathname>
 
         <div className="ml-auto flex items-center gap-1 pr-2 lg:ml-0 lg:pl-2">
           <button
@@ -93,7 +100,7 @@ export function TopNav({ user }: { user: User }) {
             </kbd>
           </button>
 
-          <NavUser user={user} />
+          {account}
         </div>
       </nav>
     </header>
