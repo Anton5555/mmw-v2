@@ -21,6 +21,9 @@ vi.mock('@/components/movie/movie-sheet-host', () => ({
   MovieSheetHost: () => null,
   useOpenMovieSheet: () => () => {},
 }));
+vi.mock('@/components/movie/movie-sheet-context', () => ({
+  MovieSheetProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock('@/components/shared/film-slate-wrapper', () => ({
   FilmSlateWrapper: () => null,
 }));

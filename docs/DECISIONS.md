@@ -209,6 +209,10 @@ Source: [Next.js prerendering error](e0ec2f02-930f-4faf-b57d-efdb2a6e3a84).
 
 **Verified.** MAM, lists, year tops and IMDB LTA each have a route, and each route loads context into `MovieDetail`. The IMDB LTA route and sheet show the same club data as year tops (MAM picks, tops, lists, Dónde verla), never IMDB LTA scores. A second detail component per feature was the thing that got consolidated.
 
+### The poster transition defers the URL value, and the sheet fades
+
+The sheet renders from `useDeferredValue` of `?movie=`, not from a `startTransition` around the nuqs setter: nuqs can apply the new id from its own synchronous store, outside the transition, and React runs a transition started in `popstate` (the back button) without animation. A sheet opened from a MAM card fades instead of sliding, because a sliding panel would move the poster's landing place while the poster is travelling. Every other way in keeps the slide, unless it opens the movie of the card tapped last on that page. The provider sits inside the session gate because it reads the URL, and the shell outside the gate is prerendered.
+
 ### Filter state lives in the URL
 
 **Verified.** nuqs parsers in `src/lib/searchParams.ts`. Page changes are transitions so the grid does not freeze on every click.

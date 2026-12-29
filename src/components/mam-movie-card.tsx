@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState, ViewTransition } from 'react';
 import { AppImage } from '@/components/ui/app-image';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -17,6 +17,10 @@ import { Film, Star } from 'lucide-react';
 import type { MamMovieWithPicks } from '@/lib/validations/mam';
 import { SeenCheckButton } from '@/components/movie/seen-check-button';
 import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
+import {
+  POSTER_TRANSITION_NAME,
+  usePosterRole,
+} from '@/components/movie/movie-sheet-context';
 
 interface MamMovieCardProps {
   movie: MamMovieWithPicks;
@@ -41,25 +45,44 @@ export function MamMovieCard({
   eager,
 }: MamMovieCardProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const cardId = useId();
+  const posterRole = usePosterRole(cardId, movie.id);
 
   const displayTitle =
     movie.originalLanguage === 'es' ? movie.originalTitle : movie.title;
 
   return (
-    <div className="group relative flex h-full flex-col">
+    <div
+      className="group relative flex h-full flex-col"
+      // Read by the sheet host when a link in this card is tapped.
+      data-poster-card={cardId}
+      data-poster-title={displayTitle}
+      data-poster-url={movie.posterUrl || undefined}
+    >
       <div className="relative flex h-full flex-col overflow-hidden rounded-sm bg-card ring-1 ring-border transition-shadow duration-200 group-hover:z-10 group-hover:ring-primary/70">
         {/* The Poster Layer */}
         <Link href={`/mam/movie/${movie.id}`} className="block">
           <div className="aspect-[2/3] relative overflow-hidden bg-background">
             {movie.posterUrl ? (
-              <AppImage
-                src={posterSrc(movie.posterUrl)}
-                alt={displayTitle}
-                fill
-                className="object-cover transition-transform duration-300 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105"
-                sizes={POSTER_CARD_SIZES}
-                loading={eager ? 'eager' : undefined}
-              />
+              // Gone while the poster is in the sheet, so the two can pair.
+              posterRole !== 'away' && (
+                <ViewTransition
+                  name={
+                    posterRole === 'source' ? POSTER_TRANSITION_NAME : undefined
+                  }
+                  share="movie-poster"
+                  default="none"
+                >
+                  <AppImage
+                    src={posterSrc(movie.posterUrl)}
+                    alt={displayTitle}
+                    fill
+                    className="object-cover transition-transform duration-300 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-105"
+                    sizes={POSTER_CARD_SIZES}
+                    loading={eager ? 'eager' : undefined}
+                  />
+                </ViewTransition>
+              )
             ) : (
               <div className="w-full h-full bg-muted flex items-center justify-center">
                 <Film className="h-12 w-12 text-muted-foreground" />
