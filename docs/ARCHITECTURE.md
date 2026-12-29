@@ -17,12 +17,14 @@
 ```
 proxy.ts (cookie present? public routes?)
   → (authed)/layout.tsx  Suspense + getCurrentSession()
-  → page / server action
+  → page: requireSession() / server action
 ```
 
 `src/proxy.ts` is an optimistic gate. It redirects a missing cookie to sign-in. It does not load the user.
 
 `getCurrentSession` (`src/lib/get-session.ts`) is `React.cache` around `auth.api.getSession`. Authed pages wrap that read in `<Suspense>` so Next can prerender the shell. A missing session redirects to `/api/auth/clear-session`, which drops a stale cookie. That pattern replaced an attempt to mark every authed page `instant = false` (see [HISTORY.md](HISTORY.md)).
+
+Each signed-in page checks the session itself and does not rely on the layout: `await requireSession()` (`src/lib/require-session.ts`), or `getCurrentSession()` followed by its own redirect, before it reads any data. Sibling Suspense boundaries each do this; components rendered after the check do not need to. `/about` has only static text. `src/app/(authed)/session-check.guard.test.ts` enforces this per page.
 
 Server actions still call `auth.api.getSession` (or an equivalent) themselves. Layout auth is not enough.
 

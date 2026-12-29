@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { PageSkeleton, RowsSkeleton } from '@/components/shared/page-skeletons';
 import { getPublishedYears, getYearTopCovers } from '@/lib/api/year-top';
 import { getLatestSeason } from '@/lib/api/year-top-submission';
-import { getCurrentSession } from '@/lib/get-session';
+import { requireSession } from '@/lib/require-session';
 
 export default function YearTopsPage() {
   return (
@@ -35,15 +35,16 @@ async function YearTopsPageContent() {
   // Opt into per-request rendering so new Date() usage downstream stays legal
   await connection();
 
+  const session = await requireSession();
+
   // Only public years: a season that is open or closed keeps its picks private.
-  const [availableYears, covers, season, session] = await Promise.all([
+  const [availableYears, covers, season] = await Promise.all([
     getPublishedYears(),
     getYearTopCovers(),
     getLatestSeason(),
-    getCurrentSession(),
   ]);
 
-  const isAdmin = session?.user?.role === 'admin';
+  const isAdmin = session.user.role === 'admin';
   const submitting = season && season.status !== 'PUBLISHED' ? season : null;
 
   return (

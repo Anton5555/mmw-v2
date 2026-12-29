@@ -2,7 +2,7 @@ import { getMamMovieDetailData } from '@/lib/api/movie-detail';
 import { MovieDetail } from '@/components/movie';
 import { BreadcrumbLabel } from '@/components/breadcrumb-label';
 import { notFound } from 'next/navigation';
-import { getCurrentSession } from '@/lib/get-session';
+import { requireSession } from '@/lib/require-session';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
 
 interface MamMoviePageProps {
@@ -10,16 +10,14 @@ interface MamMoviePageProps {
 }
 
 export default async function MamMoviePage({ params }: MamMoviePageProps) {
+  const session = await requireSession();
   const movieId = parseInt((await params).movieId);
 
   if (isNaN(movieId)) {
     notFound();
   }
 
-  const [data, session] = await Promise.all([
-    getMamMovieDetailData(movieId),
-    getCurrentSession(),
-  ]);
+  const data = await getMamMovieDetailData(movieId);
 
   if (!data) {
     notFound();
@@ -27,7 +25,7 @@ export default async function MamMoviePage({ params }: MamMoviePageProps) {
 
   const { movie, otherLists, yearTopSummary, director, genre, watchProviders } = data;
 
-  const seenIds = session?.user?.id ? await getSeenMovieIds(session.user.id) : [];
+  const seenIds = await getSeenMovieIds(session.user.id);
 
   return (
     <>
