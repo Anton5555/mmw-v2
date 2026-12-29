@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { CalendarX2, Pencil, Trash2 } from 'lucide-react';
@@ -12,9 +13,15 @@ import type { Event } from '@generated/prisma/client';
 import type { CalendarEvent } from '@/lib/api/events';
 import { DiscordActions } from './discord-actions';
 import { useSession } from '@/lib/auth-client';
-import { EditEventSheet } from './edit-event-dialog';
 import { DeleteEventDialog } from './delete-event-dialog';
 import { getColorClass, getTextColorClass } from './event-color-class';
+
+// The form brings Zod and react-hook-form, and only an event's owner opens it.
+const loadEditEventSheet = () =>
+  import('./edit-event-dialog').then((module) => module.EditEventSheet);
+const EditEventSheet = dynamic(loadEditEventSheet, { ssr: false });
+// A failed preload is not an error: opening the sheet imports it again.
+const preloadEditEventSheet = () => void loadEditEventSheet().catch(() => {});
 
 type NextEventsProps = {
   events: CalendarEvent[];
@@ -157,6 +164,8 @@ export function NextEvents({
                     <div className="-mb-1 mt-1 flex gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 group-focus-within:opacity-100">
                       <button
                         type="button"
+                        onPointerEnter={() => preloadEditEventSheet()}
+                        onFocus={() => preloadEditEventSheet()}
                         onClick={() => {
                           setEditingEvent(event);
                           setIsEditOpen(true);

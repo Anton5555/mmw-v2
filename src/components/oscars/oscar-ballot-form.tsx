@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { EASE_OUT } from '@/lib/motion';
+import { MotionProvider } from '@/components/shared/motion-provider';
 import { Check, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import { submitBallotAction } from '@/lib/actions/oscars/submit-ballot';
 import { toast } from 'sonner';
@@ -69,7 +70,7 @@ function formatTimeUntil(nowMs: number, cutoffMs: number): string {
   return `${parts.join(', ')} y ${lastPart}`;
 }
 
-export function OscarBallotForm({
+function OscarBallotFormContent({
   categories,
   editionId,
   ceremonyDate,
@@ -488,5 +489,15 @@ export function OscarBallotForm({
         )}
       </div>
     </div>
+  );
+}
+
+export function OscarBallotForm(
+  props: React.ComponentProps<typeof OscarBallotFormContent>
+) {
+  return (
+    <MotionProvider>
+      <OscarBallotFormContent {...props} />
+    </MotionProvider>
   );
 }

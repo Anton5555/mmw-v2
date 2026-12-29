@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { motion } from 'motion/react';
 import { memberHref } from '@/lib/users/member-href';
 import { EASE_OUT, staggerDelay } from '@/lib/motion';
+import { MotionProvider } from '@/components/shared/motion-provider';
 import { CheckCircle2 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type {
@@ -20,7 +21,7 @@ interface OscarResultsViewProps {
   edition: OscarEdition;
 }
 
-export function OscarResultsView({
+function OscarResultsViewContent({
   stats,
   leaderboard,
 }: OscarResultsViewProps) {
@@ -182,5 +183,15 @@ export function OscarResultsView({
         </div>
       </section>
     </motion.div>
+  );
+}
+
+export function OscarResultsView(
+  props: React.ComponentProps<typeof OscarResultsViewContent>
+) {
+  return (
+    <MotionProvider>
+      <OscarResultsViewContent {...props} />
+    </MotionProvider>
   );
 }

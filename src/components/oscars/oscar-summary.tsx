@@ -9,6 +9,7 @@ import type { UserBallot } from '@/lib/validations/oscars';
 import { AppImage } from '@/components/ui/app-image';
 import { motion } from 'motion/react';
 import { EASE_OUT } from '@/lib/motion';
+import { MotionProvider } from '@/components/shared/motion-provider';
 import { toast } from 'sonner';
 import { toPng } from 'html-to-image';
 import { posterSrc } from '@/lib/poster-src';
@@ -18,7 +19,7 @@ interface OscarSummaryProps {
   editionYear: number;
 }
 
-export function OscarSummary({ ballot, editionYear }: OscarSummaryProps) {
+function OscarSummaryContent({ ballot, editionYear }: OscarSummaryProps) {
   const summaryRef = useRef<HTMLDivElement>(null);
   const totalCategories = ballot.picks.length;
   const currentScore = ballot.score ?? null;
@@ -180,5 +181,15 @@ export function OscarSummary({ ballot, editionYear }: OscarSummaryProps) {
         </Button>
       </div>
     </motion.div>
+  );
+}
+
+export function OscarSummary(
+  props: React.ComponentProps<typeof OscarSummaryContent>
+) {
+  return (
+    <MotionProvider>
+      <OscarSummaryContent {...props} />
+    </MotionProvider>
   );
 }

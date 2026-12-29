@@ -2,13 +2,13 @@
 
 import React, { createContext, use, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useReducedMotion } from 'motion/react';
 
 // How long the slate stays up after the clap lands, before we navigate.
 // Kept short: the slate is a flourish, it must not hold up navigation.
 const HOLD_AFTER_CLAP_MS = 150;
 
 type FilmSlateData = {
+  id: number;
   scene: string;
   take: string;
   targetUrl: string;
@@ -19,6 +19,7 @@ type FilmSlateContextType = {
   slateData: FilmSlateData | null;
   triggerSlate: (scene: string, targetUrl: string, take?: string) => void;
   onAnimationComplete: () => void;
+  onExitComplete: () => void;
 };
 
 const FilmSlateContext = createContext<FilmSlateContextType | undefined>(
@@ -34,20 +35,24 @@ export function FilmSlateProvider({
   const [slateData, setSlateData] = useState<FilmSlateData | null>(null);
   const router = useRouter();
 
-  const reduceMotion = useReducedMotion();
-
   const triggerSlate = (
     scene: string,
     targetUrl: string,
     take: string = '01'
   ) => {
-    if (reduceMotion) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       router.push(targetUrl);
       return;
     }
     // Start fetching the route while the slate plays
     router.prefetch(targetUrl);
-    setSlateData({ scene, take, targetUrl });
+    setSlateData((previous) => ({
+      // Same slate while it is up; a new one if the last is fading out.
+      id: (previous?.id ?? 0) + (isShowing ? 0 : 1),
+      scene,
+      take,
+      targetUrl,
+    }));
     setIsShowing(true);
   };
 
@@ -56,10 +61,12 @@ export function FilmSlateProvider({
       if (slateData?.targetUrl) {
         router.push(slateData.targetUrl);
       }
+      // `slateData` stays until the fade out ends.
       setIsShowing(false);
-      setSlateData(null);
     }, HOLD_AFTER_CLAP_MS);
   };
+
+  const onExitComplete = () => setSlateData(null);
 
   return (
     <FilmSlateContext
@@ -68,6 +75,7 @@ export function FilmSlateProvider({
         slateData,
         triggerSlate,
         onAnimationComplete,
+        onExitComplete,
       }}
     >
       {children}

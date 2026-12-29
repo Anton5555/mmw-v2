@@ -4,7 +4,6 @@ import './globals.css';
 import { Toaster } from 'sonner';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import NextTopLoader from 'nextjs-toploader';
-import { MotionProvider } from '@/components/shared/motion-provider';
 import { ServiceWorkerRegister } from '@/components/shared/sw-register';
 
 const barlow = Barlow({
@@ -57,9 +56,7 @@ export default async function RootLayout({
         <NextTopLoader color="#f2b632" height={2} showSpinner={false} />
 
         <main className="flex-1">
-          <NuqsAdapter>
-            <MotionProvider>{children}</MotionProvider>
-          </NuqsAdapter>
+          <NuqsAdapter>{children}</NuqsAdapter>
         </main>
 
         <Toaster theme="dark" />

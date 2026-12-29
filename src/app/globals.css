@@ -99,6 +99,44 @@
   animation: scale-in 0.3s var(--ease-out) both;
 }
 
+/* Film slate: the overlay fades in and out, and the hinge claps shut with a
+   slight overshoot. Not rendered when the OS asks for reduced motion. */
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes clap {
+  0% {
+    transform: rotate(-30deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  65% {
+    transform: rotate(0.9deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.film-slate {
+  animation: scale-in 0.15s var(--ease-out) both;
+}
+
+.film-slate-leaving {
+  animation: fade-out 0.15s var(--ease-out) both;
+}
+
+.film-slate-hinge {
+  transform-origin: 0% 100%;
+  animation: clap 0.35s 0.05s both;
+}
+
 /* Skeleton sweep: a soft highlight travelling across instead of a flat pulse */
 .skeleton-shimmer {
   position: relative;
