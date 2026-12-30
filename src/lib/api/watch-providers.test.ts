@@ -13,6 +13,12 @@ const mocks = vi.hoisted(() => ({
   },
   watchProvider: { upsert: vi.fn() },
   movieWatchOffer: { deleteMany: vi.fn(), createMany: vi.fn() },
+  genre: { createMany: vi.fn(), findMany: vi.fn() },
+  director: { createMany: vi.fn(), findMany: vi.fn() },
+  country: { createMany: vi.fn(), findMany: vi.fn() },
+  movieGenre: { createMany: vi.fn() },
+  movieDirector: { createMany: vi.fn() },
+  movieCountry: { createMany: vi.fn() },
   $transaction: vi.fn(),
 }));
 
@@ -23,6 +29,12 @@ vi.mock('@/lib/db', () => ({
     movieWatchProviders: mocks.movieWatchProviders,
     watchProvider: mocks.watchProvider,
     movieWatchOffer: mocks.movieWatchOffer,
+    genre: mocks.genre,
+    director: mocks.director,
+    country: mocks.country,
+    movieGenre: mocks.movieGenre,
+    movieDirector: mocks.movieDirector,
+    movieCountry: mocks.movieCountry,
     $transaction: mocks.$transaction,
   },
 }));
@@ -40,6 +52,13 @@ import {
 const netflix = { provider_id: 8, provider_name: 'Netflix', logo_path: '/n.jpg', display_priority: 2 };
 const mubi = { provider_id: 11, provider_name: 'MUBI', logo_path: '/m.jpg', display_priority: 1 };
 const apple = { provider_id: 2, provider_name: 'Apple TV', logo_path: null, display_priority: 5 };
+
+/** A movie as the batch reads it: by default it has genres, directors and countries. */
+const row = (id: number, tmdbId: number, counts: object = {}) => ({
+  id,
+  tmdbId,
+  _count: { genres: 1, directors: 1, countries: 1, ...counts },
+});
 
 /** A successful TMDB answer with these providers and no new movie data. */
 const tmdb = (providers: object) => ({
@@ -104,7 +123,7 @@ describe('syncWatchProvidersBatch', () => {
 
   it('stores tracked countries only, drops stale countries and stamps the movie', async () => {
     mocks.user.findMany.mockResolvedValue([{ watchCountry: 'ES' }]);
-    mocks.movie.findMany.mockResolvedValue([{ id: 1, tmdbId: 949 }]);
+    mocks.movie.findMany.mockResolvedValue([row(1, 949)]);
     mocks.getMovieSyncData.mockResolvedValue(
       tmdb({
         AR: { link: 'https://tmdb/ar', flatrate: [netflix] },
@@ -133,7 +152,7 @@ describe('syncWatchProvidersBatch', () => {
   });
 
   it('writes offers and the catalogue matching the JSON, ignoring buy', async () => {
-    mocks.movie.findMany.mockResolvedValue([{ id: 1, tmdbId: 949 }]);
+    mocks.movie.findMany.mockResolvedValue([row(1, 949)]);
     mocks.getMovieSyncData.mockResolvedValue(
       tmdb({ AR: { flatrate: [netflix, mubi], ads: [netflix], rent: [apple], buy: [mubi] } })
     );
@@ -161,7 +180,7 @@ describe('syncWatchProvidersBatch', () => {
   });
 
   it('a movie that lost every option deletes its offers', async () => {
-    mocks.movie.findMany.mockResolvedValue([{ id: 1, tmdbId: 949 }]);
+    mocks.movie.findMany.mockResolvedValue([row(1, 949)]);
     mocks.getMovieSyncData.mockResolvedValue(tmdb({}));
 
     await syncWatchProvidersBatch();
@@ -174,7 +193,7 @@ describe('syncWatchProvidersBatch', () => {
   });
 
   it('a failed TMDB call writes nothing, offers included', async () => {
-    mocks.movie.findMany.mockResolvedValue([{ id: 1, tmdbId: 10 }]);
+    mocks.movie.findMany.mockResolvedValue([row(1, 10)]);
     mocks.getMovieSyncData.mockResolvedValue(null);
 
     await syncWatchProvidersBatch();
@@ -185,8 +204,8 @@ describe('syncWatchProvidersBatch', () => {
 
   it('upserts the shared catalogue once per chunk, sorted by id, before any movie transaction', async () => {
     mocks.movie.findMany.mockResolvedValue([
-      { id: 1, tmdbId: 10 },
-      { id: 2, tmdbId: 20 },
+      row(1, 10),
+      row(2, 20),
     ]);
     mocks.getMovieSyncData.mockImplementation(async (id: number) =>
       tmdb({ AR: id === 10 ? { flatrate: [netflix, apple] } : { flatrate: [apple, mubi] } })
@@ -208,8 +227,8 @@ describe('syncWatchProvidersBatch', () => {
 
   it('leaves a movie unstamped when TMDB fails, so the next call retries it', async () => {
     mocks.movie.findMany.mockResolvedValue([
-      { id: 1, tmdbId: 10 },
-      { id: 2, tmdbId: 20 },
+      row(1, 10),
+      row(2, 20),
     ]);
     mocks.getMovieSyncData.mockImplementation(async (id: number) =>
       id === 10 ? null : tmdb({})
@@ -224,8 +243,8 @@ describe('syncWatchProvidersBatch', () => {
 
   it('counts a failed database write as a failure without stopping the batch', async () => {
     mocks.movie.findMany.mockResolvedValue([
-      { id: 1, tmdbId: 10 },
-      { id: 2, tmdbId: 20 },
+      row(1, 10),
+      row(2, 20),
     ]);
     mocks.getMovieSyncData.mockResolvedValue(tmdb({}));
     mocks.$transaction.mockRejectedValueOnce(new Error('db down')).mockResolvedValue([]);
@@ -239,7 +258,7 @@ describe('syncWatchProvidersBatch movie data', () => {
   beforeEach(async () => {
     const actual = await vi.importActual<typeof import('@/lib/tmdb')>('@/lib/tmdb');
     mocks.getMovieSyncData.mockImplementation(actual.getMovieSyncData);
-    mocks.movie.findMany.mockResolvedValue([{ id: 1, tmdbId: 949 }]);
+    mocks.movie.findMany.mockResolvedValue([row(1, 949)]);
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -333,6 +352,68 @@ describe('syncWatchProvidersBatch movie data', () => {
     expect(result).toMatchObject({ failed: 1, updated: 0 });
     expect(mocks.$transaction).not.toHaveBeenCalled();
     expect(mocks.movie.update).not.toHaveBeenCalled();
+  });
+  const nothing = { genres: 0, directors: 0, countries: 0 };
+  const filterData = {
+    genres: [{ id: 80, name: 'Crime' }],
+    production_countries: [{ iso_3166_1: 'US', name: 'United States of America' }],
+    credits: { crew: [{ id: 1, job: 'Director', name: 'Michael Mann' }] },
+  };
+  const links = () => [mocks.movieGenre, mocks.movieDirector, mocks.movieCountry];
+  const shared = () => [mocks.genre, mocks.director, mocks.country];
+
+  beforeEach(() => {
+    mocks.genre.findMany.mockResolvedValue([{ id: 5, name: 'Crime' }]);
+    mocks.director.findMany.mockResolvedValue([{ id: 6, name: 'Michael Mann' }]);
+    mocks.country.findMany.mockResolvedValue([{ id: 7, code: 'US' }]);
+  });
+
+  it.each([
+    [0, true],
+    [1, false],
+  ])('with %i directors asks for credits: %s, in one request', async (directors, asked) => {
+    mocks.movie.findMany.mockResolvedValue([row(1, 949, { directors })]);
+    const fetchMock = respond(200, body());
+
+    await syncWatchProvidersBatch();
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(String(fetchMock.mock.calls[0]![0]).includes('credits')).toBe(asked);
+  });
+
+  it.each([404, 500])('a %i writes no genres, directors or countries', async (status) => {
+    mocks.movie.findMany.mockResolvedValue([row(1, 949, nothing)]);
+    respond(status, filterData);
+
+    await syncWatchProvidersBatch();
+
+    for (const table of [...shared(), ...links()]) {
+      expect(table.createMany).not.toHaveBeenCalled();
+    }
+  });
+
+  it('an answer without genres, countries or credits still syncs the rest', async () => {
+    mocks.movie.findMany.mockResolvedValue([row(1, 949, nothing)]);
+    respond(200, body());
+
+    expect(await syncWatchProvidersBatch()).toMatchObject({ updated: 1, failed: 0 });
+
+    expect(written().runtime).toBe(170);
+    for (const table of links()) expect(table.createMany).not.toHaveBeenCalled();
+  });
+
+  it('a failure in the shared rows still syncs providers and details', async () => {
+    mocks.movie.findMany.mockResolvedValue([row(1, 949, nothing)]);
+    mocks.director.createMany.mockRejectedValueOnce(new Error('db down'));
+    respond(200, body(filterData));
+
+    expect(await syncWatchProvidersBatch()).toMatchObject({ updated: 1, failed: 0 });
+
+    expect(written().runtime).toBe(170);
+    const ops = mocks.$transaction.mock.calls[0]![0];
+    expect(ops.find((op: { op: string }) => op.op === 'offersCreate').args.data).toHaveLength(1);
+    for (const table of links()) expect(table.createMany).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalled();
   });
 });
 

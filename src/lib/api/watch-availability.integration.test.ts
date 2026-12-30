@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WatchOfferKind } from '@generated/prisma/client';
 import { prisma, resetDatabase } from '../../../tests/integration/db';
 import { createMovie, createUser } from '../../../tests/integration/factories';
@@ -6,6 +6,7 @@ import { getMamMovies, getUserMamPicks } from './mam';
 import { getSeenOrRatedMovieIds } from './movie-seen';
 import { NO_MOVIE_FILTERS, type MovieFilters } from '../movie-filters';
 import { getQueVeoMovies } from './watch-availability';
+import { syncWatchProvidersBatch } from './watch-providers';
 
 const NETFLIX = 8;
 const MUBI = 11;
@@ -738,4 +739,84 @@ describe('getUserMamPicks with movie filters', () => {
     expect(ids(result.movies)).toEqual([wanted.id]);
     expect(result.pagination.totalCount).toBe(1);
   });
+});
+
+describe('syncWatchProvidersBatch fills missing genres, directors and countries', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          genres: [{ id: 80, name: 'Crime' }],
+          production_countries: [{ iso_3166_1: ' us ', name: 'United States of America' }],
+          credits: { crew: [{ id: 1, job: 'Director', name: 'Michael Mann' }] },
+          keywords: { keywords: [] },
+          translations: { translations: [] },
+          'watch/providers': { results: {} },
+        })
+      )
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const stored = async (id: number) => {
+    const movie = await prisma.movie.findUniqueOrThrow({
+      where: { id },
+      include: {
+        genres: { include: { genre: true } },
+        directors: { include: { director: true } },
+        countries: { include: { country: true } },
+      },
+    });
+    return {
+      genres: movie.genres.map((g) => g.genre.name),
+      directors: movie.directors.map((d) => d.director.name),
+      countries: movie.countries.map((c) => c.country.code),
+    };
+  };
+  const filled = { genres: ['Crime'], directors: ['Michael Mann'], countries: ['US'] };
+
+  it('fills two movies sharing a new director, and a second run adds nothing', async () => {
+    const first = await createMovie({ tmdbId: 949 });
+    const second = await createMovie({ tmdbId: 950 });
+
+    await syncWatchProvidersBatch();
+    await syncWatchProvidersBatch();
+
+    expect(await stored(first.id)).toEqual(filled);
+    expect(await stored(second.id)).toEqual(filled);
+    expect(await prisma.director.count()).toBe(1);
+    expect(await prisma.movieDirector.count()).toBe(2);
+    expect(await prisma.movieGenre.count()).toBe(2);
+    expect(await prisma.movieCountry.count()).toBe(2);
+  });
+
+  it.each(['genres', 'directors', 'countries'] as const)(
+    'when only %s is missing, the other two stay as they were',
+    async (missing) => {
+      const movie = await createMovie({
+        tmdbId: 949,
+        ...(missing !== 'genres' && {
+          genres: { create: { genre: { create: { name: 'Drama' } } } },
+        }),
+        ...(missing !== 'directors' && {
+          directors: { create: { director: { create: { name: 'Agnès Varda' } } } },
+        }),
+        ...(missing !== 'countries' && {
+          countries: { create: { country: { create: { code: 'FR', name: 'France' } } } },
+        }),
+      } as Parameters<typeof createMovie>[0]);
+
+      await syncWatchProvidersBatch();
+
+      expect(await stored(movie.id)).toEqual({
+        genres: ['Drama'],
+        directors: ['Agnès Varda'],
+        countries: ['FR'],
+        [missing]: filled[missing],
+      });
+    }
+  );
 });

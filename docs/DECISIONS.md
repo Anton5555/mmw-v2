@@ -267,6 +267,10 @@ Text messages (`sendMessage`) time out after 10 s, so a hung post releases its c
 
 **Verified** (user's answers, 2026-12-29, issue #215). The issue asks for a box where members type what they feel like watching. Such a box can only search what the app stores, and it stored no length, keywords or Spanish plot. So those are stored first (by the watch-providers job, which already calls TMDB for every movie), together with plain filters, which need no AI. Several genres mean all of them, because "comedia romántica" is one kind of movie; several countries or decades mean any.
 
+### The watch-providers job fills missing genres, directors and countries
+
+**Verified** (user approved the plan, 2026-12-30). An import keeps a movie when the separate TMDB details call fails, so filters never find it (22 movies on 2026-12-30). The job that already calls TMDB for every movie fills each kind that is empty. Rejected: a one-off script against production (would not cover future failures), and rewriting all genres and directors every round (heavier requests, and it would overwrite stored data for no need).
+
 ### One set of movie filters, and two genres mean both everywhere
 
 **Verified** (user's answers, 2026-12-29, issue #232). MAM and lists took **any** of several genres while ¿Qué veo hoy? took **all** of them. The same choice now means the same thing on every page: both, because "comedia romántica" is one kind of movie, and because a text box that fills these filters can only be trusted if the page it opens reads them the same way. Each page keeps its own URL names (`genre`, `country`, `director` on MAM and lists; `genero`, `pais`, `director` on ¿Qué veo hoy?) so old and shared links keep working with no redirects; the filters added since use one set of names.

@@ -247,8 +247,57 @@ describe('getMovieSyncData', () => {
     expect(await getMovieSyncData(949)).toEqual({
       providers: { AR: { link: 'L', flatrate: [] } },
       details: { runtime: null, keywords: [], overviewEs: null },
+      lists: { genres: [], directors: [], countries: [] },
     });
     expect(requestedUrl().pathname).toBe('/3/movie/949');
+  });
+
+  it('returns genres and countries, and directors only when asked for credits', async () => {
+    const { getMovieSyncData } = await import('./tmdb');
+    const body = {
+      id: 949,
+      genres: [{ id: 80, name: 'Crime' }],
+      production_countries: [{ iso_3166_1: 'US', name: 'United States of America' }],
+      keywords: { keywords: [] },
+      translations: { translations: [] },
+      'watch/providers': { results: {} },
+    };
+    const lists = {
+      genres: [{ id: 80, name: 'Crime' }],
+      countries: [{ code: 'US', name: 'United States of America' }],
+    };
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(body));
+    expect((await getMovieSyncData(949))?.lists).toEqual({ ...lists, directors: [] });
+
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        ...body,
+        credits: {
+          crew: [
+            { id: 1, job: 'Director', name: 'A' },
+            { id: 2, job: 'Editor', name: 'B' },
+            { id: 3, job: 'Director', name: 'C' },
+          ],
+        },
+      })
+    );
+    expect((await getMovieSyncData(949, { withCredits: true }))?.lists).toEqual({
+      ...lists,
+      directors: [
+        { id: 1, name: 'A' },
+        { id: 3, name: 'C' },
+      ],
+    });
+
+    const appended = fetchMock.mock.calls.map((call) =>
+      new URL(call[0] as string).searchParams.get('append_to_response')
+    );
+    expect(appended).toEqual([
+      'keywords,translations,watch/providers',
+      'keywords,translations,watch/providers,credits',
+    ]);
+    expect(requestedUrl().searchParams.has('language')).toBe(false);
   });
 
   it('treats a 404 as "no providers" and other errors as a failure', async () => {

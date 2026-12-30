@@ -95,6 +95,26 @@ export interface MovieDetailsFull {
   tmdbId: number;
 }
 
+type TMDBMovieLists = Omit<MovieDetailsFull, 'tmdbId'>;
+
+/** Genres, directors and production countries of a movie response (directors need `credits`). */
+function movieLists(data: Omit<TMDBMovieDetailsFullResponse, 'id' | 'genres'> & {
+  genres?: TMDBMovieDetailsFullResponse['genres'];
+}): TMDBMovieLists {
+  return {
+    genres: data.genres || [],
+    directors:
+      data.credits?.crew
+        .filter((person) => person.job === 'Director')
+        .map((person) => ({ id: person.id, name: person.name })) || [],
+    countries:
+      data.production_countries?.map((country) => ({
+        code: country.iso_3166_1,
+        name: country.name,
+      })) || [],
+  };
+}
+
 export interface TMDBMovieSearchResult {
   id: number;
   title: string;
@@ -292,30 +312,7 @@ export async function getMovieDetailsFull(tmdbId: number): Promise<MovieDetailsF
 
     const data = (await response.json()) as TMDBMovieDetailsFullResponse;
 
-    // Get all directors from credits.crew
-    const directors = data.credits?.crew
-      .filter((person) => person.job === 'Director')
-      .map((person) => ({
-        id: person.id,
-        name: person.name,
-      })) || [];
-
-    // Get all genres
-    const genres = data.genres || [];
-
-    // Get all production countries
-    const countries =
-      data.production_countries?.map((country) => ({
-        code: country.iso_3166_1,
-        name: country.name,
-      })) || [];
-
-    return {
-      genres,
-      directors,
-      countries,
-      tmdbId: data.id,
-    };
+    return { ...movieLists(data), tmdbId: data.id };
   } catch (error) {
     console.error(`Error fetching full movie details for TMDB ID ${tmdbId}:`, error);
     return null;
@@ -339,6 +336,9 @@ export type TMDBWatchProviderCountry = {
 };
 
 type TMDBMovieSyncResponse = {
+  genres?: TMDBMovieDetailsFullResponse['genres'];
+  production_countries?: TMDBMovieDetailsFullResponse['production_countries'];
+  credits?: TMDBMovieDetailsFullResponse['credits'];
   runtime?: number | null;
   keywords?: { keywords?: { name: string }[] };
   translations?: {
@@ -360,6 +360,8 @@ export type TMDBMovieSyncData = {
     keywords: string[];
     overviewEs: string | null;
   } | null;
+  /** Absent on a 404. A part TMDB left out is an empty list. */
+  lists?: TMDBMovieLists;
 };
 
 /** `es-MX` first, then any other Spanish translation with text. */
@@ -376,11 +378,14 @@ function spanishOverview(data: TMDBMovieSyncResponse): string | null {
  * other failure.
  */
 export async function getMovieSyncData(
-  tmdbId: number
+  tmdbId: number,
+  /** Credits are heavy: ask only when the directors are needed. */
+  { withCredits = false } = {}
 ): Promise<TMDBMovieSyncData | null> {
   try {
+    const credits = withCredits ? ',credits' : '';
     const response = await fetch(
-      `https://api.themoviedb.org/3/movie/${tmdbId}?api_key=${env.TMDB_API_KEY}&append_to_response=keywords,translations,watch/providers`,
+      `https://api.themoviedb.org/3/movie/${tmdbId}?api_key=${env.TMDB_API_KEY}&append_to_response=keywords,translations,watch/providers${credits}`,
       { cache: 'no-store' }
     );
 
@@ -407,6 +412,7 @@ export async function getMovieSyncData(
         keywords: (data.keywords?.keywords ?? []).map((k) => k.name.toLowerCase()),
         overviewEs: spanishOverview(data),
       },
+      lists: movieLists(data),
     };
   } catch (error) {
     console.error(`Error fetching sync data for TMDB ID ${tmdbId}:`, error);
