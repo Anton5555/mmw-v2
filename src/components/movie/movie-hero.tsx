@@ -9,6 +9,7 @@ import { GlassButton } from '../ui/glass-button';
 import type { MamMovieWithPicks } from '@/lib/validations/mam';
 import { SeenToggle } from './seen-toggle';
 import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
+import { releaseYear } from '@/lib/utils/release-year';
 import { POSTER_TRANSITION_NAME } from './movie-sheet-context';
 
 /**
@@ -100,7 +101,7 @@ export function MovieHero({
 }: MovieHeroProps) {
   const displayTitle =
     movie.originalLanguage === 'es' ? movie.originalTitle : movie.title;
-  const releaseYear = new Date(movie.releaseDate).getFullYear();
+  const year = releaseYear(movie.releaseDate);
   const displayRank = rank ?? movie.rank;
   const countryCodes = movie.countryCodes ?? [];
 
@@ -193,7 +194,7 @@ export function MovieHero({
                 </h1>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground sm:gap-x-4">
                   <span className="flex items-center gap-1.5">
-                    <Calendar className="h-4 w-4" /> {releaseYear}
+                    <Calendar className="h-4 w-4" /> {year}
                   </span>
                   <span aria-hidden className="hidden h-3 w-px bg-border sm:block" />
                   <span className="flex items-center gap-1.5">

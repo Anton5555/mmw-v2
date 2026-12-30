@@ -5,6 +5,7 @@ import {
   withTelegramError,
 } from '@/lib/utils/telegram-error';
 import { rereadOnUniqueRace } from '@/lib/prisma-unique';
+import { releaseYear } from '@/lib/utils/release-year';
 import { env } from '@/env';
 import {
   ImdbLtaBatchStatus,
@@ -394,13 +395,7 @@ async function loadClosedBatchStats(
         : scores.reduce((sum, s) => sum + s, 0) / ratingCount;
     const scoreSpread =
       ratingCount >= 3 ? Math.max(...scores) - Math.min(...scores) : null;
-    const year = (() => {
-      try {
-        return row.movie.releaseDate.getFullYear();
-      } catch {
-        return null;
-      }
-    })();
+    const year = releaseYear(row.movie.releaseDate);
 
     return {
       movieId: row.movie.id,

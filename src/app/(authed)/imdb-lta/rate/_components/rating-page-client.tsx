@@ -26,6 +26,7 @@ import {
 } from '@/lib/validations/imdb-lta';
 import { useRouter } from 'next/navigation';
 import { posterSrc } from '@/lib/poster-src';
+import { releaseYear } from '@/lib/utils/release-year';
 import type { WatchBadge } from '@/lib/api/watch-providers';
 import { WatchLogoItems } from '@/components/movie/watch-logo-items';
 
@@ -346,13 +347,7 @@ function MovieRateCard({
   onScored: () => void;
 }) {
   const src = posterSrc(movie.posterUrl);
-  const year = (() => {
-    try {
-      return new Date(movie.releaseDate).getFullYear();
-    } catch {
-      return null;
-    }
-  })();
+  const year = releaseYear(movie.releaseDate);
   const avg = formatAvg(movie.averageScore);
   const showOriginalTitle =
     movie.originalTitle &&
