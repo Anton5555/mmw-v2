@@ -31,7 +31,7 @@ import { DiscordSyncField } from './discord-sync-field';
 import { EventTimeHint } from './event-time-hint';
 import { Loader2 } from 'lucide-react';
 import { updateEventAction } from '@/lib/actions/events/update-event';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { EventTypeSchema } from '@/lib/validations/generated';
 import { DateTimePicker } from '@/components/datetime-picker';
 import { fromPickerDate, toPickerDate } from '@/lib/utils/argentina-time';
@@ -109,12 +109,16 @@ export function EditEventSheet({
   const eventType = useWatch({ control: form.control, name: 'type' });
   const isDateOnlyEvent = ['BIRTHDAY', 'ANNIVERSARY'].includes(eventType);
 
+  // Unset until the member picks, so a switch back restores the stored values.
+  const pickedDate = useRef<Date>(undefined);
+
   useEffect(() => {
     if (!open) {
       return;
     }
 
     // Reset form with event data when opening
+    pickedDate.current = undefined;
     const isDateOnlyEvent = ['BIRTHDAY', 'ANNIVERSARY'].includes(event.type);
 
     if (isDateOnlyEvent) {
@@ -151,13 +155,11 @@ export function EditEventSheet({
     onOpenChange?.(false);
   };
 
-  const handleDateTimeChange = (date: Date | undefined) => {
-    if (!date) return;
-
+  const setDateFields = (date: Date, dateOnly: boolean) => {
     form.setValue('month', date.getMonth() + 1);
     form.setValue('day', date.getDate());
 
-    if (!isDateOnlyEvent) {
+    if (!dateOnly) {
       form.setValue('year', date.getFullYear());
       // After a submit, so a start time error clears as soon as it is fixed.
       // The picker shows the Argentina wall clock.
@@ -165,6 +167,34 @@ export function EditEventSheet({
     } else {
       form.setValue('year', undefined);
       form.setValue('time', undefined);
+    }
+  };
+
+  const handleDateTimeChange = (date: Date | undefined) => {
+    if (!date) return;
+
+    pickedDate.current = date;
+    setDateFields(date, isDateOnlyEvent);
+  };
+
+  const handleTypeChange = (type: string) => {
+    if (['BIRTHDAY', 'ANNIVERSARY'].includes(type)) {
+      form.setValue('year', undefined);
+      form.setValue('time', undefined);
+      return;
+    }
+    if (!isDateOnlyEvent) return;
+
+    if (pickedDate.current) {
+      setDateFields(pickedDate.current, false);
+    } else if (['BIRTHDAY', 'ANNIVERSARY'].includes(event.type)) {
+      setDateFields(getEventDate(), false);
+    } else {
+      // As stored: the day can differ from the one the time falls on.
+      form.setValue('month', event.month);
+      form.setValue('day', event.day);
+      form.setValue('year', event.year ?? undefined);
+      form.setValue('time', event.time ?? undefined, { shouldValidate: isSubmitted });
     }
   };
 
@@ -223,7 +253,10 @@ export function EditEventSheet({
                         Categoría
                       </FormLabel>
                       <Select
-                        onValueChange={field.onChange}
+                        onValueChange={(type) => {
+                          field.onChange(type);
+                          handleTypeChange(type);
+                        }}
                         defaultValue={field.value}
                       >
                         <FormControl>

@@ -85,7 +85,7 @@ describe('updateEventAction', () => {
       month: 4,
       day: 9,
       year: 2026,
-      time: undefined,
+      time: null,
       type: 'OTHER',
       discordSync: false,
     });
@@ -108,6 +108,24 @@ describe('updateEventAction shapes', () => {
     expect(data).toMatchObject({ type: 'DISCORD', year: 2026 });
     expect(data.time).toBeInstanceOf(Date);
     expect(data.time.getTime()).toBe(time.getTime());
+  });
+});
+
+describe('updateEventAction to a date-only type', () => {
+  it('clears the stored year and time', async () => {
+    mocks.event.findUnique.mockResolvedValue({ createdBy: 'me' });
+    mocks.event.update.mockImplementation(async ({ data }) => ({ id: 'e1', ...data }));
+
+    await updateEventAction('e1', {
+      title: 'Cumple',
+      month: 4,
+      day: 9,
+      type: 'BIRTHDAY',
+    });
+
+    const { data } = mocks.event.update.mock.calls[0][0];
+    expect(data.year).toBeNull();
+    expect(data.time).toBeNull();
   });
 });
 

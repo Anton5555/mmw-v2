@@ -15,9 +15,14 @@ vi.mock('@/components/datetime-picker', () => ({
 }));
 vi.mock('@/components/ui/select', () => ({
   Select: ({ onValueChange }: { onValueChange: (value: string) => void }) => (
-    <button type="button" onClick={() => onValueChange('DISCORD')}>
-      elegir discord
-    </button>
+    <>
+      <button type="button" onClick={() => onValueChange('DISCORD')}>
+        elegir discord
+      </button>
+      <button type="button" onClick={() => onValueChange('BIRTHDAY')}>
+        elegir cumpleaños
+      </button>
+    </>
   ),
   SelectContent: () => null,
   SelectItem: () => null,
@@ -81,6 +86,16 @@ describe.each(sheets)('%s sheet start time error', (_name, submit) => {
     await submit(user);
     expect(await screen.findByText(ERROR)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'elegir hora' }));
+    expect(screen.queryByText(ERROR)).toBeNull();
+  });
+
+  it('goes away when a time picked on a birthday is restored', async () => {
+    const user = userEvent.setup();
+    await submit(user);
+    expect(await screen.findByText(ERROR)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'elegir cumpleaños' }));
+    await user.click(screen.getByRole('button', { name: 'elegir hora' }));
+    await user.click(screen.getByRole('button', { name: 'elegir discord' }));
     expect(screen.queryByText(ERROR)).toBeNull();
   });
 

@@ -64,8 +64,9 @@ export async function updateEventAction(
           description: data.description,
           month: data.month,
           day: data.day,
-          year: data.year,
-          time: data.time,
+          // null, not undefined: Prisma would keep the old value.
+          year: data.year ?? null,
+          time: data.time ?? null,
           type: data.type,
           discordSync,
           discordEventId: willCreate && movesToNewEvent ? null : undefined,
