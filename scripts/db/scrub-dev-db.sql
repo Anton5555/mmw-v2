@@ -5,6 +5,15 @@ begin;
 delete from session;
 delete from verification;
 
+-- A dump taken before the passkey table existed has nothing to delete.
+do $$
+begin
+  if to_regclass('passkey') is not null then
+    delete from passkey;
+  end if;
+end
+$$;
+
 update account
 set "accessToken" = null,
     "refreshToken" = null,

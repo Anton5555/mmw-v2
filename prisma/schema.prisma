@@ -185,6 +185,7 @@ model User {
   updatedAt     DateTime
   accounts      Account[]
   sessions      Session[]
+  passkeys      Passkey[]
 
   role                String?
   banned              Boolean?
@@ -228,6 +229,25 @@ model Session {
 
   @@index([userId])
   @@map("session")
+}
+
+/// A fingerprint or face sign-in (Better Auth passkey plugin). Only the public key is stored.
+model Passkey {
+  id           String    @id
+  name         String?
+  publicKey    String
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  credentialID String    @unique
+  counter      Int
+  deviceType   String
+  backedUp     Boolean
+  transports   String?
+  createdAt    DateTime?
+  aaguid       String?
+
+  @@index([userId])
+  @@map("passkey")
 }
 
 model Account {

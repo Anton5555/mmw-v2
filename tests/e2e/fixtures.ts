@@ -91,11 +91,32 @@ function imagesInDom(page: Page) {
   );
 }
 
+/** A request a test expects the server to refuse: the browser logs those. */
+interface Refused {
+  status: number;
+  path: string;
+}
+
+function isExpectedRefusal(message: ConsoleMessage, refused: Refused) {
+  const { url } = message.location();
+  // The status text after the number differs between servers and browsers.
+  return (
+    message
+      .text()
+      .startsWith(
+        `Failed to load resource: the server responded with a status of ${refused.status} (`
+      ) &&
+    URL.canParse(url) &&
+    new URL(url).pathname === refused.path
+  );
+}
+
 interface Options {
   server: ServerName;
   /** Whose saved session the test starts with; null for a visitor. */
   member: MemberKey | null;
   signsOut: boolean;
+  refused: Refused | null;
 }
 
 interface Traffic {
@@ -107,12 +128,13 @@ export const test = base.extend<Options & { traffic: Traffic }>({
   server: ['season', { option: true }],
   member: ['abril', { option: true }],
   signsOut: [false, { option: true }],
+  refused: [null, { option: true }],
   baseURL: async ({ server }, provide) => provide(serverUrl(server)),
   storageState: async ({ server, member }, provide) =>
     provide(member ? statePath(server, member) : { cookies: [], origins: [] }),
 
   traffic: [
-    async ({ context, page, server, signsOut }, provide) => {
+    async ({ context, page, server, signsOut, refused }, provide) => {
       const posters = new Set<string>();
       const outside: string[] = [];
       const errors: string[] = [];
@@ -138,7 +160,11 @@ export const test = base.extend<Options & { traffic: Traffic }>({
         }
       });
       context.on('console', (message) => {
-        if (message.type() === 'error' && !(signsOut && isSignOutPrefetch(message))) {
+        if (
+          message.type() === 'error' &&
+          !(signsOut && isSignOutPrefetch(message)) &&
+          !(refused && isExpectedRefusal(message, refused))
+        ) {
           errors.push(`${message.text()} (${message.location().url})`);
         }
       });

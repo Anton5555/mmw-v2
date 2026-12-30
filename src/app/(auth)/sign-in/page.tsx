@@ -22,11 +22,15 @@ import {
 } from '@/components/ui/form';
 import { signInSchema } from '@/lib/validations/auth';
 import { AuthDivider, GoogleButton } from '@/components/auth/google-button';
+import { PasskeyButton } from '@/components/auth/passkey-button';
+import { usePasskeySupport } from '@/lib/use-passkey-support';
 
 export default function SignIn() {
   const router = useRouter();
-  // Google redirect URIs cannot match every preview URL, so previews sign in with email only
+  // Every preview has its own URL: Google redirect URIs cannot match them all and a
+  // passkey belongs to one hostname, so previews sign in with email only
   const showGoogle = process.env.NEXT_PUBLIC_VERCEL_ENV !== 'preview';
+  const showPasskey = usePasskeySupport() && showGoogle;
 
   useEffect(() => {
     const error = new URLSearchParams(window.location.search).get('error');
@@ -114,7 +118,7 @@ export default function SignIn() {
                       <FormControl>
                         <Input
                           type="email"
-                          autoComplete="email"
+                          autoComplete="username webauthn"
                           placeholder="m@example.com"
                           className="h-11 pl-10 bg-zinc-950 border-border rounded-lg focus-visible:ring-1 focus-visible:ring-yellow-500"
                           {...field}
@@ -192,10 +196,11 @@ export default function SignIn() {
               )}
             </Button>
 
-            {showGoogle && (
+            {(showGoogle || showPasskey) && (
               <>
                 <AuthDivider>o</AuthDivider>
-                <GoogleButton onClick={onGoogle} />
+                {showGoogle && <GoogleButton onClick={onGoogle} />}
+                {showPasskey && <PasskeyButton />}
               </>
             )}
 

@@ -56,6 +56,7 @@ import { User } from 'better-auth';
 import { useWatch } from 'react-hook-form';
 import { cn } from '@/lib/utils';
 import { StreamingProvidersField } from '@/components/profile/streaming-providers-field';
+import { PasskeysSection } from '@/components/profile/passkeys-section';
 
 interface ProfileFormProps {
   open: boolean;
@@ -314,6 +315,8 @@ export default function ProfileForm({
                     cambiarse.
                   </p>
                 </div>
+
+                <PasskeysSection onSignedOut={() => onOpenChange(false)} />
 
                 <div className="pt-4 flex gap-3">
                   <Button

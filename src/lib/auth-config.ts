@@ -29,3 +29,28 @@ export function getSocialProviders<T extends object>(
 ): { google?: T } {
   return vercelEnv === 'preview' ? {} : { google };
 }
+
+/**
+ * A passkey only works on the hostname it was made for, so changing the app
+ * URL's hostname makes every saved one useless. It must be discoverable
+ * (sign-in asks for no email) and adding one requires the fingerprint, face or
+ * device PIN.
+ */
+export function getPasskeyOptions(appUrl: string) {
+  return {
+    rpID: new URL(appUrl).hostname,
+    rpName: 'El VIP de MM',
+    authenticatorSelection: {
+      residentKey: 'required' as const,
+      userVerification: 'required' as const,
+    },
+  };
+}
+
+/** Every preview has its own hostname, so previews have no passkeys. */
+export function getPasskeyPlugins<T>(
+  vercelEnv: string | undefined,
+  plugin: T
+): [T] | [] {
+  return vercelEnv === 'preview' ? [] : [plugin];
+}
