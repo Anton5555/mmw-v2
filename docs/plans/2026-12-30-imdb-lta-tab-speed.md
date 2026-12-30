@@ -6,18 +6,18 @@ Tapping the IMDB LTA tab shows the current phase's page after one trip to the se
 
 ## Measurements
 
-Production build, seeded data, 600 ms of latency, tap on the tab from `/mam`, median of 5 rounds, in ms from the tap to the page's content.
+Production build, seeded data, 600 ms of latency, tap on the tab from `/mam`, median of 3 rounds, in ms from the tap to the page's content. Both columns were measured on the same day with the same script, on the same base commit.
 
-| Phase | Device | Today | Prototype, no redirect |
+| Phase | Device | Before | After |
 | --- | --- | --- | --- |
-| `RATING_OPEN` (lote) | phone | 1897 | 659 |
-| `RATING_OPEN` (lote) | desktop | 1903 | 783 |
-| `RATING_CLOSED` (ranking) | phone | 1285 | 677 |
-| `RATING_CLOSED` (ranking) | desktop | 1284 | 667 |
+| `RATING_OPEN` (lote) | phone | 1925 | 659 |
+| `RATING_OPEN` (lote) | desktop | 1932 | 673 |
+| `RATING_CLOSED` (ranking) | phone | 1299 | 658 |
+| `RATING_CLOSED` (ranking) | desktop | 1297 | 651 |
 
-The first tap with a cold browser cache on the phone in `RATING_OPEN` goes from 2463 to 1283.
+The slowest first tap with a cold browser cache (phone, `RATING_OPEN`) went from 2463 to 1286.
 
-Today the trips run one after another: `/imdb-lta` (answers with the redirect), then `/imdb-lta/lote` or `/ranking`, then, for the lote, the JavaScript of the voting deck. Without the redirect there is one data trip, and the deck's JavaScript loads at the same time.
+Before, the trips ran one after another: `/imdb-lta` (answers with the redirect), then `/imdb-lta/lote` or `/ranking`, then, for the lote, the JavaScript of the voting deck. Without the redirect there is one data trip, and the deck's JavaScript loads at the same time.
 
 ## Options
 
@@ -41,6 +41,7 @@ Today the trips run one after another: `/imdb-lta` (answers with the redirect), 
 1. Move the body of `lote/page.tsx` to `_components/lote-content.tsx` and the body of `ranking/page.tsx` to `_components/ranking-content.tsx`. They take the session's user and the phase as props. The pages keep their own session check, phase redirects and skeleton.
 2. `imdb-lta/page.tsx`: render the lote in `RATING_OPEN` and the ranking in `RATING_CLOSED` instead of redirecting. The "Lote actual" or "Ranking" tab is marked as current.
 3. The three pages use `requireSession()`. `lote` redirects to `/sign-in` by hand today.
+4. A client store of the lote votes cast in this browser session (`lote/_components/batch-votes.ts`), from which the deck derives its cards and counts. `cacheComponents` keeps `/imdb-lta` and `/imdb-lta/lote` mounted at once, and each deck copied its props into state, so a movie voted at one address was offered again at the other and a second vote overwrote the score.
 
 ## Tests
 

@@ -1,7 +1,8 @@
 /** IMDB LTA in `RATING_OPEN`: no member sees what the group scored. */
 import { ABRIL_AVERAGE, CLUB_FIGURES, HIDDEN_AVERAGE_MOVIE, movieTitle } from './data';
 import type { Page } from '@playwright/test';
-import { expect, hydrated, test } from './fixtures';
+import { Client } from 'pg';
+import { databaseUrl, expect, hydrated, test } from './fixtures';
 
 /** In HTML the quotes of the payload are escaped, so backslashes are allowed. */
 const AVERAGE_IN_DATA = /7[.,]33|averageScore\\*":\s*\d/;
@@ -41,6 +42,49 @@ test('the IMDB LTA tab opens the lote at /imdb-lta', async ({ page }) => {
   await expect(page.getByRole('heading', { name: movieTitle(48) }).first()).toBeVisible();
   await expect(page).toHaveURL(/\/imdb-lta$/);
   await expect(sectionTab(page, 'Lote actual')).toHaveAttribute('aria-current', 'page');
+});
+
+test.describe('a vote cast at /imdb-lta/lote', () => {
+  // "No la vi" sends nothing to Telegram. Other tests expect the movie unvoted.
+  test.afterEach(async () => {
+    const database = new Client({ connectionString: databaseUrl('season') });
+    await database.connect();
+    await database.query(`DELETE FROM "ImdbLtaSkip" WHERE "userId" = 'abril' AND "movieId" = 48`);
+    await database.end();
+  });
+
+  const comeBack = {
+    'the nav tab': async (page: Page) => {
+      await page.getByRole('link', { name: 'IMDB LTA', exact: true }).filter({ visible: true }).click();
+    },
+    Back: async (page: Page) => {
+      await page.goBack();
+      await expect(page).toHaveURL(/\/imdb-lta\/rate$/);
+      await page.goBack();
+    },
+  };
+
+  for (const [way, go] of Object.entries(comeBack)) {
+    test(`is not offered again at /imdb-lta, reached by ${way}`, async ({ page }) => {
+      const movie = (id: number) => page.getByRole('heading', { name: movieTitle(id) });
+      // The lote at /imdb-lta first, so it stays mounted next to the other one.
+      await tapImdbLta(page);
+      await expect(movie(48)).toBeVisible();
+      await sectionTab(page, 'Revisar').click();
+      await expect(page).toHaveURL(/\/imdb-lta\/rate$/);
+      await sectionTab(page, 'Lote actual').click();
+      await expect(page).toHaveURL(/\/imdb-lta\/lote$/);
+
+      await (await hydrated(page.getByRole('button', { name: 'No la vi' }))).click();
+      await expect(page.getByText('Marcada como no vista')).toBeVisible();
+      await expect(movie(49)).toBeVisible();
+
+      await go(page);
+      await expect(page).toHaveURL(/\/imdb-lta$/);
+      await expect(movie(49)).toBeVisible();
+      await expect(movie(48)).toHaveCount(0);
+    });
+  }
 });
 
 test.describe('once ratings close', () => {

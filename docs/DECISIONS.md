@@ -54,6 +54,8 @@ Rejected, because they bias voting during the season:
 
 **Approved (30 Dec 2026).** Tapping the IMDB LTA tab took two or three trips to the server, one after another, because `/imdb-lta` answered with a redirect during `RATING_OPEN` and `RATING_CLOSED`. It now renders that phase's page, so the address stays `/imdb-lta`. The phase is read on every request.
 
+Next keeps `/imdb-lta` and `/imdb-lta/lote` mounted at the same time, each with its own voting deck. The votes of the browser session live in one shared store (`lote/_components/batch-votes.ts`), so a movie voted at one address is not offered again at the other.
+
 Rejected: pointing the nav links at the current phase's page. The nav is prerendered and stays mounted, so it would need a cached phase, and an app left open across a phase change would keep the old link.
 
 ### The season recap compares with the club, after RATING_CLOSED only
