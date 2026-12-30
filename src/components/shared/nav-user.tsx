@@ -85,9 +85,12 @@ export function NavUser({ user }: { user: User }) {
         >
           <Avatar className="size-9 rounded-sm">
             <AvatarImage src={user.image ?? undefined} alt={user.name} />
-            <AvatarFallback className="rounded-sm bg-secondary text-xs font-semibold">
-              {user.name.substring(0, 2).toUpperCase()}
-            </AvatarFallback>
+            {/* Drawn by CSS: as text, the initials would be a visible label
+                that the button's name does not contain. */}
+            <AvatarFallback
+              data-initials={user.name.substring(0, 2).toUpperCase()}
+              className="rounded-sm bg-secondary text-xs font-semibold before:content-[attr(data-initials)]"
+            />
           </Avatar>
         </DropdownMenuTrigger>
         <DropdownMenuContent

@@ -90,7 +90,6 @@ export function TopNav({ account }: { account: ReactNode }) {
           <button
             type="button"
             onClick={openSearch}
-            aria-label="Buscar (Ctrl+K)"
             className="hidden h-9 items-center gap-2 rounded-md border border-border px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary lg:flex"
           >
             <Search className="size-4" />

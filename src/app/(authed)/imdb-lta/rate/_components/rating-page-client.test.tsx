@@ -190,7 +190,7 @@ describe('RatingPageClient No vistas from Por votar', () => {
       'pending'
     );
 
-    await user.click(screen.getByRole('button', { name: 'Mandar a No vistas' }));
+    await user.click(screen.getByRole('button', { name: 'No la vi' }));
     expect(mocks.markNotSeenAction).toHaveBeenCalledWith(7);
     expect(mocks.toastSuccess).toHaveBeenCalledWith('Pasó a No vistas');
     expect(mocks.refresh).toHaveBeenCalled();
@@ -199,7 +199,7 @@ describe('RatingPageClient No vistas from Por votar', () => {
   it('keeps the button off the other tabs', () => {
     renderPage([movie()], 'not_seen');
     expect(
-      screen.queryByRole('button', { name: 'Mandar a No vistas' })
+      screen.queryByRole('button', { name: 'No la vi' })
     ).not.toBeInTheDocument();
   });
 
@@ -211,7 +211,7 @@ describe('RatingPageClient No vistas from Por votar', () => {
       'pending'
     );
 
-    await user.click(screen.getByRole('button', { name: 'Mandar a No vistas' }));
+    await user.click(screen.getByRole('button', { name: 'No la vi' }));
     expect(mocks.toastError).toHaveBeenCalledWith('Cerrada');
     expect(mocks.refresh).not.toHaveBeenCalled();
   });
