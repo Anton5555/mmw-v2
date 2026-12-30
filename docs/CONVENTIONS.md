@@ -58,6 +58,16 @@
 5. `pnpm db:migrate:deploy` against your local database (the one in `.env` `DIRECT_URL`).
 6. Commit the migration folder with the schema change. Production applies it on its own: the Vercel production build runs `pnpm db:migrate:deploy` before `pnpm build` (`vercel.json`), and a failed migration fails the deploy. Preview builds migrate only the `mmw-v2-dev` database and fail if the Preview env vars point anywhere else (`scripts/db/vercel-migrate.mjs`). Do not also run it against production by hand ([DECISIONS.md](DECISIONS.md) "Production migrations belong on the Vercel production build").
 
+Do not edit a migration after applying it, not even before its first commit: Prisma stores the file's checksum in `_prisma_migrations`, and `pnpm db:migrate:create` then says the migration "was modified after it was applied" and offers to reset the database. **Never accept the reset.** `db:migrate:deploy` and `db:migrate:status` do not report it. To change something already applied, write a new migration.
+
+If the edit already happened and the old text ran anywhere else (merged to `master`, or applied by a preview build), restore the file to what ran and put the change in a new migration. If it ran only on your machine:
+
+1. Commit the final file.
+2. Compare the local schema, RLS and grants included (`pg_dump --schema-only`), with what the committed migrations build in an empty database. Fix any difference first, and check by hand any data statement you edited.
+3. Ask the user. Then set `checksum` in that local row to the sha256 of the committed file: in Git Bash, the hex part of `git show HEAD:<path> | sha256sum`. Never do this in production.
+
+Line endings are not the cause: Prisma accepts the checksum of a file in LF or CRLF, so a Windows checkout needs no `.gitattributes` rule for this (issue #252).
+
 A migration that creates a table in `public` also adds `ALTER TABLE "<name>" ENABLE ROW LEVEL SECURITY;` to its SQL. Never grant anything to `anon` or `authenticated`, except SELECT on a table Supabase Realtime streams. The app connects as the table owner, so RLS does not affect Prisma. It keeps the table out of the public Data API (see [SUPABASE_REALTIME.md](SUPABASE_REALTIME.md)).
 
 `postinstall` runs `prisma generate`, so install needs `DIRECT_URL` (CI sets a dummy localhost URL).
