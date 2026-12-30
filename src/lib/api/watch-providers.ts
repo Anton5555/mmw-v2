@@ -107,14 +107,34 @@ type MovieRows = {
   providers: StoredWatchProviders;
 }[];
 
-type MovieSync = { rows: MovieRows; details: TMDBMovieSyncData['details'] };
+/** Genres, directors and countries to add: a kind the movie already has stays empty. */
+type MovieFill = NonNullable<TMDBMovieSyncData['lists']>;
+
+type MovieSync = { rows: MovieRows; details: TMDBMovieSyncData['details']; fill: MovieFill };
+
+/** How many of each kind the movie already has. */
+type MovieCounts = { genres: number; directors: number; countries: number };
+
+function toFill(counts: MovieCounts, lists: TMDBMovieSyncData['lists']): MovieFill {
+  return {
+    genres: counts.genres ? [] : (lists?.genres ?? []),
+    directors: counts.directors ? [] : (lists?.directors ?? []),
+    countries: counts.countries
+      ? []
+      : (lists?.countries ?? [])
+          .map((c) => ({ code: c.code.trim().toUpperCase(), name: c.name }))
+          .filter((c) => c.code),
+  };
+}
 
 /** Reads TMDB for one movie. `null` when the call fails: nothing is written for it. */
 async function fetchMovieRows(
-  movie: { tmdbId: number },
+  movie: { tmdbId: number; counts: MovieCounts },
   countries: string[]
 ): Promise<MovieSync | null> {
-  const result = await getMovieSyncData(movie.tmdbId);
+  const result = await getMovieSyncData(movie.tmdbId, {
+    withCredits: movie.counts.directors === 0,
+  });
   if (result === null) return null;
 
   const rows = countries.flatMap((country) => {
@@ -124,7 +144,7 @@ async function fetchMovieRows(
     if (!hasAnyProvider(providers)) return [];
     return [{ country, link: data.link ?? null, providers }];
   });
-  return { rows, details: result.details };
+  return { rows, details: result.details, fill: toFill(movie.counts, result.lists) };
 }
 
 /**
@@ -150,7 +170,97 @@ async function upsertCatalogue(chunkRows: MovieRows[]) {
   }
 }
 
-async function writeMovie(movieId: number, { rows, details }: MovieSync) {
+/** One per key, in key order. */
+function uniqueSorted<T>(items: T[], key: (item: T) => string): T[] {
+  return [...new Map(items.map((item) => [key(item), item])).entries()]
+    .toSorted(([a], [b]) => (a < b ? -1 : 1))
+    .map(([, item]) => item);
+}
+
+/** Row ids by genre name, director name and country code. */
+type SharedIds = Record<keyof MovieFill, Map<string, number>>;
+
+/**
+ * Creates the genres, directors and countries a chunk needs and returns their ids. Once,
+ * sorted and outside the per-movie transactions, for the same reason as `upsertCatalogue`.
+ */
+async function createShared(fills: MovieFill[]): Promise<SharedIds> {
+  const ids: SharedIds = { genres: new Map(), directors: new Map(), countries: new Map() };
+
+  const genres = uniqueSorted(fills.flatMap((f) => f.genres), (g) => g.name);
+  if (genres.length > 0) {
+    await prisma.genre.createMany({
+      data: genres.map((g) => ({ name: g.name, tmdbId: g.id })),
+      skipDuplicates: true,
+    });
+    const rows = await prisma.genre.findMany({
+      where: { name: { in: genres.map((g) => g.name) } },
+      select: { id: true, name: true },
+    });
+    ids.genres = new Map(rows.map((row) => [row.name, row.id]));
+  }
+
+  const directors = uniqueSorted(fills.flatMap((f) => f.directors), (d) => d.name);
+  if (directors.length > 0) {
+    await prisma.director.createMany({
+      data: directors.map((d) => ({ name: d.name, tmdbId: d.id })),
+      skipDuplicates: true,
+    });
+    const rows = await prisma.director.findMany({
+      where: { name: { in: directors.map((d) => d.name) } },
+      select: { id: true, name: true },
+    });
+    ids.directors = new Map(rows.map((row) => [row.name, row.id]));
+  }
+
+  const countries = uniqueSorted(fills.flatMap((f) => f.countries), (c) => c.code);
+  if (countries.length > 0) {
+    await prisma.country.createMany({ data: countries, skipDuplicates: true });
+    const rows = await prisma.country.findMany({
+      where: { code: { in: countries.map((c) => c.code) } },
+      select: { id: true, code: true },
+    });
+    ids.countries = new Map(rows.map((row) => [row.code, row.id]));
+  }
+
+  return ids;
+}
+
+async function writeMovie(
+  movieId: number,
+  { rows, details, fill }: MovieSync,
+  ids: SharedIds | null
+) {
+  const genreIds = fill.genres.flatMap((g) => ids?.genres.get(g.name) ?? []);
+  const directorIds = fill.directors.flatMap((d) => ids?.directors.get(d.name) ?? []);
+  const countryIds = fill.countries.flatMap((c) => ids?.countries.get(c.code) ?? []);
+  const links = [
+    ...(genreIds.length > 0
+      ? [
+          prisma.movieGenre.createMany({
+            data: genreIds.map((genreId) => ({ movieId, genreId })),
+            skipDuplicates: true,
+          }),
+        ]
+      : []),
+    ...(directorIds.length > 0
+      ? [
+          prisma.movieDirector.createMany({
+            data: directorIds.map((directorId) => ({ movieId, directorId })),
+            skipDuplicates: true,
+          }),
+        ]
+      : []),
+    ...(countryIds.length > 0
+      ? [
+          prisma.movieCountry.createMany({
+            data: countryIds.map((countryId) => ({ movieId, countryId })),
+            skipDuplicates: true,
+          }),
+        ]
+      : []),
+  ];
+
   // Normalized copy of the JSON for querying (one row per country, provider and kind).
   const offers = rows.flatMap((row) =>
     WATCH_PROVIDER_KINDS.flatMap((kind) =>
@@ -189,6 +299,7 @@ async function writeMovie(movieId: number, { rows, details }: MovieSync) {
       where: { id: movieId },
       data: { watchProvidersSyncedAt: new Date(), ...details },
     }),
+    ...links,
   ]);
 }
 
@@ -202,7 +313,11 @@ export async function syncWatchProvidersBatch(
   const countries = await getTrackedWatchCountries();
   const movies = await prisma.movie.findMany({
     where: { tmdbId: { not: null } },
-    select: { id: true, tmdbId: true },
+    select: {
+      id: true,
+      tmdbId: true,
+      _count: { select: { genres: true, directors: true, countries: true } },
+    },
     orderBy: [
       { watchProvidersSyncedAt: { sort: 'asc', nulls: 'first' } },
       { id: 'asc' },
@@ -216,7 +331,9 @@ export async function syncWatchProvidersBatch(
   for (let i = 0; i < movies.length; i += SYNC_CONCURRENCY) {
     const chunk = movies.slice(i, i + SYNC_CONCURRENCY);
     const fetched = await Promise.allSettled(
-      chunk.map((movie) => fetchMovieRows({ tmdbId: movie.tmdbId! }, countries))
+      chunk.map((movie) =>
+        fetchMovieRows({ tmdbId: movie.tmdbId!, counts: movie._count }, countries)
+      )
     );
     const synced = fetched.map((outcome) => {
       if (outcome.status === 'fulfilled') return outcome.value;
@@ -232,11 +349,19 @@ export async function syncWatchProvidersBatch(
       catalogueOk = false;
     }
 
+    // A failure here only skips the fill: the next round retries it.
+    let sharedIds: SharedIds | null = null;
+    try {
+      sharedIds = await createShared(synced.flatMap((movie) => (movie ? [movie.fill] : [])));
+    } catch (error) {
+      console.error('Watch providers genres, directors and countries failed:', error);
+    }
+
     const written = await Promise.allSettled(
       chunk.map(async (movie, index) => {
         const sync = synced[index];
         if (!sync || !catalogueOk) return false;
-        await writeMovie(movie.id, sync);
+        await writeMovie(movie.id, sync, sharedIds);
         return true;
       })
     );
