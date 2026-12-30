@@ -5,10 +5,17 @@ import { env } from '@/env';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { sendForgotPasswordEmail, sendVerificationEmail } from './utils/emails';
 import { admin } from 'better-auth/plugins';
+import { passkey } from '@better-auth/passkey';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { assertVipAllowed, VIP_COOKIE } from '@/lib/vip';
 import { assignUserSlugSafely } from '@/lib/users/slug';
-import { getAuthBaseURL, getSocialProviders } from '@/lib/auth-config';
+import {
+  getAuthBaseURL,
+  getPasskeyOptions,
+  getPasskeyPlugins,
+  getSocialProviders,
+} from '@/lib/auth-config';
+import { passkeyDeviceName } from '@/lib/passkey-device';
 
 const IMAGE_BLOCKED_PATHS = new Set(['/update-user', '/sign-up/email']);
 
@@ -24,6 +31,49 @@ export const blockClientImage = createAuthMiddleware(async (ctx) => {
       message: 'La imagen solo se cambia desde el perfil.',
     });
   }
+});
+
+/**
+ * The plugin asks for `userVerification: 'preferred'` at sign-in, which lets a
+ * device skip it, and the answer is then refused. Ask for it instead. The
+ * endpoint's challenge cookie is kept: only the body is replaced.
+ */
+export const requirePasskeyVerification = createAuthMiddleware(async (ctx) => {
+  if (ctx.path !== '/passkey/generate-authenticate-options') return;
+  const options = ctx.context.returned;
+  // An error has no challenge.
+  if (!options || typeof options !== 'object' || !('challenge' in options)) return;
+  return { ...options, userVerification: 'required' };
+});
+
+// Registration stays tied to a session (the plugin's default): a passkey never
+// creates an account, so sign-up keeps its VIP gate.
+const passkeys = passkey({
+  ...getPasskeyOptions(env.NEXT_PUBLIC_APP_URL),
+  registration: {
+    // The plugin itself accepts a registration without user verification.
+    afterVerification: ({ verification, context }) => {
+      if (!verification.registrationInfo?.userVerified) {
+        throw new APIError('BAD_REQUEST', {
+          message: 'Falta la huella, la cara o el PIN.',
+        });
+      }
+      // The client sends the device's name as `context`: its `name` option
+      // would also replace the email in the device's passkey picker.
+      return { name: passkeyDeviceName(context) };
+    },
+  },
+  authentication: {
+    // Nor does the plugin check it at sign-in: a stolen security key alone
+    // must not be enough.
+    afterVerification: ({ verification }) => {
+      if (!verification.authenticationInfo.userVerified) {
+        throw new APIError('UNAUTHORIZED', {
+          message: 'Falta la huella, la cara o el PIN.',
+        });
+      }
+    },
+  },
 });
 
 export const auth = betterAuth({
@@ -103,10 +153,11 @@ export const auth = betterAuth({
       '/sign-up/email': { window: 60, max: 5 },
       '/request-password-reset': { window: 60, max: 5 },
       '/reset-password': { window: 60, max: 5 },
+      '/passkey/verify-authentication': { window: 60, max: 5 },
     },
   },
-  hooks: { before: blockClientImage },
+  hooks: { before: blockClientImage, after: requirePasskeyVerification },
   secret: env.BETTER_AUTH_SECRET,
   baseURL: getAuthBaseURL(process.env.VERCEL_ENV, env.NEXT_PUBLIC_APP_URL),
-  plugins: [admin()],
+  plugins: [admin(), ...getPasskeyPlugins(process.env.VERCEL_ENV, passkeys)],
 });

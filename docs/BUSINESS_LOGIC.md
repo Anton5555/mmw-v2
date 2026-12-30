@@ -379,6 +379,16 @@ When starting a draft, the admin can pick a member to host it (**Quién conduce*
 - The palette context (`getPaletteContextAction`) carries list id, name and status, whether the user is a MAM participant, and whether the IMDB LTA phase is `RATING_OPEN`. Phase only: no scores, counts or batch movies.
 - Opening a result shows the shared movie sheet. When the sheet is opened on a page whose context is MAM or a list (pages with no context of their own, such as `/home`, `/calendar` and `/oscars`, use the MAM kind) and the movie does not belong to that context, "Abrir página completa" goes to its primary home: MAM (if it has picks), first published list, year tops, IMDB LTA, else `/year-tops/movie/[id]`. `/year-tops` and `/imdb-lta` pages keep their own route, since both accept any movie. A movie whose only home is an IMDB LTA nomination links to `/imdb-lta/movie/[id]`; that reveals pool membership only, never scores or counts. Ctrl/Cmd+Enter goes to that page directly.
 
+## Entrar con huella
+
+A member can add a passkey (fingerprint, face or device PIN) and sign in with it instead of the password or Google. It is a way to sign in, not a lock when the app opens. Only the public key is stored.
+
+- **Never creates an account.** A passkey is added to the signed-in account only, so sign-up keeps its VIP gate.
+- **Adding** is in Ajustes, under "Huella o cara", and needs a sign-in from the last 24 hours. An older session is told so and offered "Volver a entrar", which signs out. It requires the fingerprint, face or PIN. It is named after the device (iPhone, iPad, Android, Windows, Mac, else Dispositivo) and listed with the date; there is no renaming.
+- **Signing in:** "Entrar con huella" on `/sign-in`, or the offer in the email field's autofill. No email is asked first. It requires the fingerprint, face or PIN. Cancelling the prompt shows nothing. The session lasts 90 days, like Google's. Banned users cannot sign in this way either.
+- **Deleting** asks for confirmation and needs no recent sign-in, so a lost phone's passkey can be removed at once. It does not close sessions already open. A password reset does not remove passkeys.
+- Previews have no passkeys. Members learn about them only in Ajustes: there is no notice or suggestion.
+
 ## Perfil de miembro
 
 `/miembro/[slug]` gathers what a member did across the club. Only users with an account have one (MAM and year-top participants without an account keep their own pages). Any signed-in member can open any profile; banned users have none (404).

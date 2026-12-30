@@ -12,7 +12,7 @@ export default function PrivacyPage() {
         <h1 className="text-2xl font-semibold tracking-tight text-white">
           Política de privacidad
         </h1>
-        <p className="text-sm text-zinc-500">Última actualización: 16 de octubre de 2026</p>
+        <p className="text-sm text-zinc-500">Última actualización: 30 de diciembre de 2026</p>
       </header>
 
       <div className="space-y-4 text-sm leading-relaxed">
@@ -20,7 +20,8 @@ export default function PrivacyPage() {
           El VIP de MM es una comunidad privada de cine. Para tu cuenta
           guardamos nombre, email y, si corresponde, datos básicos de Google
           (email, nombre e imagen) o el hash de tu contraseña. También usamos
-          cookies de sesión.
+          cookies de sesión. Si agregás una huella, guardamos una clave pública,
+          nunca tu huella ni tu cara.
         </p>
         <p>
           Esos datos sirven solo para autenticarte, operar el club y enviarte

@@ -43,7 +43,7 @@ test.describe('sign in and out', () => {
       await page.goto('/sign-in');
       await (await hydrated(page.getByLabel('Email'))).fill(MEMBERS.clara.email);
       await page.getByLabel('Contraseña').fill(PASSWORD);
-      await page.getByRole('button', { name: 'Entrar' }).click();
+      await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 
       await expect(page).toHaveURL(/\/home$/);
       await expect(page.getByRole('heading', { name: 'Recomendación del día' })).toBeVisible();
