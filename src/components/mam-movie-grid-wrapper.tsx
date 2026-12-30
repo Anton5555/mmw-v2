@@ -4,17 +4,35 @@ import { useEffect, useState, ReactNode } from 'react';
 import { MamSkeletonGrid } from './mam-skeleton-grid';
 import { useMamMoviesParams } from '@/lib/hooks/useMamMoviesParams';
 import { startTransition } from 'react';
+import { catalogRawFilters, type CatalogParams } from '@/lib/catalog-filters';
+
+type MamParams = CatalogParams & {
+  title: string;
+  imdb: string;
+  participants: string[];
+  disponible: 'pais' | 'servicios' | null;
+  ocultarVistas: boolean;
+  page: number;
+  limit: number;
+};
 
 interface MamMovieGridWrapperProps {
-  initialParams: {
-    title: string;
-    imdb: string;
-    participants: string[];
-    page: number;
-    limit: number;
-  };
+  initialParams: MamParams;
   children?: ReactNode;
 }
+
+/** What the grid depends on. */
+const paramsKey = (params: MamParams) =>
+  JSON.stringify([
+    params.title,
+    params.imdb,
+    params.participants,
+    catalogRawFilters(params),
+    params.disponible,
+    params.ocultarVistas,
+    params.page,
+    params.limit,
+  ]);
 
 export function MamMovieGridWrapper({
   initialParams,
@@ -26,29 +44,17 @@ export function MamMovieGridWrapper({
   // Update rendered params when server params (initialParams) change
   // This happens after URL updates and server re-renders
   useEffect(() => {
-    const paramsChanged =
-      initialParams.title !== renderedParams.title ||
-      initialParams.imdb !== renderedParams.imdb ||
-      JSON.stringify(initialParams.participants) !==
-        JSON.stringify(renderedParams.participants) ||
-      initialParams.page !== renderedParams.page;
-
-    if (paramsChanged) {
+    if (paramsKey(initialParams) !== paramsKey(renderedParams)) {
       startTransition(() => {
         setRenderedParams(initialParams);
       });
     }
   }, [initialParams, renderedParams]);
 
-  // Check if client params differ from rendered params (user is typing)
-  const paramsDiffer =
-    clientParams.title !== renderedParams.title ||
-    clientParams.imdb !== renderedParams.imdb ||
-    JSON.stringify(clientParams.participants) !==
-      JSON.stringify(renderedParams.participants) ||
-    clientParams.page !== renderedParams.page;
+  // Check if client params differ from rendered params (user is typing/filtering)
+  const paramsDiffer = paramsKey(clientParams) !== paramsKey(renderedParams);
 
-  // Show skeleton immediately when client params differ (user is typing, URL hasn't updated yet)
+  // Show skeleton immediately when client params differ (user is filtering, URL hasn't updated yet)
   if (paramsDiffer) {
     return <MamSkeletonGrid />;
   }
