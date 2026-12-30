@@ -50,6 +50,7 @@ pnpm dev
 ```bash
 pnpm test            # run unit tests once (vitest)
 pnpm test:integration # run integration tests against a real PostgreSQL
+pnpm test:e2e        # run the browser tests (builds the app, about 3 minutes)
 pnpm test:watch      # watch mode
 pnpm test:coverage   # with coverage report in ./coverage
 pnpm typecheck       # TypeScript 7 (native) tsc --noEmit; the `typescript` package stays 5.x for ESLint, Next and editors
@@ -61,6 +62,7 @@ pnpm lint            # oxlint, then eslint for the one rule oxlint lacks
 - Component tests opt into jsdom with a `// @vitest-environment jsdom` comment at the top of the file.
 - **Integration tests** (`*.integration.test.ts`) run the real Prisma client against a real PostgreSQL 17 that is started for the run (npm `embedded-postgres`, no Docker needed), with the actual migrations applied via `prisma migrate deploy`. Use them for what mocks can't verify: raw SQL, unique-constraint errors, transactions, concurrency and aggregates. Tests call `resetDatabase()` in `beforeEach` and build data with the helpers in `tests/integration/factories.ts`. To use your own local database instead, set `TEST_DATABASE_URL`; it must be on `localhost` and its name must contain `test` (tests truncate every table, and the runner refuses anything else).
 - GitHub Actions (`.github/workflows/ci.yml`) runs typecheck + lint, unit tests, integration tests, and `next build` on every PR and push to `master`.
+- **Browser tests** (`tests/e2e/`, Playwright) run nightly from `.github/workflows/nightly-e2e.yml`, not on PRs. Install the browser once with `pnpm exec playwright install --only-shell chromium`.
 - **Git hooks** ([lefthook](https://lefthook.dev), `lefthook.yml`) install with `pnpm install`. `pre-commit` runs oxlint and ESLint with `--fix` on the staged files and re-stages the fixes; `pre-push` runs `pnpm typecheck`, `pnpm lint` and `pnpm knip`, the same commands as CI's `Typecheck & lint` job. A new `git worktree` needs its own `pnpm install` before committing. If a hook is slow or wrong, fix the hook rather than skipping it with `--no-verify`.
 
 ## Database Setup and Migrations
