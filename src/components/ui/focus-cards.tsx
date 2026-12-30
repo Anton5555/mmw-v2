@@ -5,6 +5,9 @@ import Link from 'next/link';
 import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { SeenCheckButton } from '@/components/movie/seen-check-button';
+import { CardPoster, usePosterCard } from '@/components/movie/poster-card';
+
+const SIZES = '(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 20vw';
 
 export const Card = ({
   card,
@@ -19,6 +22,12 @@ export const Card = ({
   setHovered: React.Dispatch<React.SetStateAction<number | null>>;
   className?: string;
 }) => {
+  const poster = usePosterCard({
+    movieId: card.id,
+    title: card.title,
+    posterUrl: card.src,
+    sizes: SIZES,
+  });
   const cardContent = (
     <div
       onMouseEnter={() => setHovered(index)}
@@ -30,19 +39,21 @@ export const Card = ({
         className
       )}
     >
-      <div className="poster-box h-full w-full relative">
+      <div className="poster-box h-full w-full relative" {...poster.boxProps}>
         {card.src && (
-          <AppImage
-            src={card.src}
-            alt={card.title}
-            data-title={card.title}
-            fill
-            className={cn(
-              'object-cover transition-transform duration-300 ease-out',
-              hovered === index && '[@media(hover:hover)_and_(pointer:fine)]:scale-105'
-            )}
-            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 20vw"
-          />
+          <CardPoster role={poster.role}>
+            <AppImage
+              src={card.src}
+              alt={card.title}
+              data-title={card.title}
+              fill
+              className={cn(
+                'object-cover transition-transform duration-300 ease-out',
+                hovered === index && '[@media(hover:hover)_and_(pointer:fine)]:scale-105'
+              )}
+              sizes={SIZES}
+            />
+          </CardPoster>
         )}
 
         <div
@@ -72,7 +83,7 @@ export const Card = ({
 
   if (card.href) {
     return (
-      <Link href={card.href} className="block">
+      <Link href={card.href} className="block" {...poster.cardProps}>
         {cardContent}
       </Link>
     );

@@ -9,6 +9,7 @@ import type { YearTopMovieWithPicks } from '@/lib/validations/year-top';
 import { YearTopPickType } from '@generated/prisma/enums';
 import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
 import { releaseYear } from '@/lib/utils/release-year';
+import { CardPoster, usePosterCard } from '@/components/movie/poster-card';
 
 interface YearTopMovieCardProps {
   movie: YearTopMovieWithPicks;
@@ -20,6 +21,13 @@ export function YearTopMovieCard({ movie, totalPoints, pickType }: YearTopMovieC
   const displayTitle =
     movie.originalLanguage === 'es' ? movie.originalTitle : movie.title;
 
+  const poster = usePosterCard({
+    movieId: movie.id,
+    title: displayTitle,
+    posterUrl: movie.posterUrl,
+    sizes: POSTER_CARD_SIZES,
+  });
+
   // For BEST_AND_WORST, group picks by pickType
   const isDuales = pickType === 'BEST_AND_WORST';
   const top10Picks = isDuales
@@ -30,22 +38,27 @@ export function YearTopMovieCard({ movie, totalPoints, pickType }: YearTopMovieC
     : [];
 
   return (
-    <div className="group relative flex h-full flex-col">
+    <div className="group relative flex h-full flex-col" {...poster.cardProps}>
       <div className="relative flex h-full flex-col overflow-hidden rounded-sm bg-card ring-1 ring-border transition-shadow duration-200 group-hover:z-10 group-hover:ring-primary/70">
         {/* The Poster Layer */}
         <Link
           href={`/year-tops/movie/${movie.id}`}
           className="block"
         >
-          <div className="poster-box aspect-[2/3] relative overflow-hidden">
+          <div
+            className="poster-box aspect-[2/3] relative overflow-hidden"
+            {...poster.boxProps}
+          >
             {!!movie.posterUrl && (
-              <AppImage
-                src={posterSrc(movie.posterUrl)}
-                alt={displayTitle}
-                fill
-                className="object-cover"
-                sizes={POSTER_CARD_SIZES}
-              />
+              <CardPoster role={poster.role}>
+                <AppImage
+                  src={posterSrc(movie.posterUrl)}
+                  alt={displayTitle}
+                  fill
+                  className="object-cover"
+                  sizes={POSTER_CARD_SIZES}
+                />
+              </CardPoster>
             )}
 
             {/* Hover overlay: scrim keeps text readable over busy posters */}

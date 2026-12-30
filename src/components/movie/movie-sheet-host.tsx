@@ -21,6 +21,9 @@ const MOVIE_HREF = /^\/(?:lists|mam|year-tops|imdb-lta)\/movie\/(\d+)\/?$/;
 /** True when the current `?movie=` entry was pushed by us (so close = back). */
 let openedInApp = false;
 
+/** Tells the host what opened a sheet. An event, as Ctrl+K is outside the provider. */
+const OPEN_EVENT = 'movie-sheet:open';
+
 /**
  * How long after the request a flight waits to show the answer: past the 300 ms
  * of `.movie-poster` in globals.css, so it can't cancel the opening transition.
@@ -28,8 +31,14 @@ let openedInApp = false;
 const FLIGHT_SETTLE_MS = 400;
 
 export function useOpenMovieSheet() {
-  const [, setMovieId] = useQueryState('movie', movieParam);
-  return (id: number) => {
+  const [movieId, setMovieId] = useQueryState('movie', movieParam);
+  /** Pass the tapped button of a poster card to fly its poster. */
+  return (id: number, trigger?: HTMLElement) => {
+    // Already open (or opening): a second history entry would need a second X.
+    if (movieId === id) return;
+    window.dispatchEvent(
+      new CustomEvent(OPEN_EVENT, { detail: { id, trigger } })
+    );
     openedInApp = true;
     void setMovieId(id);
   };
@@ -97,13 +106,18 @@ export function MovieSheetHost() {
 
   // Decided once per opened movie and kept through its closing render: a page
   // change or a cleared `source` must not swap the sheet that is open. A direct
-  // URL is never a flight.
+  // URL is never a flight. Holds the card's `sizes` while its movie flies.
   const [previousId, setPreviousId] = useState(shownId);
-  const [flight, setFlight] = useState(false);
+  const [flightSizes, setFlightSizes] = useState<string | null>(null);
+  const flight = flightSizes != null;
   if (shownId !== previousId) {
     setPreviousId(shownId);
     if (shownId != null) {
-      setFlight(source?.movieId === shownId && source.pathname === pathname);
+      setFlightSizes(
+        source?.movieId === shownId && source.pathname === pathname
+          ? source.sizes
+          : null
+      );
     }
   }
 
@@ -124,6 +138,31 @@ export function MovieSheetHost() {
 
   // Open the sheet instead of navigating when a movie link is clicked.
   useEffect(() => {
+    // A normal update, so the card has its shared name before the deferred
+    // render that opens the sheet. No card clears the last one.
+    const takeOff = (movieId: number, trigger?: HTMLElement) => {
+      const card = trigger?.closest<HTMLElement>('[data-poster-card]')?.dataset;
+      setSource(
+        trigger && card?.posterUrl && 'startViewTransition' in document
+          ? {
+              cardId: card.posterCard!,
+              movieId,
+              title: card.posterTitle!,
+              posterUrl: card.posterUrl,
+              sizes: card.posterSizes!,
+              pathname: getPathname(),
+              trigger,
+            }
+          : null
+      );
+    };
+    const onOpen = (e: Event) => {
+      const { id, trigger } = (
+        e as CustomEvent<{ id: number; trigger?: HTMLElement }>
+      ).detail;
+      takeOff(id, trigger);
+    };
+
     const onClick = (e: MouseEvent) => {
       if (
         e.defaultPrevented ||
@@ -152,26 +191,16 @@ export function MovieSheetHost() {
       // A second tap before the sheet shows must not push a second entry.
       if (isCurrent(id)) return;
       openedInApp = true;
-      // A normal update, so the card has its shared name before the deferred
-      // render that opens the sheet.
-      const card = anchor.closest<HTMLElement>('[data-poster-card]')?.dataset;
-      setSource(
-        card?.posterUrl && 'startViewTransition' in document
-          ? {
-              cardId: card.posterCard!,
-              movieId: id,
-              title: card.posterTitle!,
-              posterUrl: card.posterUrl,
-              pathname: getPathname(),
-              link: anchor,
-            }
-          : null
-      );
+      takeOff(id, anchor);
       void setMovieId(id);
     };
 
     document.addEventListener('click', onClick, true);
-    return () => document.removeEventListener('click', onClick, true);
+    window.addEventListener(OPEN_EVENT, onOpen);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener(OPEN_EVENT, onOpen);
+    };
   }, [setMovieId, setSource]);
 
   useEffect(() => {
@@ -240,7 +269,7 @@ export function MovieSheetHost() {
       // A flight needs a dialog that mounts already open.
       key={flight ? 'flight' : 'slide'}
       flight={flight}
-      returnFocusTo={flight ? source?.link : undefined}
+      returnFocusTo={flight ? source?.trigger : undefined}
       open={shownId != null}
       onClose={close}
       title={title}
@@ -259,6 +288,7 @@ export function MovieSheetHost() {
             <MovieHeroPreview
               title={source.title}
               posterUrl={source.posterUrl}
+              sizes={flightSizes}
             />
             <div className="animate-pulse" aria-hidden>
               <SkeletonBody />
@@ -270,7 +300,7 @@ export function MovieSheetHost() {
       ) : shown.data ? (
         <MovieDetail
           compact
-          flight={flight}
+          flightSizes={flightSizes ?? undefined}
           movie={shown.data.movie}
           rank={shown.data.rank}
           director={shown.data.director}

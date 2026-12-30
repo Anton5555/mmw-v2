@@ -14,7 +14,11 @@ vi.mock('@/lib/actions/movies/get-movie-sheet-data', () => ({
 vi.mock('@/lib/actions/movies/set-movie-seen', () => ({
   setMovieSeenAction: vi.fn(),
 }));
-vi.mock('./movie-detail', () => ({ MovieDetail: () => <p>detalle</p> }));
+vi.mock('./movie-detail', () => ({
+  MovieDetail: ({ flightSizes }: { flightSizes?: string }) => (
+    <p data-flight-sizes={flightSizes}>detalle</p>
+  ),
+}));
 vi.mock('next/image', () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: ({ fill: _fill, loader: _loader, alt, ...props }: Record<string, unknown>) => (
@@ -22,8 +26,14 @@ vi.mock('next/image', () => ({
   ),
 }));
 
+import { QueVeoCard } from '@/app/(authed)/que-veo/_components/que-veo-card';
+import { RandomPickButton } from '@/app/(authed)/que-veo/_components/random-pick-button';
 import { MamMovieCard } from '@/components/mam-movie-card';
+import { FocusCards } from '@/components/ui/focus-cards';
+import { YearTopMovieCard } from '@/components/year-top-movie-card';
+import type { QueVeoMovie } from '@/lib/api/watch-availability';
 import type { MamMovieWithPicks } from '@/lib/validations/mam';
+import type { YearTopMovieWithPicks } from '@/lib/validations/year-top';
 import { MovieSheetProvider } from './movie-sheet-context';
 import { MovieSheetHost } from './movie-sheet-host';
 
@@ -256,5 +266,168 @@ describe('MovieSheetHost opened from a MAM card', () => {
     expect(sheet.querySelector('h1')).toBeNull();
     expect(sheet.querySelector('img')).toBeNull();
     expect(posters()).toHaveLength(1);
+  });
+});
+
+const queVeoMovie = {
+  ...movie,
+  releaseYear: 1927,
+  providers: [],
+} as unknown as QueVeoMovie;
+
+const CARDS = [
+  {
+    name: 'MAM',
+    pathname: '/mam',
+    card: <MamMovieCard movie={movie} />,
+    opener: 'a',
+  },
+  {
+    name: 'Top del Año',
+    pathname: '/year-tops/top-10',
+    card: <YearTopMovieCard movie={movie as unknown as YearTopMovieWithPicks} />,
+    opener: 'a',
+  },
+  {
+    name: '¿Qué veo?',
+    pathname: '/que-veo',
+    card: <QueVeoCard movie={queVeoMovie} />,
+    opener: 'button',
+  },
+  {
+    name: 'lists',
+    pathname: '/lists/3',
+    card: (
+      <FocusCards
+        cards={[
+          {
+            id: 7,
+            title: 'Metropolis',
+            src: 'https://image.tmdb.org/t/p/w500/p.jpg',
+            href: '/lists/movie/7?listId=3',
+          },
+        ]}
+      />
+    ),
+    opener: 'a',
+  },
+];
+
+const cardPage = (pathname: string, card: React.ReactNode) => {
+  path.current = pathname;
+  window.history.replaceState(null, '', pathname);
+  return render(
+    <NuqsAdapter>
+      <MovieSheetProvider>
+        <div data-testid="card">{card}</div>
+        <RandomPickButton movieIds={[7]} />
+        <MovieSheetHost />
+      </MovieSheetProvider>
+    </NuqsAdapter>
+  );
+};
+const inCard = <T extends Element = HTMLElement>(selector: string) =>
+  screen.getByTestId('card').querySelector<T>(selector);
+const closeSheet = async () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+};
+
+describe.each(CARDS)('the $name card', ({ pathname, card, opener }) => {
+  it('hands its poster to the sheet and gets it back with focus', async () => {
+    supportViewTransitions();
+    cardPage(pathname, card);
+    const sizes = inCard('img')!.getAttribute('sizes')!;
+    const trigger = inCard(opener)!;
+    trigger.focus();
+
+    fireEvent.click(trigger);
+
+    const sheet = await dialog();
+    expect(sheet.querySelector('h1')?.textContent).toBe('Metropolis');
+    // Same file as the card's, so nothing new is downloaded.
+    expect(sheet.querySelector('img')).toHaveAttribute('sizes', sizes);
+    expect(inCard('img')).toBeNull();
+
+    await urlWritten();
+    await closeSheet();
+    expect(inCard('img')).not.toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+  });
+
+  it('keeps the card sizes once the data is in', async () => {
+    useFakeClock();
+    supportViewTransitions();
+    answerAtOnce();
+    cardPage(pathname, card);
+    const sizes = inCard('img')!.getAttribute('sizes');
+
+    fireEvent.click(inCard(opener)!);
+    await advance(500);
+
+    expect(screen.getByText('detalle')).toHaveAttribute('data-flight-sizes', sizes);
+  });
+
+  it('does not fly without document.startViewTransition', async () => {
+    cardPage(pathname, card);
+
+    fireEvent.click(inCard(opener)!);
+
+    expect((await dialog()).querySelector('h1')).toBeNull();
+    expect(inCard('img')).not.toBeNull();
+  });
+
+  it('does not fly when the same movie is later opened without a card', async () => {
+    supportViewTransitions();
+    cardPage(pathname, card);
+    fireEvent.click(inCard(opener)!);
+    await dialog();
+    await urlWritten();
+    await closeSheet();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Elegí por mí' }));
+
+    expect((await dialog()).querySelector('h1')).toBeNull();
+    expect(inCard('img')).not.toBeNull();
+  });
+});
+
+describe('the ¿Qué veo? card button', () => {
+  it('adds one history entry when tapped twice', async () => {
+    supportViewTransitions();
+    cardPage('/que-veo', <QueVeoCard movie={queVeoMovie} />);
+    const push = vi.spyOn(window.history, 'pushState');
+    const button = inCard('button')!;
+
+    fireEvent.click(button);
+    await dialog();
+    await urlWritten();
+    fireEvent.click(button);
+    // Longer than nuqs holds back a URL write.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(push).toHaveBeenCalledTimes(1);
+
+    await closeSheet();
+    push.mockRestore();
+  });
+
+  it('keeps the open sheet when its movie is chosen again without a card', async () => {
+    supportViewTransitions();
+    cardPage('/que-veo', <QueVeoCard movie={queVeoMovie} />);
+    const push = vi.spyOn(window.history, 'pushState');
+
+    fireEvent.click(inCard('button')!);
+    await dialog();
+    await urlWritten();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Elegí por mí', hidden: true })
+    );
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(push).toHaveBeenCalledTimes(1);
+    // Still paired with its card.
+    expect(inCard('img')).toBeNull();
+
+    await closeSheet();
+    push.mockRestore();
   });
 });

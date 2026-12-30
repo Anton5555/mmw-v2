@@ -48,8 +48,9 @@ describe('usePosterRole', () => {
         movieId: 7,
         title: 'Metropolis',
         posterUrl: '/p.jpg',
+        sizes: '200px',
         pathname: '/mam',
-        link: document.body,
+        trigger: document.body,
       });
     });
     expect(role('a')).toBe('source');

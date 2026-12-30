@@ -14,10 +14,12 @@ interface PosterSource {
   movieId: number;
   title: string;
   posterUrl: string;
+  /** `sizes` of the card's image. */
+  sizes: string;
   /** Page of the card: `?movie=` elsewhere has no card to fly from. */
   pathname: string;
-  /** Gets focus back when the sheet closes. */
-  link: HTMLElement;
+  /** The tapped link or button: gets focus back when the sheet closes. */
+  trigger: HTMLElement;
 }
 
 function useMovieSheetState() {

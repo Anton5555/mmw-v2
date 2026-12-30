@@ -144,7 +144,8 @@ describe('MamMovieCard poster box', () => {
         title: 'Metropolis',
         posterUrl: '/p.jpg',
         pathname: '/mam',
-        link: document.body,
+        sizes: '200px',
+        trigger: document.body,
       });
     });
     expect(inFlight()).toEqual([true, false]);
