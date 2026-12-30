@@ -409,7 +409,8 @@ function Palette({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="overflow-hidden p-0 shadow-lg sm:p-0">
+      {/* The button offsets center the close X on the 48px input row. */}
+      <DialogContent className="overflow-hidden p-0 shadow-lg sm:p-0 [&>button]:top-1 sm:[&>button]:top-2">
         <DialogTitle className="sr-only">Buscar o ir a…</DialogTitle>
         <DialogDescription className="sr-only">
           Buscá una película, lista o sección
