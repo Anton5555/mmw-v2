@@ -224,7 +224,7 @@ A `DISCORD` event has a **Crear en Discord** control, on by default for new even
 
 One `OscarBallot` per user per edition. A second submit hits the unique constraint and is rejected. The ballot must pick every category.
 
-The edition must be `isActive`. If `ceremonyDate` is set, submit closes 3 hours before that instant. The error formats the ceremony in `America/Los_Angeles`.
+The edition must be `isActive`. If `ceremonyDate` is set, submit closes 3 hours before that instant. The ceremony time (results page, blocked form and error) is shown in Argentina time, labelled "(hora de Argentina)", and ballot dates are Argentina days.
 
 An edition with no categories cannot be voted: `/oscars` shows "Todavía no están las nominaciones" and `submitBallotAction` returns `{ ok: false, error }`.
 

@@ -353,10 +353,12 @@ async function seedOscars() {
       include: { categories: { include: { nominees: true } } },
     });
 
-  for (const created of [
-    await edition(2025, false, '2025-03-02T23:00:00Z'),
-    await edition(2026, true, '2026-03-15T23:00:00Z'),
-  ]) {
+  // Each ballot goes in at 01:00Z, still the day before in Argentina, so a date
+  // formatted in the server's UTC shows the wrong day.
+  for (const [created, submittedAt] of [
+    [await edition(2025, false, '2025-03-02T23:00:00Z'), '2025-03-01T01:00:00Z'],
+    [await edition(2026, true, '2026-03-15T23:00:00Z'), '2026-03-10T01:00:00Z'],
+  ] as const) {
     const category = created.categories[0];
     const winner = category.nominees[0];
     await prisma.oscarCategory.update({
@@ -368,6 +370,7 @@ async function seedOscars() {
         userId: 'emma',
         editionId: created.id,
         score: 1,
+        submittedAt: new Date(submittedAt),
         picks: { create: { categoryId: category.id, nomineeId: winner.id } },
       },
     });

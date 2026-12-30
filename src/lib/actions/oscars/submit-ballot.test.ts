@@ -102,7 +102,9 @@ describe('submitBallotAction — ceremony cutoff (3h before)', () => {
     });
     await expect(submitBallotAction(input)).resolves.toMatchObject({
       ok: false,
-      error: expect.stringMatching(/bloqueado/),
+      error: expect.stringMatching(
+        /bloqueado.*Ceremonia: 1 de marzo de 2026 a las 12:00 \(hora de Argentina\)$/,
+      ),
     });
   });
 
