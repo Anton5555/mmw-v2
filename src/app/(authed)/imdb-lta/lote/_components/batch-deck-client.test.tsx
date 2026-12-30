@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   toastMessage: vi.fn(),
+  reduceMotion: true,
 }));
 
 vi.mock('@/lib/actions/imdb-lta/submit-rating', () => ({
@@ -32,10 +33,11 @@ vi.mock('sonner', () => ({
 vi.mock('motion/react', async () => {
   const actual =
     await vi.importActual<typeof import('motion/react')>('motion/react');
-  return { ...actual, useReducedMotion: () => true };
+  return { ...actual, useReducedMotion: () => mocks.reduceMotion };
 });
 
 import { BatchDeckClient } from './batch-deck-client';
+import { resetBatchVotes } from './batch-votes';
 
 function movie(id: number, title: string): BatchDeckMovie {
   return {
@@ -49,8 +51,8 @@ function movie(id: number, title: string): BatchDeckMovie {
   };
 }
 
-function renderDeck(deck = [movie(1, 'First'), movie(2, 'Second')]) {
-  return render(
+function deckElement(deck = [movie(1, 'First'), movie(2, 'Second')]) {
+  return (
     <BatchDeckClient
       batch={{ id: 1, number: 1, openedAt: '2026-01-01' }}
       deck={deck}
@@ -70,6 +72,10 @@ function renderDeck(deck = [movie(1, 'First'), movie(2, 'Second')]) {
   );
 }
 
+function renderDeck(deck?: BatchDeckMovie[]) {
+  return render(deckElement(deck));
+}
+
 describe('BatchDeckClient', () => {
   beforeEach(() => {
     mocks.submitRatingAction.mockReset();
@@ -78,6 +84,77 @@ describe('BatchDeckClient', () => {
     mocks.toastSuccess.mockReset();
     mocks.toastError.mockReset();
     mocks.toastMessage.mockReset();
+    mocks.reduceMotion = true;
+    resetBatchVotes();
+  });
+
+  // As the two mounted routes, /imdb-lta and /imdb-lta/lote, with the same props.
+  function renderTwoDecks() {
+    const first = renderDeck();
+    const second = renderDeck();
+    return {
+      here: within(first.container),
+      there: within(second.container),
+      rerenderThere: (deck: BatchDeckMovie[]) =>
+        second.rerender(deckElement(deck)),
+    };
+  }
+
+  it('a vote in one deck removes the card from the other and counts it once', async () => {
+    const user = userEvent.setup();
+    mocks.markNotSeenAction.mockResolvedValue({ ok: true });
+    const { here, there, rerenderThere } = renderTwoDecks();
+
+    await user.click(here.getByRole('button', { name: 'No la vi' }));
+
+    for (const deck of [here, there]) {
+      expect(deck.getByRole('heading', { name: 'Second' })).toBeInTheDocument();
+      expect(deck.getByText('9 / 10')).toBeInTheDocument();
+      expect(deck.getByRole('link', { name: '1 no vista' })).toBeInTheDocument();
+    }
+
+    // Fresh props: the server no longer lists the movie and already counts it.
+    rerenderThere([movie(2, 'Second')]);
+    expect(there.getByText('9 / 10')).toBeInTheDocument();
+  });
+
+  it('a failed save brings the card back in both decks', async () => {
+    const user = userEvent.setup();
+    let resolveSave: (value: unknown) => void = () => {};
+    mocks.submitRatingAction.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveSave = resolve;
+        })
+    );
+    const { here, there } = renderTwoDecks();
+
+    await user.click(here.getByRole('button', { name: '8' }));
+    expect(there.getByRole('heading', { name: 'Second' })).toBeInTheDocument();
+
+    resolveSave({ ok: false, error: 'No se pudo guardar' });
+
+    for (const deck of [here, there]) {
+      expect(
+        await deck.findByRole('heading', { name: 'First' })
+      ).toBeInTheDocument();
+      expect(deck.getByText('8 / 10')).toBeInTheDocument();
+    }
+  });
+
+  it('keeps the flying card when fresh props arrive before it lands', async () => {
+    const user = userEvent.setup();
+    mocks.reduceMotion = false;
+    mocks.submitRatingAction.mockResolvedValue({ ok: true });
+    const view = renderDeck();
+
+    await user.click(screen.getByRole('button', { name: '8' }));
+    view.rerender(deckElement([movie(2, 'Second')]));
+
+    expect(screen.getByRole('heading', { name: 'First' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Second' })
+    ).toBeInTheDocument();
   });
 
   it('leaves the next card clickable while the previous score is still saving', async () => {

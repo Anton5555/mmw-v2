@@ -1,0 +1,93 @@
+import Link from 'next/link';
+import { ImdbLtaPhase } from '@generated/prisma/client';
+import { listBatchParticipation, listOpenBatchDeck } from '@/lib/api/imdb-lta';
+import { BatchDeckClient } from '../lote/_components/batch-deck-client';
+import { BonusNominationSection } from './bonus-nomination-section';
+import { ImdbLtaPhaseNav } from './imdb-lta-phase-nav';
+
+export async function LoteContent({
+  userId,
+  isAdmin,
+  phase,
+}: {
+  userId: string;
+  isAdmin: boolean;
+  phase: typeof ImdbLtaPhase.RATING_OPEN | typeof ImdbLtaPhase.RATING_CLOSED;
+}) {
+  const deck =
+    phase === ImdbLtaPhase.RATING_OPEN
+      ? await listOpenBatchDeck(userId)
+      : null;
+  const participation = deck
+    ? await listBatchParticipation(deck.movieIds)
+    : null;
+
+  return (
+    <div className="mx-auto w-full px-4 py-8 sm:max-w-screen-sm md:max-w-screen-md lg:max-w-5xl xl:max-w-[1600px] xl:px-8 2xl:max-w-[1800px]">
+      <div className="mx-auto w-full max-w-xl lg:max-w-4xl xl:max-w-6xl 2xl:max-w-7xl">
+        <ImdbLtaPhaseNav
+          phase={phase}
+          currentPath="/imdb-lta/lote"
+          isAdmin={isAdmin}
+        />
+
+        {phase === ImdbLtaPhase.RATING_OPEN && (
+          <BonusNominationSection userId={userId} />
+        )}
+
+        {phase === ImdbLtaPhase.RATING_CLOSED ? (
+          <div className="rounded-2xl border border-border bg-zinc-950/60 px-6 py-16 text-center">
+            <p className="text-sm text-zinc-400">
+              Ya cerramos los puntajes. Mirá el{' '}
+              <Link
+                href="/imdb-lta/ranking"
+                className="text-yellow-400 underline"
+              >
+                ranking oficial
+              </Link>
+              .
+            </p>
+          </div>
+        ) : !deck ? (
+          <div className="rounded-2xl border border-dashed border-border px-6 py-16 text-center">
+            <p className="text-sm font-bold uppercase tracking-wide text-zinc-300">
+              No hay lote abierto
+            </p>
+            <p className="mt-2 text-sm text-zinc-500">
+              Cuando un admin tire el próximo lote vas a poder votar acá.
+              Mientras tanto podés{' '}
+              <Link href="/imdb-lta/rate" className="text-yellow-400 underline">
+                revisar puntajes
+              </Link>{' '}
+              de lotes anteriores.
+            </p>
+          </div>
+        ) : (
+          <BatchDeckClient
+            key={deck.batch.id}
+            batch={{
+              id: deck.batch.id,
+              number: deck.batch.number,
+              openedAt: deck.batch.openedAt,
+            }}
+            deck={deck.deck.map((m) => ({
+              id: m.id,
+              title: m.title,
+              originalTitle: m.originalTitle,
+              releaseDate: m.releaseDate.toISOString(),
+              posterUrl: m.posterUrl,
+              imdbId: m.imdbId,
+              userNominated: m.userNominated,
+            }))}
+            doneCount={deck.doneCount}
+            skippedCount={deck.skippedCount}
+            totalInBatch={deck.totalInBatch}
+            participation={participation ?? { done: [], pending: [] }}
+            currentUserId={userId}
+            isRatingOpen
+          />
+        )}
+      </div>
+    </div>
+  );
+}

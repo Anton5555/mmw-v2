@@ -293,7 +293,7 @@ The original plan's "live/provisional ranking during `RATING_OPEN`" is **histori
 
 On `/home`, the open lote with votes missing is the "now" card (see [Home](#home)). Otherwise a small IMDB LTA card (`home/_components/imdb-lta-home.tsx`) comes after ¿Qué veo hoy?: "Ya votaste este lote" with "Ver Revisar" → `/imdb-lta/rate` when the member finished the open lote during `RATING_OPEN`, and in every other state a teaser linking to `/imdb-lta`. Both read `getOpenBatchHomeSummary`, once per request. Only the member's own count: no scores, rating counts or other members' progress.
 
-`/imdb-lta` still shows the nomination builder and, for admins, the phase switcher, batch panel, and group nomination overview. The Nominaciones tab stays visible in every phase (`visible: () => true`).
+`/imdb-lta`, where the IMDB LTA links of the nav point, renders the current phase's page without redirecting: the nomination builder in `NOMINATION_OPEN` and `NOMINATION_CLOSED`, the lote in `RATING_OPEN` and the official ranking in `RATING_CLOSED`, with that section's tab marked as current. `/imdb-lta/lote` and `/imdb-lta/ranking` keep working. The Nominaciones tab shows only in the two nomination phases. Admin controls are on `/imdb-lta/admin`.
 
 ### Estadísticas
 

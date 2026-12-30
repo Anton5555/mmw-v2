@@ -26,6 +26,7 @@ import { markWantToWatchAction } from '@/lib/actions/imdb-lta/mark-want-to-watch
 import type { BatchParticipant, BatchParticipation } from '@/lib/api/imdb-lta';
 import { posterSrc } from '@/lib/poster-src';
 import { releaseYear } from '@/lib/utils/release-year';
+import { addVote, removeVote, useBatchVotes, voteKey } from './batch-votes';
 
 export type BatchDeckMovie = {
   id: number;
@@ -198,29 +199,50 @@ function BatchParticipationList({
 
 function BatchDeckClientContent({
   batch,
-  deck: initialDeck,
-  doneCount: initialDoneCount,
-  skippedCount: initialSkippedCount,
+  deck: serverDeck,
+  doneCount: serverDoneCount,
+  skippedCount: serverSkippedCount,
   totalInBatch,
   participation,
   currentUserId,
   isRatingOpen,
 }: BatchDeckClientProps) {
   const reduceMotion = useReducedMotion();
-  const [deck, setDeck] = useState(initialDeck);
-  const [doneCount, setDoneCount] = useState(initialDoneCount);
-  const [skippedCount, setSkippedCount] = useState(initialSkippedCount);
-  const countedNotSeen = useRef(new Set<number>());
+  const votes = useBatchVotes();
+  // Only the "Pasar" rotation is this deck's own. The rest follows the props and
+  // the votes, which every mounted deck shares.
+  const [order, setOrder] = useState(() => serverDeck.map((m) => m.id));
   const savePhase = useRef(new Map<number, SavePhase>());
   const [pendingScore, setPendingScore] = useState<number | null>(null);
-  const [exitDir, setExitDir] = useState<ExitDir | null>(null);
+  // The card in flight stays up even if fresh props drop it before it lands.
+  const [exit, setExit] = useState<{
+    dir: ExitDir;
+    movie: BatchDeckMovie;
+  } | null>(null);
+  const exitDir = exit?.dir ?? null;
   // 'instant' after a keyboard rating (or with reduced motion): the next card
   // fades in without the fly-out / slide-up.
   const [swapMode, setSwapMode] = useState<'fly' | 'instant'>('fly');
   const keyboardInput = useRef(false);
 
-  const current = deck[0] ?? null;
-  const nextUp = deck[1] ?? null;
+  const keyOf = (movieId: number) => voteKey(currentUserId, batch.id, movieId);
+  const rank = (movieId: number) => {
+    const index = order.indexOf(movieId);
+    return index === -1 ? order.length : index;
+  };
+  const deck = serverDeck
+    .filter((m) => !votes.has(keyOf(m.id)))
+    .sort((a, b) => rank(a.id) - rank(b.id));
+  // Counted on top of the props only while they still list the movie, so fresh
+  // props never count it twice.
+  const unseenByServer = serverDeck.flatMap((m) => votes.get(keyOf(m.id)) ?? []);
+  const doneCount = serverDoneCount + unseenByServer.length;
+  const skippedCount =
+    serverSkippedCount +
+    unseenByServer.filter((vote) => vote === 'notSeen').length;
+
+  const current = exit?.movie ?? deck[0] ?? null;
+  const nextUp = deck.find((m) => m.id !== current?.id) ?? null;
   const remaining = deck.length;
   const progressDone = doneCount;
   const progressTotal = Math.max(totalInBatch, 1);
@@ -241,12 +263,7 @@ function BatchDeckClientContent({
     if (phase === 'pending') {
       savePhase.current.set(movieId, 'advanced');
     }
-    setDeck((prev) => prev.filter((m) => m.id !== movieId));
-    setDoneCount((n) => n + 1);
-    if (asNotSeen) {
-      countedNotSeen.current.add(movieId);
-      setSkippedCount((n) => n + 1);
-    }
+    addVote(keyOf(movieId), asNotSeen ? 'notSeen' : 'rated');
   };
 
   const restoreFront = (movie: BatchDeckMovie) => {
@@ -257,13 +274,8 @@ function BatchDeckClientContent({
       return;
     }
     savePhase.current.delete(movie.id);
-    setDeck((prev) =>
-      prev.some((m) => m.id === movie.id) ? prev : [movie, ...prev]
-    );
-    setDoneCount((n) => Math.max(0, n - 1));
-    if (countedNotSeen.current.delete(movie.id)) {
-      setSkippedCount((n) => Math.max(0, n - 1));
-    }
+    setOrder((prev) => [movie.id, ...prev.filter((id) => id !== movie.id)]);
+    removeVote(keyOf(movie.id));
   };
 
   /**
@@ -284,7 +296,7 @@ function BatchDeckClientContent({
 
     const finish = () => {
       onDone();
-      setExitDir(null);
+      setExit(null);
       setPendingScore(null);
     };
 
@@ -309,7 +321,7 @@ function BatchDeckClientContent({
       return;
     }
 
-    setExitDir(dir);
+    setExit({ dir, movie });
     window.setTimeout(finish, EXIT_DURATION_S * 1000);
   };
 
@@ -334,11 +346,7 @@ function BatchDeckClientContent({
     if (!current || busy || remaining <= 1) return;
     const movie = current;
     fling('skip', movie, () => {
-      setDeck((prev) => {
-        if (prev.length <= 1) return prev;
-        const [first, ...rest] = prev;
-        return [...rest, first];
-      });
+      setOrder((prev) => [...prev.filter((id) => id !== movie.id), movie.id]);
     });
   };
 

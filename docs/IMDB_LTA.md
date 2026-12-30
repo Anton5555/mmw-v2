@@ -139,7 +139,7 @@ While nominations are writable, the sticky progress bar shows `Para los rezagado
 
 ## Phase 2 — Ratings (Telegram batches)
 
-Votes stay on the site (authenticated users, existing eligibility rules). Telegram only announces batches and links to `/imdb-lta/lote`. **Rotation is manual:** any admin uses “Cerrar lote y abrir el siguiente” on `/imdb-lta`. No cron. While `RATING_OPEN`, non-admins landing on `/imdb-lta` are sent to `/imdb-lta/lote`. The official ranking is only available after `RATING_CLOSED`.
+Votes stay on the site (authenticated users, existing eligibility rules). Telegram only announces batches and links to `/imdb-lta/lote`. **Rotation is manual:** any admin uses “Cerrar lote y abrir el siguiente” on `/imdb-lta`. No cron. While `RATING_OPEN`, `/imdb-lta` shows the lote in place. The official ranking is only available after `RATING_CLOSED`.
 
 ### 2.1 Batch lifecycle
 

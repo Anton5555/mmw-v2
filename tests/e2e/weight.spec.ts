@@ -19,6 +19,7 @@ const MEASURED = [
   '/mam/movie/1',
   '/lists/1',
   '/que-veo',
+  '/imdb-lta',
   '/imdb-lta/rate',
   '/imdb-lta/lote',
   '/year-tops/top-10?year=2025',
