@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { GlassButton } from '../ui/glass-button';
 import type { MamMovieWithPicks } from '@/lib/validations/mam';
 import { SeenToggle } from './seen-toggle';
-import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
+import { posterSrc } from '@/lib/poster-src';
 import { releaseYear } from '@/lib/utils/release-year';
 import { POSTER_TRANSITION_NAME } from './movie-sheet-context';
 
@@ -16,7 +16,15 @@ import { POSTER_TRANSITION_NAME } from './movie-sheet-context';
  * Poster that lands where the card's poster was. It asks for the card's
  * `sizes`, so the browser reuses the file it already has.
  */
-function FlightPoster({ posterUrl, alt }: { posterUrl: string; alt: string }) {
+function FlightPoster({
+  posterUrl,
+  alt,
+  sizes,
+}: {
+  posterUrl: string;
+  alt: string;
+  sizes: string;
+}) {
   return (
     <ViewTransition
       name={POSTER_TRANSITION_NAME}
@@ -28,7 +36,7 @@ function FlightPoster({ posterUrl, alt }: { posterUrl: string; alt: string }) {
         alt={alt}
         fill
         className="object-cover"
-        sizes={POSTER_CARD_SIZES}
+        sizes={sizes}
         loading="eager"
         decoding="sync"
       />
@@ -44,9 +52,11 @@ function FlightPoster({ posterUrl, alt }: { posterUrl: string; alt: string }) {
 export function MovieHeroPreview({
   title,
   posterUrl,
+  sizes,
 }: {
   title: string;
   posterUrl: string;
+  sizes: string;
 }) {
   return (
     <div className="relative w-full overflow-hidden border-b border-border">
@@ -56,7 +66,11 @@ export function MovieHeroPreview({
           <div className="grid grid-cols-[88px_1fr] gap-4 sm:grid-cols-[110px_1fr]">
             <div className="relative self-start">
               <div className="aspect-[2/3] overflow-hidden rounded-sm ring-1 ring-border">
-                <FlightPoster posterUrl={posterUrl} alt={title} />
+                <FlightPoster
+                  posterUrl={posterUrl}
+                  alt={title}
+                  sizes={sizes}
+                />
               </div>
             </div>
             <div className="flex flex-col justify-end space-y-4">
@@ -86,8 +100,8 @@ interface MovieHeroProps {
   seen?: boolean;
   /** Compact layout for the details sheet (no viewport-height hero). */
   compact?: boolean;
-  /** The sheet poster is paired with a card poster (compact only). */
-  flight?: boolean;
+  /** Set when the poster pairs with a card's: its `sizes` (compact only). */
+  flightSizes?: string;
 }
 
 export function MovieHero({
@@ -97,7 +111,7 @@ export function MovieHero({
   genre,
   seen = false,
   compact = false,
-  flight = false,
+  flightSizes,
 }: MovieHeroProps) {
   const displayTitle =
     movie.originalLanguage === 'es' ? movie.originalTitle : movie.title;
@@ -150,10 +164,11 @@ export function MovieHero({
             >
               <div className="aspect-[2/3] overflow-hidden rounded-sm ring-1 ring-border">
                 {movie.posterUrl &&
-                  (compact && flight ? (
+                  (compact && flightSizes ? (
                     <FlightPoster
                       posterUrl={movie.posterUrl}
                       alt={displayTitle}
+                      sizes={flightSizes}
                     />
                   ) : (
                     <AppImage

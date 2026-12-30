@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, ViewTransition } from 'react';
+import { useState } from 'react';
 import { AppImage } from '@/components/ui/app-image';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -18,10 +18,7 @@ import type { MamMovieWithPicks } from '@/lib/validations/mam';
 import { SeenCheckButton } from '@/components/movie/seen-check-button';
 import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
 import { releaseYear } from '@/lib/utils/release-year';
-import {
-  POSTER_TRANSITION_NAME,
-  usePosterRole,
-} from '@/components/movie/movie-sheet-context';
+import { CardPoster, usePosterCard } from '@/components/movie/poster-card';
 
 interface MamMovieCardProps {
   movie: MamMovieWithPicks;
@@ -46,37 +43,26 @@ export function MamMovieCard({
   eager,
 }: MamMovieCardProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const cardId = useId();
-  const posterRole = usePosterRole(cardId, movie.id);
-
   const displayTitle =
     movie.originalLanguage === 'es' ? movie.originalTitle : movie.title;
+  const poster = usePosterCard({
+    movieId: movie.id,
+    title: displayTitle,
+    posterUrl: movie.posterUrl,
+    sizes: POSTER_CARD_SIZES,
+  });
 
   return (
-    <div
-      className="group relative flex h-full flex-col"
-      // Read by the sheet host when a link in this card is tapped.
-      data-poster-card={cardId}
-      data-poster-title={displayTitle}
-      data-poster-url={movie.posterUrl || undefined}
-    >
+    <div className="group relative flex h-full flex-col" {...poster.cardProps}>
       <div className="relative flex h-full flex-col overflow-hidden rounded-sm bg-card ring-1 ring-border transition-shadow duration-200 group-hover:z-10 group-hover:ring-primary/70">
         {/* The Poster Layer */}
         <Link href={`/mam/movie/${movie.id}`} className="block">
           <div
             className="poster-box aspect-[2/3] relative overflow-hidden bg-background"
-            // The flying poster is captured apart, which would bare the icon.
-            data-poster-flight={posterRole !== 'idle' || undefined}
+            {...poster.boxProps}
           >
-            {/* Gone while the poster is in the sheet, so the two can pair. */}
-            {!!movie.posterUrl && posterRole !== 'away' && (
-              <ViewTransition
-                name={
-                  posterRole === 'source' ? POSTER_TRANSITION_NAME : undefined
-                }
-                share="movie-poster"
-                default="none"
-              >
+            {!!movie.posterUrl && (
+              <CardPoster role={poster.role}>
                 <AppImage
                   src={posterSrc(movie.posterUrl)}
                   alt={displayTitle}
@@ -85,7 +71,7 @@ export function MamMovieCard({
                   sizes={POSTER_CARD_SIZES}
                   loading={eager ? 'eager' : undefined}
                 />
-              </ViewTransition>
+              </CardPoster>
             )}
 
             {/* Rank Badge - Minimalist style */}
