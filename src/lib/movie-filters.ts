@@ -157,6 +157,68 @@ export function cleanMovieFilters(raw: RawMovieFilters, known: KnownFilterValues
   };
 }
 
+type Option = { value: string; label: string };
+
+/**
+ * Names each active filter, in the order of the chips, with the patch that
+ * removes it. Chips and the Ctrl+K row share it, so their words cannot drift.
+ */
+export function nameMovieFilters(
+  filters: MovieFilters,
+  names: { countries: Option[]; directorNames: string[]; themes: Option[] }
+) {
+  type ListKey = 'genres' | 'countries' | 'decades' | 'directors';
+  type Named = { id: string; label: string; without: Partial<MovieFilters> };
+
+  const fromList = (key: ListKey, options: Option[]): Named[] =>
+    options
+      .filter((option) => filters[key].includes(option.value))
+      .map((option) => ({
+        id: `${key}:${option.value}`,
+        label: option.label,
+        without: { [key]: filters[key].filter((v) => v !== option.value) },
+      }));
+
+  const length = LENGTH_OPTIONS.find((option) => option.value === filters.length);
+
+  // Several stored keywords can share a name.
+  const activeThemes = names.themes.filter((theme) => filters.themes.includes(theme.value));
+  const themes = [...new Set(activeThemes.map((theme) => theme.label))].map((label): Named => {
+    const values = activeThemes.filter((t) => t.label === label).map((t) => t.value);
+    return {
+      id: `themes:${label}`,
+      label,
+      without: { themes: filters.themes.filter((v) => !values.includes(v)) },
+    };
+  });
+
+  const { yearFrom, yearTo, minMinutes, maxMinutes } = filters;
+  const single = (
+    keys: ('yearFrom' | 'yearTo' | 'minMinutes' | 'maxMinutes')[],
+    label: string
+  ): Named[] =>
+    filters[keys[0]] !== null
+      ? [{ id: keys[0], label, without: Object.fromEntries(keys.map((key) => [key, null])) }]
+      : [];
+
+  return [
+    ...fromList('genres', genreOptions(filters.genres.map((name) => ({ name })))),
+    ...fromList('countries', names.countries),
+    ...fromList('decades', DECADE_OPTIONS),
+    ...(length ? [{ id: 'length', label: length.label, without: { length: null } }] : []),
+    ...themes,
+    ...fromList(
+      'directors',
+      names.directorNames.map((name) => ({ value: name, label: name }))
+    ),
+    ...(yearFrom !== null && yearFrom === yearTo
+      ? single(['yearFrom', 'yearTo'], `Año ${yearFrom}`)
+      : [...single(['yearFrom'], `Desde ${yearFrom}`), ...single(['yearTo'], `Hasta ${yearTo}`)]),
+    ...single(['minMinutes'], `Desde ${minMinutes} min`),
+    ...single(['maxMinutes'], `Hasta ${maxMinutes} min`),
+  ];
+}
+
 /** Each value of a list counts, and so does each single value. */
 export function countMovieFilters(filters: RawMovieFilters) {
   return Object.values(filters).reduce<number>(

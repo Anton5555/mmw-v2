@@ -5,15 +5,8 @@ import { X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { FilterOption } from '@/components/ui/filter-combobox';
-import {
-  DECADE_OPTIONS,
-  genreOptions,
-  LENGTH_OPTIONS,
-  type MovieFilters,
-} from '@/lib/movie-filters';
+import { nameMovieFilters, type MovieFilters } from '@/lib/movie-filters';
 import { cn } from '@/lib/utils';
-
-type ValueKey = 'yearFrom' | 'yearTo' | 'minMinutes' | 'maxMinutes';
 
 type Chip = { id: string; label: string; icon?: ReactNode; remove: () => void };
 
@@ -48,63 +41,22 @@ export function MovieFilterChips({
   onClear: () => void;
   className?: string;
 }) {
-  type ListKey = 'genres' | 'countries' | 'decades' | 'directors';
-
-  const listChips = (key: ListKey, options: FilterOption[]): Chip[] =>
-    options
-      .filter((option) => value[key].includes(option.value))
-      .map((option) => ({
-        id: `${key}:${option.value}`,
-        label: option.label,
-        remove: () => onChange({ [key]: value[key].filter((v) => v !== option.value) }),
-      }));
-
-  const length = LENGTH_OPTIONS.find((option) => option.value === value.length);
-
-  const activeThemes = themes.filter((theme) => value.themes.includes(theme.value));
-  const themeChips = [...new Set(activeThemes.map((theme) => theme.label))].map((label) => ({
-    id: `themes:${label}`,
-    label,
-    remove: () => {
-      const values = activeThemes.filter((t) => t.label === label).map((t) => t.value);
-      onChange({ themes: value.themes.filter((v) => !values.includes(v)) });
-    },
-  }));
-
-  const valueChip = (keys: ValueKey[], label: string): Chip[] =>
-    accepted[keys[0]] !== null && value[keys[0]] === accepted[keys[0]]
-      ? [
-          {
-            id: keys[0],
-            label,
-            remove: () => onChange(Object.fromEntries(keys.map((key) => [key, null]))),
-          },
-        ]
-      : [];
-
-  const { yearFrom, yearTo, minMinutes, maxMinutes } = accepted;
+  // Years and minutes show once the server accepted what the URL has.
+  const shown = <Key extends 'yearFrom' | 'yearTo' | 'minMinutes' | 'maxMinutes'>(key: Key) =>
+    value[key] === accepted[key] ? accepted[key] : null;
 
   const chips: Chip[] = [
     ...leading,
-    ...listChips('genres', genreOptions(value.genres.map((name) => ({ name })))),
-    ...listChips('countries', countries),
-    ...listChips('decades', DECADE_OPTIONS),
-    ...(length
-      ? [{ id: 'length', label: length.label, remove: () => onChange({ length: null }) }]
-      : []),
-    ...themeChips,
-    ...listChips(
-      'directors',
-      directorNames.map((name) => ({ value: name, label: name }))
-    ),
-    ...(yearFrom !== null && yearFrom === yearTo
-      ? valueChip(['yearFrom', 'yearTo'], `Año ${yearFrom}`)
-      : [
-          ...valueChip(['yearFrom'], `Desde ${yearFrom}`),
-          ...valueChip(['yearTo'], `Hasta ${yearTo}`),
-        ]),
-    ...valueChip(['minMinutes'], `Desde ${minMinutes} min`),
-    ...valueChip(['maxMinutes'], `Hasta ${maxMinutes} min`),
+    ...nameMovieFilters(
+      {
+        ...value,
+        yearFrom: shown('yearFrom'),
+        yearTo: shown('yearTo'),
+        minMinutes: shown('minMinutes'),
+        maxMinutes: shown('maxMinutes'),
+      },
+      { countries, directorNames, themes }
+    ).map(({ id, label, without }) => ({ id, label, remove: () => onChange(without) })),
   ];
 
   if (chips.length === 0) return null;

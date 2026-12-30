@@ -277,6 +277,12 @@ Text messages (`sendMessage`) time out after 10 s, so a hung post releases its c
 
 Member names are removed from every text sent to the model, from MAM and ¿Qué veo? alike, because both go through one server file. They are the names of every account and every MAM and Top del Año participant, not only the MAM ones that "las que votó X" can filter by; if they cannot be read, nothing is sent. A lone last name shared by a member and a director is removed too: the parser already reads that director inside the app.
 
+### Ctrl+K offers ¿Qué veo? but never asks the model while typing
+
+**Verified** (user's answer, 2026-12-29, issue #232, for the scope; the rest is the approved plan). The palette searches titles as the member types, so reading each partial text with the model would spend the daily searches on half-written words and send text outside without anyone asking. Only the app's parser runs then, and its link shows only when it is sure, because the member does not see the filters before choosing it. For anything else the member chooses to ask, unless a result really has the typed text in its title: title search is fuzzy, so "scorsese" finds "Scorned", and offering to ask only with no results would hide the offer there. The link opens ¿Qué veo? with all services, not only the member's own.
+
+Rejected: listing the described movies inside the palette. The palette searches every stored movie, locked IMDB LTA candidates included, while ¿Qué veo? shows only MAM, published lists and released IMDB LTA movies; sending the member there keeps that rule in one place.
+
 ### ¿Qué veo hoy? text box: own parser first, then Gemma on Cloudflare's free plan
 
 **Verified** (user's answers, issue #215). The box had to be totally free. A parser in the app reads the phrase first; only what it cannot read goes to Gemma 4 26B on Cloudflare Workers AI (Workers Free, account with no card). The database finds the movies, so a model can only pick filters. Without the key the box still shows and uses the parser alone, which replaces the issue's "hidden when no key is set", written before the app had a parser.

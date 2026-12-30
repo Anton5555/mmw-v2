@@ -5,6 +5,7 @@ import { AppError, serverAction } from '@/lib/errors';
 import { hasMovieFilters } from '@/lib/movie-filters';
 import { loadSearchLists, readMovieFilters, readSearchText } from '@/lib/movie-text-search/server';
 import { queVeoParams } from '@/lib/que-veo-filters';
+import { serializeQueVeo } from '@/lib/searchParams';
 
 /** The ¿Qué veo hoy? filters that a member's words ask for. The text is never logged or stored. */
 export async function searchQueVeoAction(input: string) {
@@ -17,7 +18,9 @@ export async function searchQueVeoAction(input: string) {
       if (!hasMovieFilters(filters)) {
         throw new AppError('No entendimos la búsqueda. Probá con los filtros.');
       }
-      return { params: queVeoParams(filters) };
+      const params = queVeoParams(filters);
+      // `href` is for Ctrl+K, which shows all services.
+      return { params, href: serializeQueVeo('/que-veo', { ...params, disponible: 'pais' }) };
     }
   );
 }

@@ -5,7 +5,7 @@ import { getDirectorNamesByFilms, getMovieCountryCodes, getMovieKeywords } from 
 import { AppError } from '@/lib/errors';
 import { NO_MOVIE_FILTERS } from '@/lib/movie-filters';
 import { consumeRateLimit } from '@/lib/rate-limit';
-import { searchMovieText } from './index';
+import { readCertainFilters, searchMovieText } from './index';
 import { askModel, isModelConfigured } from './model';
 import { scrubParticipantNames } from './participant-names';
 
@@ -31,22 +31,34 @@ export function readSearchText(input: string) {
   return text;
 }
 
-export async function loadSearchLists() {
-  const [directors, countries, keywords, participants] = await Promise.all([
+/** What the parser needs, all cached reads. */
+async function loadParserLists() {
+  const [directors, countries, keywords] = await Promise.all([
     getDirectorNamesByFilms(),
     getMovieCountryCodes(),
     getMovieKeywords(),
-    getMamParticipants(),
   ]);
+  return { directors, countries, keywords };
+}
+
+export async function loadSearchLists() {
+  const [lists, participants] = await Promise.all([loadParserLists(), getMamParticipants()]);
   return {
-    directors,
-    countries,
-    keywords,
+    ...lists,
     participants: participants.map(({ slug, displayName, user }) => ({
       slug,
       names: [displayName, slug, user?.name ?? ''],
     })),
   };
+}
+
+/** An IMDb ID asks for no filter. */
+export const isImdbIdText = (text: string) => /^tt\d+$/i.test(text);
+
+/** For text still being typed: parser only, so nothing leaves the app or is counted. */
+export async function readTypedFilters(text: string) {
+  const year = new Date().getUTCFullYear();
+  return readCertainFilters(text, { ...(await loadParserLists()), year });
 }
 
 /** Counts one model search. If it cannot be counted, the parser answers alone. */
@@ -83,8 +95,7 @@ export async function readMovieFilters(
   text: string,
   { directors, countries, keywords }: Awaited<ReturnType<typeof loadSearchLists>>
 ) {
-  // An IMDb ID asks for no filter.
-  if (/^tt\d+$/i.test(text)) return NO_MOVIE_FILTERS;
+  if (isImdbIdText(text)) return NO_MOVIE_FILTERS;
   const year = new Date().getUTCFullYear();
   return searchMovieText(text, {
     directors,
