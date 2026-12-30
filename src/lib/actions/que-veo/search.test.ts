@@ -72,6 +72,7 @@ describe('searchQueVeoAction', () => {
         minutosMin: null,
         minutosMax: null,
       },
+      href: '/que-veo?disponible=pais&genero=Horror&pais=AR',
     });
     expect(mocks.consumeRateLimit).not.toHaveBeenCalled();
   });

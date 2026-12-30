@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NO_MOVIE_FILTERS } from '@/lib/movie-filters';
-import { searchMovieText } from './index';
+import { readCertainFilters, searchMovieText } from './index';
 import type { ModelAnswer } from './model';
-import { PHRASE_DIRECTORS } from './phrases.fixture';
+import { PHRASE_DIRECTORS, PHRASES, PHRASES_YEAR } from './phrases.fixture';
 
 const answer = (some: Partial<ModelAnswer> = {}): ModelAnswer => ({
   genres: [],
@@ -229,5 +229,51 @@ describe('searchMovieText', () => {
     });
 
     expect(filters).toEqual(only({ genres: ['Comedy'] }));
+  });
+});
+
+describe('readCertainFilters', () => {
+  const options = {
+    ...known,
+    countries: [...known.countries, 'ES', 'KR'],
+    year: PHRASES_YEAR,
+  };
+  const read = (text: string) => readCertainFilters(text, options);
+
+  it('gives the filters that ¿Qué veo? gives for a certain phrase', async () => {
+    const certain = Object.values(PHRASES)
+      .flat()
+      .flatMap(({ t }) => {
+        const filters = read(t);
+        return filters ? [{ t, filters }] : [];
+      });
+
+    expect(read('thriller coreano')).toEqual(only({ genres: ['Thriller'], countries: ['KR'] }));
+    expect(certain.length).toBeGreaterThan(20);
+    for (const { t, filters } of certain) {
+      expect(filters, t).toEqual(await searchMovieText(t, { ...options, model: null }));
+    }
+  });
+
+  it('is certain with a region only partly stored', () => {
+    expect(read('terror europeo')).toEqual(
+      only({ genres: ['Horror'], countries: ['ES', 'FR', 'GB'] })
+    );
+  });
+
+  it.each([
+    ['words left over', 'una de terror con nenes malditos'],
+    ['a typo guess', 'comdia francesa'],
+    ['nothing read', 'drive'],
+    ['a negation only the model reads', 'terror que no tenga sangre ni fantasmas tristes'],
+    ['something ruled out', 'una de miedo pero que no sea yanqui'],
+    ['a negated limit', 'una romántica pero no muy larga'],
+    ['a country no stored movie has', 'terror islandesa'],
+    ['one country of two that no stored movie has', 'terror coreana e islandesa'],
+    ['a region no stored movie comes from', 'terror escandinavo y coreano'],
+    ['a theme no stored movie has', 'terror de vampiros'],
+    ['a range the wrong way round', 'terror entre 2010 y 1990'],
+  ])('is not certain with %s', (_why, text) => {
+    expect(read(text)).toBeNull();
   });
 });

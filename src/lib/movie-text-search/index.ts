@@ -1,4 +1,9 @@
-import { cleanMovieFilters, GENRE_LABELS, type MovieFilters } from '@/lib/movie-filters';
+import {
+  cleanMovieFilters,
+  GENRE_LABELS,
+  type KnownFilterValues,
+  type MovieFilters,
+} from '@/lib/movie-filters';
 import type { ModelAnswer } from './model';
 import { normalizeText } from './normalize';
 import {
@@ -148,22 +153,8 @@ function merge(
   });
 }
 
-/**
- * Turns a member's words into movie filters. The database finds the
- * movies, so only real genres, countries, directors and keywords come out.
- */
-export async function searchMovieText(text: string, options: SearchOptions): Promise<MovieFilters> {
-  const parsed = parseQuery(text, options);
-  const answer =
-    options.model && (parsed.delicate || parsed.unread || isEmpty(parsed.read))
-      ? await options.model(text)
-      : null;
-
-  const fallback = parserFound(parsed);
-  const found: Merged = answer
-    ? merge(parsed, fallback, answer, options)
-    : { ...fallback, themes: themeKeywords(fallback) };
-
+/** The filters of what was found: only values the database has. */
+function toFilters(found: Merged, known: KnownFilterValues): MovieFilters {
   return cleanMovieFilters(
     {
       genres: found.genres,
@@ -177,6 +168,63 @@ export async function searchMovieText(text: string, options: SearchOptions): Pro
       minMinutes: found.minMinutes,
       maxMinutes: found.maxMinutes,
     },
-    options
+    known
   );
+}
+
+/** The parser alone is not enough for this text. */
+const needsModel = (parsed: ParsedQuery) =>
+  parsed.delicate || parsed.unread || isEmpty(parsed.read);
+
+/**
+ * The filters of a text the parser reads whole and for sure, or null. Never the
+ * model. Nothing may be ruled out, and no filter read may be lost on the way.
+ */
+export function readCertainFilters(
+  text: string,
+  options: Omit<SearchOptions, 'model'>
+): MovieFilters | null {
+  const parsed = parseQuery(text, options);
+  const rulesOut = Object.values(parsed.excluded).some((value) =>
+    Array.isArray(value) ? value.length > 0 : value
+  );
+  if (needsModel(parsed) || rulesOut || parsed.badRange) return null;
+
+  const { read } = parsed;
+  const filters = toFilters({ ...read, themes: themeKeywords(read) }, options);
+  const kept =
+    filters.genres.length === read.genres.length &&
+    // A region counts with any of its countries stored; a country named alone must be.
+    parsed.countryGroups.every((codes) =>
+      codes.some((code) => filters.countries.includes(code))
+    ) &&
+    filters.decades.length === read.decades.length &&
+    read.themes.every((id) =>
+      THEMES[id].keywords.some((keyword) => filters.themes.includes(keyword))
+    ) &&
+    (read.director === null || filters.directors.length > 0) &&
+    filters.yearFrom === read.yearFrom &&
+    filters.yearTo === read.yearTo &&
+    filters.minMinutes === read.minMinutes &&
+    filters.maxMinutes === read.maxMinutes;
+  return kept ? filters : null;
+}
+
+/**
+ * Turns a member's words into movie filters. The database finds the
+ * movies, so only real genres, countries, directors and keywords come out.
+ */
+export async function searchMovieText(text: string, options: SearchOptions): Promise<MovieFilters> {
+  const parsed = parseQuery(text, options);
+  const answer =
+    options.model && needsModel(parsed)
+      ? await options.model(text)
+      : null;
+
+  const fallback = parserFound(parsed);
+  const found: Merged = answer
+    ? merge(parsed, fallback, answer, options)
+    : { ...fallback, themes: themeKeywords(fallback) };
+
+  return toFilters(found, options);
 }
