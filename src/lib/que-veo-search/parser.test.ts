@@ -137,11 +137,11 @@ describe('delicate phrases', () => {
     expect(parse('no muy larga').excluded.length).toBe(true);
   });
 
-  it('keeps the clauses with no negation', () => {
+  it('reads nothing around a negation it does not know', () => {
     const { read, delicate } = parse('una argentina de los 80 aunque no me copa el romance');
 
     expect(delicate).toBe(true);
-    expect(shape(read)).toEqual(expected({ t: '', c: ['AR'], d: [1980] }));
+    expect(shape(read)).toEqual(expected({ t: '' }));
   });
 
   it('knows plurals', () => {

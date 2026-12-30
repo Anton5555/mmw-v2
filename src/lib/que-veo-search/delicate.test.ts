@@ -45,14 +45,14 @@ const horror = { genres: ['Horror'] };
 /** Phrases a review found the old rules inverting. Without a model, nothing unwanted. */
 const ROWS: Row[] = [
   ['no quiero que sea de terror', {}, {}, {}],
-  ['una comedia, no quiero que sea yanqui', comedy, comedy, comedy],
+  ['una comedia, no quiero que sea yanqui', {}, comedy, comedy],
   ['no quiero que sea vieja', {}, { yearFrom: 1980 }, { yearFrom: 1980 }],
   ['no quiero que sea larga', {}, max(120), max(120)],
   ['no quiero que sea de los 80', {}, { decades: [1990, 2000] }, { decades: ['1990', '2000'] }],
   ['no me gustaría que sea de terror', {}, {}, {}],
   ['no hace falta que sea de terror', {}, {}, {}],
   ['no quiero una peli de más de dos horas', {}, max(120), max(120)],
-  ['una comedia, nada que dure más de dos horas', comedy, { ...comedy, ...max(120) }, { ...comedy, ...max(120) }],
+  ['una comedia, nada que dure más de dos horas', {}, { ...comedy, ...max(120) }, { ...comedy, ...max(120) }],
   ['una de acción que no se pase de dos horas', {}, { ...action, ...max(120) }, { ...action, ...max(120) }],
   ['no me gustan las de más de dos horas', {}, max(120), max(120)],
   ['no tengo más de dos horas', {}, max(120), max(120)],
@@ -61,14 +61,14 @@ const ROWS: Row[] = [
   ['terror de antes de los 90', { ...horror, yearTo: 1989 }, {}, { ...horror, yearTo: 1989 }],
   ['películas anteriores a los 80', { yearTo: 1979 }, {}, { yearTo: 1979 }],
   ['una comedia hasta el 2000', { ...comedy, yearTo: 2000 }, {}, { ...comedy, yearTo: 2000 }],
-  ['el terror no me gusta, algo de acción', action, action, action],
+  ['el terror no me gusta, algo de acción', {}, action, action],
   ['las de terror no me gustan', {}, {}, {}],
   ['terror no quiero', {}, {}, {}],
-  ['odio las comedias románticas, una de acción', action, action, action],
+  ['odio las comedias románticas, una de acción', {}, action, action],
   ['detesto el terror', {}, {}, {}],
   ['me aburren los documentales', {}, {}, {}],
   ['una de terror con poca sangre', {}, horror, horror],
-  ['no estoy de humor para dramas, una comedia', comedy, comedy, comedy],
+  ['no estoy de humor para dramas, una comedia', {}, comedy, comedy],
   ['nunca vi una coreana', {}, { countries: ['KR'] }, { countries: ['KR'] }],
   ['no conozco nada de Kurosawa', {}, { director: 'Akira Kurosawa' }, { director: 'Akira Kurosawa' }],
   ['una de terror que no dé mucho miedo', {}, horror, horror],
@@ -107,6 +107,37 @@ describe('delicate phrases', () => {
 
       expect({ text, genres }).toEqual({ text, genres: [] });
     }
+  });
+
+  // Lists, refusals and dislikes a review found inverted, for every genre.
+  it.each(Object.values(GENRE_LABELS))('never gives %s from a longer rejection', (label) => {
+    for (const text of [
+      `que no sea western, ${label} o guerra`,
+      `nada de western, ${label}, guerra`,
+      `no quiero western, ${label}`,
+      `odio el western, ${label} y guerra`,
+      `${label}, mejor no`,
+      `${label}, no tengo ganas`,
+      `${label}, no me copa`,
+      `${label}, ni a palos`,
+      `${label}, western, no gracias`,
+      `me cansaron las de ${label}`,
+      `me hartó ${label}`,
+      `una comedia sin ${label}, western`,
+    ]) {
+      const { genres } = parserFound(parseQuery(text, known));
+
+      expect({ text, genres }).toEqual({ text, genres: [] });
+    }
+  });
+
+  it('keeps nothing when the model agrees there is no wish', async () => {
+    expect(await search('terror, mejor no', answer())).toEqual(NO_QUE_VEO_FILTERS);
+    expect(await search('no quiero terror, drama o guerra', answer())).toEqual(NO_QUE_VEO_FILTERS);
+  });
+
+  it('a word that is also an object property is just a word', () => {
+    expect(() => parseQuery('sin constructor, sin terror', known)).not.toThrow();
   });
 
   it('asks the model about a delicate phrase even when the parser read the rest', async () => {
@@ -168,5 +199,28 @@ describe('years and lengths', () => {
     ['excluded length', 'submarinos, que no sea larga', { minMinutes: 150 }, {}],
   ])('%s', async (_, text, reply, expected) => {
     expect(await search(text, answer(reply))).toEqual(only(expected));
+  });
+});
+
+describe('limits said in other ways', () => {
+  it.each([
+    ['tres horas como máximo', null, 180],
+    ['que dure tres horas máximo', null, 180],
+    ['dos horas y media como mucho', null, 150],
+    ['que dure como mucho tres horas', null, 180],
+    ['a lo sumo tres horas', null, 180],
+    ['dos horas mínimo', 120, null],
+    ['de dos horas o más', 120, null],
+    ['de dos horas para arriba', 120, null],
+    ['90 minutos como mínimo', 90, null],
+    ['que no dure más de 2,5 horas', null, 150],
+    ['menos de 2.5 horas', null, 150],
+    ['que dure menos de 1.5 horas', null, 90],
+    ['una comedia, no más de dos horas', null, 120],
+  ])('"%s"', (text, minMinutes, maxMinutes) => {
+    const { read, delicate } = parseQuery(text, known);
+
+    expect(read).toMatchObject({ minMinutes, maxMinutes });
+    expect(delicate).toBe(false);
   });
 });

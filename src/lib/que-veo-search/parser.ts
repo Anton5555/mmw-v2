@@ -122,11 +122,17 @@ const AMOUNT =
   '(?:(?:(una|dos|tres|cuatro|\\d) )?horas?(?: y)?(?: (media|cuarto|veinte|diez|cuarenta|\\d\\d))?|(\\d{2,3}) ?min(?:utos)?)';
 
 const LIMIT_WORDS =
-  '(mas de|mas que|mas larg[ao]s? que|arriba de|menos de|pase de|pasen de|pasar de|supere|superen|exceda|excedan|como maximo|maximo|hasta|como minimo|minimo)';
+  '(mas de|mas que|mas larg[ao]s? que|arriba de|menos de|pase de|pasen de|pasar de|supere|superen|exceda|excedan|como maximo|maximo|como mucho|a lo sumo|hasta|como minimo|minimo)';
 
 /** "que dure menos de", "de más de". Only clauses with no negation get here. */
 const LIMIT = new RegExp(
   `(?: que)?(?: sea| sean| dure| duren| dura| tenga| tengan)?(?: una| un| algo)?(?: de| que)? (?:de |dure |duren |dura )?${LIMIT_WORDS}(?: de)?(?: las| los)? ${AMOUNT}(?= )`,
+  'g'
+);
+
+/** A limit said after the amount: "tres horas como máximo", "dos horas o más". */
+const LIMIT_AFTER = new RegExp(
+  ` ${AMOUNT} (como maximo|maximo|como mucho|a lo sumo|o menos|como minimo|minimo|o mas|para arriba|en adelante)(?= )`,
   'g'
 );
 
@@ -137,29 +143,21 @@ const BARE_LENGTH = new RegExp(
 );
 
 /**
- * Words of negation or dislike. A clause that has one, and is not a simple
- * form, adds no filter. A false alarm only costs a model call, so be generous.
+ * Words of negation or dislike. Outside a few simple forms, the parser reads
+ * nothing from a phrase that has one. A false alarm only costs a model call, so
+ * be generous.
  */
 const MARKER = new RegExp(
-  '\\b(?:no|ni|sin|nada|nunca|tampoco|jamas|excepto|salvo|cero|ningun[ao]?|evit\\w+|odi(?:o|a|as|an|amos|e|ar)|paso|prohib\\w+|niego|huyo|lejos|fuera|detest\\w+|aburr\\w+|aborre\\w+|embol\\w+|hart[oa]s?|cansad[oa]s?|cans(?:e|a|an)|basta|en vez de|en lugar de|' +
+  '\\b(?:no|ni|sin|nada|nunca|tampoco|jamas|excepto|salvo|cero|ningun[ao]?|evit\\w+|odi(?:o|a|as|an|amos|e|ar)|paso|prohib\\w+|niego|huyo|lejos|fuera|detest\\w+|aburr\\w+|aborre\\w+|embol\\w+|hart(?:[oa]s?|e|an|aron)|cans(?:e|o|a|an|aron|ad[oa]s?)|basta|en vez de|en lugar de|' +
     // "menos de dos horas" is a limit, not a rejection.
     'menos(?! de (?:las |los )?(?:(?:una |dos |tres |cuatro |\\d )?horas?|\\d{2,3} ?min)))\\b|' +
     // "poca sangre", but not "un poco de" or "que dure poco".
     '(?<!\\bun )\\bpoc[oa]s? (?!de\\b)\\w'
 );
 
-/**
- * A delicate clause made only of these names nothing of its own ("terror, ni
- * loco"): it rejects the clause before it.
- */
-const REFERRING = new Set(
-  'no ni sin nada nunca tampoco jamas gracias loco loca pedo para por favor porfa quiero queremos me nos gusta gustan gustaria va eso esa ese esos esas ahi asi hoy ahora mas bien muy ya ningun ninguna concepto forma manera aguanto banco soporto puedo ver de en el la las los lo que es sea odio detesto aburre aburren harto harta cansado cansada canse basta evitar paso fuera prohibido lejos'.split(
-    ' '
-  )
-);
-
-/** The simple forms that say what they reject. Each must be the whole clause, or end it. */
+/** The simple form that says what it rejects. Read only when it ends the phrase. */
 const EXCLUSION = /^(?:(?:que )?no sean? (?:de |en )?|sin |nada de |ni )(.+)$/;
+/** Simple forms that set a maximum, wherever they are. */
 const MAX_LENGTH = new RegExp(
   `^(?:que )?no (?:(?:dure|duren) mas de|mas de|(?:pase|pasen) de)(?: las| los)? ${AMOUNT}$`
 );
@@ -196,6 +194,18 @@ const inDigits = (clause: string) =>
     )
     .replace(/\s+/g, ' ')
     .trim();
+
+/** "2,5 horas" in minutes, before its comma ends a clause. */
+const decimalHours = (text: string) =>
+  text.replace(
+    /(\d+)[.,](\d+) ?(?:horas?|hs|hrs|h)\b/gi,
+    (_match, whole: string, part: string) =>
+      `${Math.round(Number(`${whole}.${part}`) * 60)} minutos`
+  );
+
+/** The value of a phrase. Not `map[key]`: the key is what a member typed. */
+const lookup = <T>(map: Record<string, T>, key: string) =>
+  Object.hasOwn(map, key) ? map[key] : undefined;
 
 /** Drops both ends of a range that cannot be. */
 export function consistent<
@@ -235,7 +245,6 @@ export function parseQuery(
     length: false,
   };
   let limit: number | null = null;
-  let delicate = false;
   let s = '';
 
   const add = <T>(list: T[], value: T) => {
@@ -274,10 +283,9 @@ export function parseQuery(
     const part = text.replace(/^(?:(?:de|en) )?(?:(?:el|la|los|las) )?/, '');
     const word = YEAR_WORDS.exec(part)?.[1] ?? '';
     const decade = /^(?:anos )?(\d{4}|\d0)s?$/.exec(part)?.[1];
-    const theme =
-      THEME_PHRASES[part as keyof typeof THEME_PHRASES] ?? themeWords.get(part);
-    const genre = GENRE_PHRASES[part as keyof typeof GENRE_PHRASES] ?? GENRE_WORDS.get(part);
-    const country = COUNTRY_PHRASES[part as keyof typeof COUNTRY_PHRASES] ?? COUNTRY_WORDS.get(part);
+    const theme = lookup<ThemeId>(THEME_PHRASES, part) ?? themeWords.get(part);
+    const genre = lookup(GENRE_PHRASES, part) ?? GENRE_WORDS.get(part);
+    const country = lookup(COUNTRY_PHRASES, part) ?? COUNTRY_WORDS.get(part);
     const region = REGIONS.get(part);
     const director = fullNames.get(part);
 
@@ -296,45 +304,49 @@ export function parseQuery(
     return true;
   };
 
-  /** True when the whole clause is one of the simple forms, which is then applied. */
-  const simple = (clause: string) => {
+  /** "no más de dos horas", "no muy larga", "no tengo mucho tiempo". */
+  const limits = (clause: string) => {
     const length = MAX_LENGTH.exec(clause);
     if (length) limit = toMinutes(length[1], length[2], length[3]);
     else if (NOT_LONG.test(clause)) limit = 120;
     else if (NO_TIME.test(clause)) limit = 100;
-    else {
-      const things = EXCLUSION.exec(clause)?.[1].split(/ (?:ni|o) /);
-      if (!things) return false;
-      const before = structuredClone(excluded);
-      if (things.every(rejects)) return true;
-      Object.assign(excluded, before);
-      return false;
-    }
+    else return false;
     excluded.length = true;
     return true;
   };
 
-  const safe: string[] = [];
-  for (const clause of input
-    .split(/[,.;!?¡¿()\n]+/)
+  /** "sin terror ni drama", when every thing is known. */
+  const excludes = (clause: string) => {
+    const things = EXCLUSION.exec(clause)?.[1].split(/ (?:ni|o) /);
+    if (!things) return false;
+    const before = structuredClone(excluded);
+    if (things.every(rejects)) return true;
+    Object.assign(excluded, before);
+    return false;
+  };
+
+  let wishes = decimalHours(input)
+    .split(/[,.;:!?¡¿()\n]+/)
     .flatMap((part) => normalizeText(part).split(/\b(?:pero|aunque)\b/))
     .map(inDigits)
-    .filter(Boolean)) {
-    if (simple(clause)) continue;
-    if (!MARKER.test(clause)) {
-      safe.push(clause);
-      continue;
-    }
-    // "una comedia | que no dure más de dos horas": the wish, then a simple form.
-    const tail = clause.search(/ (?:que no|sin) /);
-    if (tail > 0 && !MARKER.test(clause.slice(0, tail)) && simple(clause.slice(tail + 1))) {
-      safe.push(clause.slice(0, tail));
-      continue;
-    }
-    delicate = true;
-    if (clause.split(' ').every((word) => REFERRING.has(word))) safe.pop();
+    .filter((clause) => clause && !limits(clause));
+
+  // A negation is read only at the very end: after it, "que no sea de terror,
+  // suspenso o drama" goes on rejecting, and no rule tells that from a wish.
+  const last = wishes.at(-1);
+  if (last && MARKER.test(last)) {
+    const tail = last.search(/ (?:que no|sin) /);
+    const end = last.slice(tail + 1);
+    if (excludes(last)) wishes.pop();
+    else if (tail > 0 && (limits(end) || excludes(end))) wishes[wishes.length - 1] = last.slice(0, tail);
   }
-  s = ` ${safe.join(' | ')} `;
+  const delicate = wishes.some((clause) => MARKER.test(clause));
+  if (delicate) {
+    // Still worth keeping from the model's answer.
+    wishes.forEach(excludes);
+    wishes = [];
+  }
+  s = ` ${wishes.join(' | ')} `;
 
   // Phrases that would read as age or as a genre.
   eat(/ (?:mi|mis) (?:vieja|viejo|viejos|viejas)(?= )/g);
@@ -343,6 +355,11 @@ export function parseQuery(
   // Length. Limits first: "menos de dos horas" is not a bare amount.
   eat(/ (?:que )?dure poco(?= )/g, () => {
     read.maxMinutes = 100;
+  });
+  eat(LIMIT_AFTER, (hours, extra, minutes, words) => {
+    const value = toMinutes(hours, extra, minutes);
+    if (/minimo|mas|arriba|adelante/.test(words)) read.minMinutes = value;
+    else read.maxMinutes = value;
   });
   eat(LIMIT, (words, hours, extra, minutes) => {
     const atLeast = words !== 'menos de' && /mas|arriba|pase|pasen|pasar|supere|exceda|minimo/.test(words);

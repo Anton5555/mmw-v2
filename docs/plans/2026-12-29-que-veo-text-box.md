@@ -16,7 +16,7 @@ On `/que-veo`, a member types what they feel like watching ("una de samuráis de
 ## How it works
 
 1. **Parser**, in the app: genres, countries, regions, decades, years, length, directors and common themes, with accents and small typos handled. If it reads the whole phrase, the answer is instant and nothing leaves the app.
-2. **Delicate** phrases (a word of negation or dislike outside a few simple forms such as "sin X" or "no más de N"): the parser reads only the clauses with no such word, and never guesses what was rejected.
+2. **Delicate** phrases (a word of negation or dislike outside a few simple forms such as "sin X" or "no más de N"): the parser reads nothing and the model decides.
 3. **Gemma**, when the phrase is delicate, words are left over (a typo guess counts) or nothing was found.
 4. **Merge:** for a delicate phrase Gemma's genres, countries, years, length and director replace the parser's; otherwise the parser's years, decades, length and director win. Themes come from Gemma's keywords that exist in our movies, and its genres are used only when it gives no usable theme. What a simple form excluded never comes back.
 5. After 4 seconds, on any error, at the limit or with an invalid answer: use what the parser found. If it found nothing: "No entendimos la búsqueda. Probá con los filtros."

@@ -72,11 +72,6 @@ function modelYears(
   return range ? { ...none, yearFrom: from, yearTo: to } : { ...none, decades: kept };
 }
 
-const isBlank = (answer: ModelAnswer) =>
-  Object.values(answer).every((value) =>
-    Array.isArray(value) ? value.length === 0 : !value
-  );
-
 /** Filters found in a text, with `keywords` in place of the parser's theme ids. */
 type Merged = Omit<Found, 'themes'> & { themes: string[] };
 
@@ -85,31 +80,16 @@ const themeKeywords = ({ themes }: Found): string[] =>
 
 /**
  * The parser's exact words stay, and the model fills in the rest; a typo guess
- * counts only where the model says nothing. In a delicate phrase the model
- * replaces what the parser read, except themes and the limit of a simple form.
+ * counts only where the model says nothing. In a delicate phrase the parser read
+ * only the limit of a simple form, so the model decides the rest.
  */
 function merge(
   parsed: ParsedQuery,
-  fallback: Found,
+  guesses: Found,
   answer: ModelAnswer,
   { directors, countries, keywords }: SearchOptions
 ): Merged {
-  const { excluded } = parsed;
-  const replaced = parsed.delicate && !isBlank(answer);
-  const nothing = { genres: [], countries: [], director: null };
-  const read: Found = replaced
-    ? {
-        ...parsed.read,
-        ...nothing,
-        decades: [],
-        yearFrom: null,
-        yearTo: null,
-        minMinutes: null,
-        // With a length ruled out the model's is ignored, so what was read stays.
-        maxMinutes: excluded.length ? parsed.read.maxMinutes : null,
-      }
-    : parsed.read;
-  const guesses = replaced ? nothing : fallback;
+  const { excluded, read } = parsed;
   const stored = new Set(keywords);
   // What the member ruled out never comes back from the model.
   const excludedKeywords = new Set<string>(excluded.themes.flatMap((id) => THEMES[id].keywords));
