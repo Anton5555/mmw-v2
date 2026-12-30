@@ -408,3 +408,12 @@
     animation-name: none !important;
   }
 }
+
+/* ---- Tab fade-in in IMDB LTA and Top del Año (#211) ---- */
+/* The mark is set as the tapped page arrives, so its root fades, and so does
+   what replaces a skeleton. Opacity only, so reduced motion keeps it. No fill:
+   a held opacity would leave a stacking context behind */
+[data-tab-switching] > *,
+[data-tab-switching] [data-tab-reveal] > * {
+  animation: fade-in 150ms var(--ease-out);
+}

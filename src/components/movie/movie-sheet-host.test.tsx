@@ -79,8 +79,8 @@ const cardLink = () =>
 const posters = () => document.querySelectorAll('img[alt="Metropolis"]');
 const dialog = () => screen.findByRole('dialog');
 /** nuqs writes the URL on a timer; going back before that would go too far. */
-const urlWritten = () =>
-  waitFor(() => expect(window.location.search).toBe('?movie=7'));
+const urlWritten = (search = '?movie=7') =>
+  waitFor(() => expect(window.location.search).toContain(search));
 
 const answerAtOnce = () =>
   getData.mockResolvedValue({ ok: true, data: { movie } });
@@ -97,6 +97,9 @@ afterEach(async () => {
     // nuqs batches URL writes on a timer: leave none behind.
     await act(() => vi.runOnlyPendingTimersAsync());
     vi.useRealTimers();
+  } else if (screen.queryByRole('dialog')) {
+    // The same with the real clock, or the next test starts with a sheet open.
+    await urlWritten('?movie=');
   }
   Reflect.deleteProperty(document, 'startViewTransition');
   Reflect.deleteProperty(document, 'activeViewTransition');
