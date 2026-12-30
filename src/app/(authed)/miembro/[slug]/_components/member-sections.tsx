@@ -26,7 +26,7 @@ export type MemberSeen = Awaited<ReturnType<typeof getSeenProgress>>;
  * A card with a header that folds it. Native <details>, so it works without
  * client JS and keeps the page a server component.
  */
-function SectionCard({
+export function SectionCard({
   eyebrow,
   title,
   meta,
@@ -110,7 +110,7 @@ function SeenBlock({ seen, isOwn }: { seen: MemberSeen; isOwn: boolean }) {
   );
 }
 
-function Poster({
+export function Poster({
   src,
   title,
   href,
@@ -144,7 +144,7 @@ function Poster({
 }
 
 /** One horizontal, scroll-snapping row instead of a tall grid. */
-function PosterRow({ children }: { children: ReactNode }) {
+export function PosterRow({ children }: { children: ReactNode }) {
   return (
     <div className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 [scrollbar-width:thin]">
       {children}
