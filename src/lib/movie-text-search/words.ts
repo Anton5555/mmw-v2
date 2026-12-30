@@ -167,3 +167,10 @@ export const COMMON_WORD_NAMES = new Set(
     ' '
   )
 );
+
+/** Words that ask for nothing by themselves, once the rest of a phrase is taken out. */
+export const GLUE_WORDS = new Set(
+  'a al algo de del el en la las lo los o peli pelicula peliculas pelis que quiero un una unas unos ver y'.split(
+    ' '
+  )
+);

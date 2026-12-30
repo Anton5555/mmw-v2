@@ -7,7 +7,7 @@ import {
   createLoader,
   createSerializer,
 } from 'nuqs/server';
-import { QUE_VEO_LENGTHS } from '@/lib/que-veo-filters';
+import { MOVIE_LENGTHS } from '@/lib/movie-filters';
 
 export const eventsSearchParams = {
   month: parseAsInteger.withDefault(new Date().getMonth() + 1),
@@ -16,14 +16,31 @@ export const eventsSearchParams = {
 
 export const loadEventsSearchParams = createLoader(eventsSearchParams);
 
+// Filters every movie page has besides genre, country and director, whose names differ
+const extraFilterSearchParams = {
+  decada: parseAsArrayOf(parseAsString).withDefault([]), // first year of the decade
+  duracion: parseAsStringLiteral(MOVIE_LENGTHS),
+  tema: parseAsArrayOf(parseAsString).withDefault([]), // TMDB keywords
+  desde: parseAsInteger, // exact release years
+  hasta: parseAsInteger,
+  minutosMin: parseAsInteger,
+  minutosMax: parseAsInteger,
+};
+
+// The movie filters of MAM and lists
+const catalogFilterSearchParams = {
+  genre: parseAsArrayOf(parseAsString).withDefault([]), // array of genre names
+  director: parseAsArrayOf(parseAsString).withDefault([]), // array of director names
+  country: parseAsArrayOf(parseAsString).withDefault([]), // array of country codes
+  ...extraFilterSearchParams,
+};
+
 // MAM movie search parameters - simplified to match v0 design
 export const mamMoviesSearchParams = {
   title: parseAsString.withDefault(''),
   imdb: parseAsString.withDefault(''),
   participants: parseAsArrayOf(parseAsString).withDefault([]), // array of participant slugs
-  genre: parseAsArrayOf(parseAsString).withDefault([]), // array of genre names
-  director: parseAsArrayOf(parseAsString).withDefault([]), // array of director names
-  country: parseAsArrayOf(parseAsString).withDefault([]), // array of country codes
+  ...catalogFilterSearchParams,
   disponible: parseAsStringLiteral(['pais', 'servicios'] as const), // streaming availability, no default
   page: parseAsInteger.withDefault(1),
   limit: parseAsInteger.withDefault(30),
@@ -31,6 +48,17 @@ export const mamMoviesSearchParams = {
 };
 
 export const loadMamMoviesSearchParams = createLoader(mamMoviesSearchParams);
+/** Builds MAM links that keep the filters. */
+export const serializeMam = createSerializer(mamMoviesSearchParams);
+
+// List page: title, movie filters and the seen switch
+export const listMoviesSearchParams = {
+  title: parseAsString.withDefault(''),
+  ...catalogFilterSearchParams,
+  ocultarVistas: parseAsBoolean.withDefault(false),
+};
+
+export const loadListMoviesSearchParams = createLoader(listMoviesSearchParams);
 
 // YearTop movie search parameters
 export const yearTopSearchParams = {
@@ -77,14 +105,8 @@ const queVeoSearchParams = {
   // Filters; cleaned by `cleanQueVeoFilters`
   genero: parseAsArrayOf(parseAsString).withDefault([]), // genre names
   pais: parseAsArrayOf(parseAsString).withDefault([]), // country codes
-  decada: parseAsArrayOf(parseAsString).withDefault([]), // first year of the decade
-  duracion: parseAsStringLiteral(QUE_VEO_LENGTHS),
-  tema: parseAsArrayOf(parseAsString).withDefault([]), // TMDB keywords
   director: parseAsString,
-  desde: parseAsInteger, // exact release years
-  hasta: parseAsInteger,
-  minutosMin: parseAsInteger,
-  minutosMax: parseAsInteger,
+  ...extraFilterSearchParams,
 };
 
 export const loadQueVeoSearchParams = createLoader(queVeoSearchParams);

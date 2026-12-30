@@ -41,6 +41,10 @@ export type ParsedQuery = {
   delicate: boolean;
   /** Something was left over, or matched only by a typo guess. */
   unread: boolean;
+  /** The codes of each country or region named. */
+  countryGroups: string[][];
+  /** Years or minutes the wrong way round, so left out of `read`. */
+  badRange: boolean;
 };
 
 type Excluded = Pick<Found, 'genres' | 'countries' | 'decades' | 'themes'> & {
@@ -244,11 +248,16 @@ export function parseQuery(
     years: false,
     length: false,
   };
+  const countryGroups: string[][] = [];
   let limit: number | null = null;
   let s = '';
 
   const add = <T>(list: T[], value: T) => {
     if (!list.includes(value)) list.push(value);
+  };
+  const addCountries = (codes: string[]) => {
+    countryGroups.push(codes);
+    codes.forEach((code) => add(read.countries, code));
   };
   /** Runs `fn` for every match and takes the words out. */
   const eat = (re: RegExp, fn: (...groups: string[]) => void = () => {}) => {
@@ -384,7 +393,7 @@ export function parseQuery(
     eat(new RegExp(` ${phrase}(?= )`, 'g'), () => add(read.genres, genre));
   }
   for (const [phrase, code] of Object.entries(COUNTRY_PHRASES)) {
-    eat(new RegExp(` ${phrase}(?= )`, 'g'), () => add(read.countries, code));
+    eat(new RegExp(` ${phrase}(?= )`, 'g'), () => addCountries([code]));
   }
 
   // Directors by full name.
@@ -455,11 +464,11 @@ export function parseQuery(
     const decade = DECADE_WORDS.get(word);
     if (decade !== undefined) return add(read.decades, decade);
     const region = REGIONS.get(word);
-    if (region) return region.forEach((code) => add(read.countries, code));
+    if (region) return addCountries(region);
     const genre = GENRE_WORDS.get(word);
     if (genre) return add(read.genres, genre);
     const country = COUNTRY_WORDS.get(word);
-    if (country) return add(read.countries, country);
+    if (country) return addCountries([country]);
     const theme = themeWords.get(word);
     if (theme) return add(read.themes, theme);
 
@@ -502,15 +511,17 @@ export function parseQuery(
     read.minMinutes = null;
   }
 
+  const checked = consistent({
+    ...read,
+    genres: keep(read.genres, excluded.genres),
+    countries: keep(read.countries, excluded.countries),
+    decades: keep(read.decades, excluded.decades),
+    themes: keep(read.themes, excluded.themes),
+    director: allowed(read.director),
+  });
+
   return {
-    read: consistent({
-      ...read,
-      genres: keep(read.genres, excluded.genres),
-      countries: keep(read.countries, excluded.countries),
-      decades: keep(read.decades, excluded.decades),
-      themes: keep(read.themes, excluded.themes),
-      director: allowed(read.director),
-    }),
+    read: checked,
     guesses: {
       genres: keep(guesses.genres, excluded.genres),
       countries: keep(guesses.countries, excluded.countries),
@@ -519,6 +530,10 @@ export function parseQuery(
     excluded,
     delicate,
     unread: fuzzy || leftover.length > 0,
+    countryGroups,
+    badRange: (['yearFrom', 'yearTo', 'minMinutes', 'maxMinutes'] as const).some(
+      (key) => checked[key] !== read[key]
+    ),
   };
 }
 

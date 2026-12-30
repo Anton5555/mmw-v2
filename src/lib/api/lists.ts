@@ -1,3 +1,5 @@
+import { movieFilterWhere, NO_MOVIE_FILTERS } from '@/lib/movie-filters';
+import { movieFiltersSchema } from '@/lib/validations/movie-filters';
 import { prisma } from '@/lib/db';
 import type { List, ListStatus } from '@generated/prisma/client';
 import { z } from 'zod';
@@ -45,36 +47,7 @@ export const listMoviesSchema = z.object({
   take: z.number().int().positive().default(20),
   skip: z.number().int().nonnegative().default(0),
   title: z.string().optional(),
-  // Accept both array and string for genre filter
-  genre: z.preprocess(
-    (val) => {
-      if (Array.isArray(val)) {
-        return val.join(',');
-      }
-      return val;
-    },
-    z.string().optional()
-  ),
-  // Accept both array and string for director filter
-  director: z.preprocess(
-    (val) => {
-      if (Array.isArray(val)) {
-        return val.join(',');
-      }
-      return val;
-    },
-    z.string().optional()
-  ),
-  // Accept both array and string for country filter (country codes)
-  country: z.preprocess(
-    (val) => {
-      if (Array.isArray(val)) {
-        return val.join(',');
-      }
-      return val;
-    },
-    z.string().optional()
-  ),
+  filters: movieFiltersSchema.optional(),
   // Movies to leave out (the member's own seen ids, for "Ocultar las que vi")
   excludeMovieIds: z.array(z.number().int()).optional(),
 });
@@ -100,94 +73,45 @@ async function getOwnerName(ownerId: string) {
   return owner.name;
 }
 
-export async function getListMovies({
-  listId,
-  take = 20,
-  skip = 0,
-  title,
-  genre,
-  director,
-  country,
-  excludeMovieIds,
-}: ListMoviesInput) {
-  // Parse genre filter
-  const genreNames = Array.isArray(genre)
-    ? genre.filter(Boolean)
-    : genre
-    ? genre
-        .split(',')
-        .map((g) => g.trim())
-        .filter(Boolean)
-    : [];
-
-  // Parse director filter
-  const directorNames = Array.isArray(director)
-    ? director.filter(Boolean)
-    : director
-    ? director
-        .split(',')
-        .map((d) => d.trim())
-        .filter(Boolean)
-    : [];
-
-  // Parse country filter (country codes)
-  const countryCodes = Array.isArray(country)
-    ? country.filter(Boolean)
-    : country
-    ? country
-        .split(',')
-        .map((c) => c.trim().toUpperCase())
-        .filter(Boolean)
-    : [];
-
-  // Build the where clause for movies in this list
-  const movieWhereClause: Prisma.MovieWhereInput = {
-    MovieList: {
-      some: {
-        listId,
-      },
-    },
-    ...(excludeMovieIds &&
-      excludeMovieIds.length > 0 && { id: { notIn: excludeMovieIds } }),
+/** The movies of a list that the grid's title box finds. */
+function listMovieWhere(listId: number, title?: string): Prisma.MovieWhereInput {
+  return {
+    MovieList: { some: { listId } },
     ...(title && {
       OR: [
         { title: { contains: title, mode: 'insensitive' } },
         { originalTitle: { contains: title, mode: 'insensitive' } },
       ],
     }),
-    ...(genreNames.length > 0 && {
-      genres: {
-        some: {
-          genre: {
-            name: {
-              in: genreNames,
-            },
-          },
-        },
-      },
-    }),
-    ...(directorNames.length > 0 && {
-      directors: {
-        some: {
-          director: {
-            name: {
-              in: directorNames,
-            },
-          },
-        },
-      },
-    }),
-    ...(countryCodes.length > 0 && {
-      countries: {
-        some: {
-          country: {
-            code: {
-              in: countryCodes,
-            },
-          },
-        },
-      },
-    }),
+  };
+}
+
+/**
+ * Whether the grid's title box finds a movie of the list, whatever the other
+ * filters. Not cached: it takes what a member typed.
+ */
+export async function hasListTitleMatch(listId: number, title: string) {
+  const movie = await prisma.movie.findFirst({
+    where: listMovieWhere(listId, title),
+    select: { id: true },
+  });
+  return movie !== null;
+}
+
+export async function getListMovies({
+  listId,
+  take = 20,
+  skip = 0,
+  title,
+  filters = NO_MOVIE_FILTERS,
+  excludeMovieIds,
+}: ListMoviesInput) {
+  // Build the where clause for movies in this list
+  const movieWhereClause: Prisma.MovieWhereInput = {
+    ...listMovieWhere(listId, title),
+    ...(excludeMovieIds &&
+      excludeMovieIds.length > 0 && { id: { notIn: excludeMovieIds } }),
+    AND: [movieFilterWhere(filters)],
   };
 
   const [movies, count] = await Promise.all([

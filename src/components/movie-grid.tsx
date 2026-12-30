@@ -13,6 +13,7 @@ import { removeListMovieAction } from '@/lib/actions/lists/remove-list-movie';
 import { canRemoveMovie } from '@/lib/lists/permissions';
 import type { ListStatus, Movie } from '@generated/prisma/client';
 import { posterSrc } from '@/lib/poster-src';
+import type { MovieFilters } from '@/lib/movie-filters';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -25,6 +26,9 @@ interface MovieGridProps {
   listId: number;
   hasMore: boolean;
   totalMovies: number;
+  /** The search and filters of the first page, so "load more" keeps them. */
+  title?: string;
+  filters?: MovieFilters;
   /** Ids the signed-in member saw (their own only). */
   seenIds: number[];
   /** Hide the movies the member saw (resolved on the server for load-more). */
@@ -39,6 +43,8 @@ interface MovieGridProps {
 export function MovieGrid({
   initialMovies,
   listId,
+  title,
+  filters,
   hasMore: initialHasMore,
   seenIds,
   hideSeen = false,
@@ -123,6 +129,8 @@ export function MovieGrid({
           listId,
           skip: movies.length,
           take: ITEMS_PER_PAGE,
+          title,
+          filters,
           hideSeen,
         });
 
@@ -146,7 +154,7 @@ export function MovieGrid({
     if (inView) {
       loadMore();
     }
-  }, [inView, hasMore, isLoading, listId, movies.length, hideSeen]);
+  }, [inView, hasMore, isLoading, listId, movies.length, title, filters, hideSeen]);
 
   return (
     <>

@@ -5,20 +5,22 @@ import { Film } from 'lucide-react';
 import { getCurrentSession } from '@/lib/get-session';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
 import { MamRandomMovieButton } from '@/components/mam/mam-random-movie-button';
+import { MamDescriptionButton } from '@/components/mam/description-search';
+import { isModelConfigured } from '@/lib/movie-text-search/model';
+import type { MovieFilters } from '@/lib/movie-filters';
 
 interface MovieGridProps {
   searchParams: {
     title: string;
     imdb: string;
     participants: string[];
-    genre: string[];
-    director: string[];
-    country: string[];
     disponible: 'pais' | 'servicios' | null;
     page: number;
     limit: number;
     ocultarVistas?: boolean;
   };
+  /** Cleaned and sorted: they are part of the cache key. */
+  filters: MovieFilters;
   /** The member's country and services; read by the page, never inside the cached query. */
   watchPrefs: { country: string; providerIds: number[] } | null;
 }
@@ -26,25 +28,16 @@ interface MovieGridProps {
 /** The server does not know the column count; 9 covers the widest first row. */
 const EAGER_POSTERS = 9;
 
-export async function MamMovieGrid({ searchParams, watchPrefs }: MovieGridProps) {
+export async function MamMovieGrid({
+  searchParams,
+  filters,
+  watchPrefs,
+}: MovieGridProps) {
   // Convert arrays to comma-separated strings for API
   const participantsString =
     searchParams.participants.length > 0
       ? searchParams.participants.join(',')
       : undefined;
-  const genreString =
-    searchParams.genre.length > 0
-      ? searchParams.genre.join(',')
-      : undefined;
-  const directorString =
-    searchParams.director.length > 0
-      ? searchParams.director.join(',')
-      : undefined;
-  const countryString =
-    searchParams.country.length > 0
-      ? searchParams.country.join(',')
-      : undefined;
-
   const session = await getCurrentSession();
   const seenIds = session?.user
     ? await getSeenMovieIds(session.user.id)
@@ -55,9 +48,7 @@ export async function MamMovieGrid({ searchParams, watchPrefs }: MovieGridProps)
     title: searchParams.title || undefined,
     imdb: searchParams.imdb || undefined,
     participants: participantsString,
-    genre: genreString,
-    director: directorString,
-    country: countryString,
+    filters,
     watch:
       searchParams.disponible && watchPrefs
         ? { ...watchPrefs, scope: searchParams.disponible }
@@ -77,6 +68,12 @@ export async function MamMovieGrid({ searchParams, watchPrefs }: MovieGridProps)
         <p className="text-muted-foreground">
           Intenta ajustar tus criterios de búsqueda
         </p>
+        {searchParams.title.trim() && (
+          <MamDescriptionButton
+            text={searchParams.title.trim()}
+            showPrivacyNote={isModelConfigured()}
+          />
+        )}
       </div>
     );
   }

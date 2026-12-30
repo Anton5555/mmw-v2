@@ -28,6 +28,19 @@ A comment in `src/lib/api/mam.ts` says a movie that only has special mentions do
 
 Import order and file names: [MAM_IMPORT.md](MAM_IMPORT.md). After any pick or review SQL, run `mam:refresh-scores` or ranks stay stale.
 
+## Movie filters
+
+¿Qué veo hoy?, the MAM grids (`/mam`, `/mam/my-list`, `/mam/special-mentions`) and each list share one set of filters, and they mean the same everywhere (`src/lib/movie-filters.ts`):
+
+- **Genres:** a movie must have **all** of them (Comedia and Romance is a romantic comedy).
+- **Countries, decades, themes, directors:** **any** of them. Countries are production countries, decades go by release year, themes are stored TMDB keywords.
+- **Length:** one choice, "Hasta 90 min", "Hasta 2 horas" (both include the limit) or "Más de 2 horas". Picking one replaces any exact minutes.
+- **Exact years and minutes:** both ends included. A movie with no stored length never matches a length or minutes filter.
+
+Filters only narrow a page: which movies belong to MAM, a list or a member's picks does not change, and they combine with title, IMDb ID, participant, availability and "Ocultar las que vi". Genres and countries show in Spanish. Theme, exact years and exact minutes have no control: they come from the URL (on ¿Qué veo hoy? and MAM, also from [the text box](#text-box)) and show as chips. Active filters show as removable chips under the bar, with "Quitar filtros". Unknown URL values are ignored.
+
+Filters live in the URL. MAM and lists use `genre`, `country` and `director` (several), so old links keep working; ¿Qué veo hoy? uses `genero`, `pais` and `director` (one). All three use `decada`, `duracion`, `tema`, `desde`, `hasta`, `minutosMin` and `minutosMax`.
+
 ## Year tops (Top del Año)
 
 Stored pick types: `TOP_10`, `BEST_SEEN`, `WORST_3`.
@@ -85,6 +98,8 @@ There is no per-person limit. Status changes are conditional on the current stat
 
 Listas shows all lists; open ones carry the badge **Abierta** and closed ones **En revisión**. Only `PUBLISHED` lists appear in the home lists row, the daily spotlight, and the "en listas" section of movie detail. Adding to a list only creates `Movie` rows; it never touches MAM, nominations or scores.
 
+A list page can be searched by title and narrowed with the [movie filters](#movie-filters), and "load more" keeps both. The title box also takes a description (see [Text box](#text-box)). When a list that has filters, a title or "Ocultar las que vi" on shows nothing, it offers "Buscar en MAM" and "Buscar en ¿Qué veo?" with the same movie filters. MAM also gets the title and keeps the seen movies hidden if they were. ¿Qué veo? opens with all services, keeps only the first director (it takes one), and is not offered for a title, because it has no title search.
+
 ## Vistas
 
 A member marks any movie as seen ("La vi" in the movie detail page and sheet, and an eye button on MAM and list poster cards). Unmarking deletes the row (`MovieSeen`, unique per user and movie). Year-top cards, IMDB LTA screens (other than the shared movie detail) and Oscar nominees have no seen control.
@@ -118,16 +133,22 @@ What counts as available (stored offers, in the member's country): subscription 
 
 **Seen movies are hidden by default** in every section, and on the home card. "Seen" means the member marked the movie **La vi** (`MovieSeen`) or has an `ImdbLtaRating` for it; a movie marked "No vista" (`ImdbLtaSkip`) still shows. The switch "Mostrar las que ya vi" (`mostrarVistas`, default off) shows them again. The member's own ids come from the session user and are passed into the cached queries as arguments; the MAM grid keeps its own `ocultarVistas`, which counts only "La vi". Rating a movie in IMDB LTA invalidates the `seen:<userId>` tag.
 
-**Filters** (genre, country, decade, length, and the ones the text box adds: theme, director, exact years and minutes) only narrow each section and its total: availability, seen movies and which IMDB LTA movies are released do not change, and a filter never brings back an open-lote or locked movie. Several genres mean the movie has **all** of them (Comedia and Romance is a romantic comedy), unlike the MAM genre filter, which takes any. Several countries or decades mean **any** of them; decades go by release year and countries by production country. Length is one choice: "Hasta 90 min", "Hasta 2 horas" (both include the limit) or "Más de 2 horas"; a movie with no stored length never matches it. Themes are stored TMDB keywords and mean **any** of them; director is one name; exact years and minutes include both ends, and a movie with no stored length never matches a minutes limit. Picking a length replaces any exact minutes. Filters live in the URL (`genero`, `pais`, `decada`, `duracion`, `tema`, `director`, `desde`, `hasta`, `minutosMin`, `minutosMax`; unknown values are ignored). "Ver más", the seen switch and the "todos los servicios" and "mis servicios" links keep them, and changing one returns every section to its first page. The home card is not filtered.
+**Filters** follow [Movie filters](#movie-filters). They only narrow each section and its total: availability, seen movies and which IMDB LTA movies are released do not change, and a filter never brings back an open-lote or locked movie. ¿Qué veo hoy? keeps them in the URL as `genero`, `pais`, `director` (one name), `decada`, `duracion`, `tema`, `desde`, `hasta`, `minutosMin` and `minutosMax`. "Ver más", the seen switch and the "todos los servicios" and "mis servicios" links keep them, and changing one returns every section to its first page. The home card is not filtered.
 
-**The text box** ("¿Qué tenés ganas de ver?", up to 200 characters) turns a phrase into those filters, shown as removable chips. The database finds the movies, so nothing can be invented. A new search replaces the previous filters and keeps the services scope and the seen switch. The typed text never goes in the URL, and is not stored or logged.
+**The text box** ("¿Qué tenés ganas de ver?") turns a phrase into those filters: see [Text box](#text-box). A new search replaces the previous filters and keeps the services scope and the seen switch.
+
+"Elegí por mí" picks one loaded movie from the three sections at random. The MAM grid has the same idea as the `disponible` filter (Disponible en {país} / En mis servicios). Availability is only as fresh as the watch-providers cron.
+
+## Text box
+
+On ¿Qué veo hoy? ("¿Qué tenés ganas de ver?"), in the title box of `/mam` and of each list, and from [Ctrl+K](#búsqueda-y-atajos-ctrlk), a phrase of up to 200 characters turns into [movie filters](#movie-filters), shown as removable chips. The database finds the movies, so nothing can be invented. The text is not stored or logged. On ¿Qué veo hoy? it never goes in the URL; on MAM and lists what is typed is in the URL as `title` until it is read as a description.
 
 1. The app's own parser reads the phrase first (genres, countries, regions, decades, years, length, directors and common themes, ignoring accents). If it reads everything, nothing leaves the app.
-2. The text goes to Gemma on Cloudflare Workers AI when it is delicate (see 3), when words are left over, a word matched only by a typo guess, or nothing was found, with only the lists of allowed genres and countries: no names, ids, seen movies or scores. The box says so ("Si no alcanza con nuestro buscador, el texto se procesa con Cloudflare. No se guarda."), only when the key is set.
+2. The text goes to Gemma on Cloudflare Workers AI when it is delicate (see 3), when words are left over, a word matched only by a typo guess, or nothing was found, with only the lists of allowed genres and countries: no member names, ids, seen movies or scores. On ¿Qué veo hoy? the box says so ("Si no alcanza con nuestro buscador, el texto se procesa con Cloudflare. No se guarda."), only when the key is set; MAM and lists have their own line, below.
 3. The parser barely interprets negation. A phrase with a word of negation or dislike ("no", "ni", "sin", "nada", "menos", "odio", "poca"...) is delicate, and the parser reads no filter from it. The exceptions are simple forms. "Que no sea [de] X", "sin X", "nada de X" and "ni X" (X is a genre, country, theme, director, decade, age or length, joined by "ni"/"o") exclude X, only at the very end of the phrase and with no other negation: "una comedia que no sea francesa". "Que no dure más de N", "no más de N", "no pase de N", "no muy larga" (120) and "no tengo mucho tiempo" or "poco tiempo" (100) set a maximum.
 4. For a delicate phrase the model decides everything, except that what a simple form excluded never comes back and a maximum it set wins. An empty answer means no filter.
 5. Otherwise what the parser read exactly stays: its years, decades, length and director win, and countries it read are not widened. In both cases themes are the parser's plus up to three of the model's keywords that some movie has, and the model's genres count only when it gives no such keyword. A typo guess counts only where the model says nothing about it. The model's years beat its decades, more than three decades are a range, and a range whose ends are the wrong way round (years or minutes) is dropped.
-6. Each member gets 20 model searches per 24 hours (`que-veo-search:<userId>` in `appRateLimit`); only searches that need the model count. Over the limit or when it cannot be checked, after 8 seconds, on any error, on an invalid answer or with no key set, the app uses what the parser found, including a typo guess only for a word of six letters or more that is one letter off. If nothing was found: "No entendimos la búsqueda. Probá con los filtros."
+6. Each member gets 20 model searches per 24 hours for the whole app, ¿Qué veo hoy? (Ctrl+K included), MAM and lists together (`que-veo-search:<userId>` in `appRateLimit`); only searches that need the model count. Over the limit or when it cannot be checked, after 8 seconds, on any error, on an invalid answer or with no key set, the app uses what the parser found, including a typo guess only for a word of six letters or more that is one letter off. If nothing was found: "No entendimos la búsqueda. Probá con los filtros."
 
 Limits of the box:
 
@@ -141,7 +162,23 @@ Limits of the box:
 - A theme needs a stored keyword, and one word can add a filter the member did not mean; the chip removes it.
 - Cloudflare's free allowance is 10,000 neurons a day for the whole club (about 5 per search). Over it, searches fall back to the parser.
 
-"Elegí por mí" picks one loaded movie from the three sections at random. The MAM grid has the same idea as the `disponible` filter (Disponible en {país} / En mis servicios). Availability is only as fresh as the watch-providers cron.
+**On MAM** the title box keeps filtering by title or IMDb ID while the member types (that text is in the URL as `title`, as always), and nothing else is read. A description is read only on purpose: with Enter, or with the button "Buscar «…» como descripción" of an empty result.
+
+- The server first looks for a MAM movie that the title search finds, whatever the other filters. If there is one, the title search stays and nothing is sent anywhere (from the button, a notice says that other filters hide it).
+- Otherwise what was understood replaces the movie filters and the participants, empties the title and IMDb ID boxes and closes the phone filter drawer. "Ocultar las que vi" and availability stay unless the text sets them.
+- Read inside the app and removed before anything else: "que no vi", "que no haya visto" and "sin ver" turn on "Ocultar las que vi"; "en mis servicios" (and "que tenga en mis servicios") picks "En mis servicios", only for a member who picked services; "las que votó X", "las que eligió X" and "de la lista de X" set the participant filter, where X is a participant's display name, slug or linked user's name in full, ignoring accents and case. An unknown name is ignored.
+- The privacy line ("Si buscás por descripción y no alcanza con nuestro buscador, el texto se procesa con Cloudflare.") shows only when the key is set: under the desktop bar while the title box has text, always under the title box in the phone drawer, and by the button of the empty result on phones.
+- A text that is only an IMDb ID is never read as a description ("No entendimos la búsqueda. Probá con los filtros."): it is not sent and not counted. The same on ¿Qué veo hoy?.
+- A late answer is ignored if the member picked a filter or cleared the search meanwhile.
+- "Mi lista", special mentions and participant pages keep the title search alone.
+
+**On a list** the box works as on MAM (Enter or the button, never while typing; the same privacy line), with these differences:
+
+- "Title matches" means a movie of this list, whatever the other filters. A title found only in another list does not count.
+- "Que no vi", "que no haya visto" and "sin ver" turn on "Ocultar las que vi". Lists have no participant or availability filter, so "las que votó X" (and the other forms) and "en mis servicios" are taken out of the text and ignored. If nothing else is left: "No entendimos la búsqueda. Probá con los filtros."
+- The app adds nothing about the list to what the model gets (not its name, id or movies): only the typed text, without member names. A list name the member types is ordinary text, except right after "de la lista de", where the next word is dropped as an unknown name ("de la lista de terror" loses "terror").
+
+**Member names never reach the model**, from any page. The names are those of every account (name and slug, banned ones too), every MAM participant and every Top del Año participant (display name and slug). Taken out of what is sent: each word of a name and its "s" or "es" plural, two or more words of one name written together, and words that together spell a name word, unless they are part of a director's full name. If the names cannot be read, nothing is sent and the parser answers alone. A text with nothing left to ask is not sent and not counted.
 
 ## Home
 
@@ -328,8 +365,12 @@ When starting a draft, the admin can pick a member to host it (**Quién conduce*
 ## Búsqueda y atajos (Ctrl+K)
 
 - Ctrl+K / Cmd+K opens a palette on every signed-in page. In the top bar it is a "Buscar…" pill with a `Ctrl K` / `⌘K` badge from `lg` up, and a magnifier icon below. It searches only `Movie` rows already in the app (MAM, lists, year tops, IMDB LTA, Oscar nominees); it never calls TMDB and never imports.
-- Matches title, original title (substring, accent and one-typo tolerant) or an exact IMDb id. Minimum 2 characters, 10 results.
+- Matches title, original title (substring, accent and one-typo tolerant) or an exact IMDb id. Minimum 2 characters, 10 results. It takes up to 200 characters, like the text box, and titles are matched on the first 100.
 - Results carry poster, title, year and one tag (`MAM #n` or `En listas`). They never carry IMDB LTA data: no scores, counts, ranks or nomination tags.
+- Under the titles, one row can lead to ¿Qué veo hoy?, always showing all services (`disponible=pais`). While the member types, only the [text box](#text-box) parser runs: no model, nothing leaves the app and no search is counted.
+  - "Buscar: Suspenso · Corea del Sur" shows when the parser read the whole text for sure: nothing left over, no typo guess, nothing ruled out and no filter lost (a country no movie comes from or a range the wrong way round counts as lost; a region needs only some of its countries). It names the filters as the chips do, and can show along with title matches.
+  - "Buscar «…» en ¿Qué veo?" shows when the parser is not sure and no result has the typed text inside its title or original title, ignoring accents and case: look-alikes ("Scorned" for "scorsese") do not hide it. Only choosing it reads the text as the ¿Qué veo hoy? box does (member names removed, same daily limit, and the Cloudflare note when the key is set). The text never goes in the URL. If nothing is understood the palette stays open and says so. It is not offered for one word under 4 letters.
+  - An IMDb id has no row, and if the parser's lists cannot be read, or are not ready 150 ms after the titles, there is none. The row is not highlighted by default while a title, shortcut or list matches. The palette never lists the movies of a description.
 - With nothing typed the palette lists shortcuts ("Ir a"): Mis picks del MAM (only for a MAM participant), Lote actual de IMDB LTA (only while the phase is `RATING_OPEN`, when there is a batch to rate), Revisar (IMDB LTA), Mi Top del Año, Mis predicciones (Oscalos), then every sidebar section. Typing filters them (accent and case insensitive, from 1 character) and adds "Listas" and "Películas". Lists are every list the `/lists` index shows, whatever its status; `OPEN` ones carry an "Abierta" tag. Admin pages are not listed.
 - The palette context (`getPaletteContextAction`) carries list id, name and status, whether the user is a MAM participant, and whether the IMDB LTA phase is `RATING_OPEN`. Phase only: no scores, counts or batch movies.
 - Opening a result shows the shared movie sheet. When the sheet is opened on a page whose context is MAM or a list (pages with no context of their own, such as `/home`, `/calendar` and `/oscars`, use the MAM kind) and the movie does not belong to that context, "Abrir página completa" goes to its primary home: MAM (if it has picks), first published list, year tops, IMDB LTA, else `/year-tops/movie/[id]`. `/year-tops` and `/imdb-lta` pages keep their own route, since both accept any movie. A movie whose only home is an IMDB LTA nomination links to `/imdb-lta/movie/[id]`; that reveals pool membership only, never scores or counts. Ctrl/Cmd+Enter goes to that page directly.

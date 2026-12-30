@@ -7,6 +7,7 @@ import {
 import { titleSearchWhere } from '@/lib/api/movie-search';
 import { Prisma } from '@generated/prisma/client';
 import { availabilityWhere } from '@/lib/api/watch-availability';
+import { movieFilterWhere, NO_MOVIE_FILTERS } from '@/lib/movie-filters';
 
 /**
  * Get all countries that have at least one MAM movie (`mamTotalPicks > 0`),
@@ -85,9 +86,7 @@ export async function getMamMovies(query: MamMovieQuery) {
     title,
     imdb,
     participants,
-    genre,
-    director,
-    country,
+    filters = NO_MOVIE_FILTERS,
     page,
     limit,
     excludeMovieIds,
@@ -103,36 +102,6 @@ export async function getMamMovies(query: MamMovieQuery) {
     ? participants
         .split(',')
         .map((slug) => slug.trim())
-        .filter(Boolean)
-    : [];
-
-  // Parse genre filter
-  const genreNames = Array.isArray(genre)
-    ? genre.filter(Boolean)
-    : genre
-    ? genre
-        .split(',')
-        .map((g) => g.trim())
-        .filter(Boolean)
-    : [];
-
-  // Parse director filter
-  const directorNames = Array.isArray(director)
-    ? director.filter(Boolean)
-    : director
-    ? director
-        .split(',')
-        .map((d) => d.trim())
-        .filter(Boolean)
-    : [];
-
-  // Parse country filter (country codes)
-  const countryCodes = Array.isArray(country)
-    ? country.filter(Boolean)
-    : country
-    ? country
-        .split(',')
-        .map((c) => c.trim().toUpperCase())
         .filter(Boolean)
     : [];
 
@@ -153,42 +122,9 @@ export async function getMamMovies(query: MamMovieQuery) {
         },
       },
     }),
-    ...(title && { AND: [titleSearchWhere(title)] }),
+    AND: [movieFilterWhere(filters), ...(title ? [titleSearchWhere(title)] : [])],
     ...(imdb && {
       imdbId: { contains: imdb, mode: 'insensitive' },
-    }),
-    ...(genreNames.length > 0 && {
-      genres: {
-        some: {
-          genre: {
-            name: {
-              in: genreNames,
-            },
-          },
-        },
-      },
-    }),
-    ...(directorNames.length > 0 && {
-      directors: {
-        some: {
-          director: {
-            name: {
-              in: directorNames,
-            },
-          },
-        },
-      },
-    }),
-    ...(countryCodes.length > 0 && {
-      countries: {
-        some: {
-          country: {
-            code: {
-              in: countryCodes,
-            },
-          },
-        },
-      },
     }),
   };
 
@@ -257,6 +193,18 @@ export async function getMamMovies(query: MamMovieQuery) {
       hasPrevPage,
     },
   };
+}
+
+/**
+ * Whether the grid's title box finds a MAM movie, whatever the other filters.
+ * Not cached: it takes what a member typed.
+ */
+export async function hasMamTitleMatch(title: string) {
+  const movie = await prisma.movie.findFirst({
+    where: { mamTotalPicks: { gt: 0 }, ...titleSearchWhere(title) },
+    select: { id: true },
+  });
+  return movie !== null;
 }
 
 /**
@@ -342,7 +290,7 @@ export async function getUserMamPicks(userId: string, query: MamMovieQuery) {
   // Validate the query parameters
   const validatedQuery = mamMovieQuerySchema.parse(query);
 
-  const { title, imdb, genre, director, country, page, limit } = validatedQuery;
+  const { title, imdb, filters = NO_MOVIE_FILTERS, page, limit } = validatedQuery;
 
   const skip = (page - 1) * limit;
 
@@ -366,36 +314,6 @@ export async function getUserMamPicks(userId: string, query: MamMovieQuery) {
     };
   }
 
-  // Parse genre filter
-  const genreNames = Array.isArray(genre)
-    ? genre.filter(Boolean)
-    : genre
-    ? genre
-        .split(',')
-        .map((g) => g.trim())
-        .filter(Boolean)
-    : [];
-
-  // Parse director filter
-  const directorNames = Array.isArray(director)
-    ? director.filter(Boolean)
-    : director
-    ? director
-        .split(',')
-        .map((d) => d.trim())
-        .filter(Boolean)
-    : [];
-
-  // Parse country filter (country codes)
-  const countryCodes = Array.isArray(country)
-    ? country.filter(Boolean)
-    : country
-    ? country
-        .split(',')
-        .map((c) => c.trim().toUpperCase())
-        .filter(Boolean)
-    : [];
-
   // Build the where clause for movies that have picks from this participant
   // Exclude special mentions from user's personal list
   const whereClause: Prisma.MovieWhereInput = {
@@ -405,42 +323,9 @@ export async function getUserMamPicks(userId: string, query: MamMovieQuery) {
         isSpecialMention: false, // Exclude special mentions from personal list
       },
     },
-    ...(title && { AND: [titleSearchWhere(title)] }),
+    AND: [movieFilterWhere(filters), ...(title ? [titleSearchWhere(title)] : [])],
     ...(imdb && {
       imdbId: { contains: imdb, mode: 'insensitive' },
-    }),
-    ...(genreNames.length > 0 && {
-      genres: {
-        some: {
-          genre: {
-            name: {
-              in: genreNames,
-            },
-          },
-        },
-      },
-    }),
-    ...(directorNames.length > 0 && {
-      directors: {
-        some: {
-          director: {
-            name: {
-              in: directorNames,
-            },
-          },
-        },
-      },
-    }),
-    ...(countryCodes.length > 0 && {
-      countries: {
-        some: {
-          country: {
-            code: {
-              in: countryCodes,
-            },
-          },
-        },
-      },
     }),
   };
 
@@ -548,8 +433,14 @@ export async function getSpecialMentions(query: MamMovieQuery) {
   // Validate the query parameters
   const validatedQuery = mamMovieQuerySchema.parse(query);
 
-  const { title, imdb, participants, genre, director, country, page, limit } =
-    validatedQuery;
+  const {
+    title,
+    imdb,
+    participants,
+    filters = NO_MOVIE_FILTERS,
+    page,
+    limit,
+  } = validatedQuery;
 
   const skip = (page - 1) * limit;
 
@@ -560,36 +451,6 @@ export async function getSpecialMentions(query: MamMovieQuery) {
     ? participants
         .split(',')
         .map((slug) => slug.trim())
-        .filter(Boolean)
-    : [];
-
-  // Parse genre filter
-  const genreNames = Array.isArray(genre)
-    ? genre.filter(Boolean)
-    : genre
-    ? genre
-        .split(',')
-        .map((g) => g.trim())
-        .filter(Boolean)
-    : [];
-
-  // Parse director filter
-  const directorNames = Array.isArray(director)
-    ? director.filter(Boolean)
-    : director
-    ? director
-        .split(',')
-        .map((d) => d.trim())
-        .filter(Boolean)
-    : [];
-
-  // Parse country filter (country codes)
-  const countryCodes = Array.isArray(country)
-    ? country.filter(Boolean)
-    : country
-    ? country
-        .split(',')
-        .map((c) => c.trim().toUpperCase())
         .filter(Boolean)
     : [];
 
@@ -609,42 +470,9 @@ export async function getSpecialMentions(query: MamMovieQuery) {
         }),
       },
     },
-    ...(title && { AND: [titleSearchWhere(title)] }),
+    AND: [movieFilterWhere(filters), ...(title ? [titleSearchWhere(title)] : [])],
     ...(imdb && {
       imdbId: { contains: imdb, mode: 'insensitive' },
-    }),
-    ...(genreNames.length > 0 && {
-      genres: {
-        some: {
-          genre: {
-            name: {
-              in: genreNames,
-            },
-          },
-        },
-      },
-    }),
-    ...(directorNames.length > 0 && {
-      directors: {
-        some: {
-          director: {
-            name: {
-              in: directorNames,
-            },
-          },
-        },
-      },
-    }),
-    ...(countryCodes.length > 0 && {
-      countries: {
-        some: {
-          country: {
-            code: {
-              in: countryCodes,
-            },
-          },
-        },
-      },
     }),
   };
 

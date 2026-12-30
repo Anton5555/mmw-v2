@@ -1,11 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import ReactCountryFlag from 'react-country-flag';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { FilterCombobox } from '@/components/ui/filter-combobox';
+import { FilterCombobox, type FilterOption } from '@/components/ui/filter-combobox';
 import {
   Drawer,
   DrawerContent,
@@ -13,21 +12,30 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
-import {
-  Search,
-  Users,
-  X,
-  SlidersHorizontal,
-  Film,
-  User,
-  Globe2,
-} from 'lucide-react';
+import { Loader2, Search, Users, X, SlidersHorizontal } from 'lucide-react';
 import {
   ParticipantAvatar,
   getParticipantDisplayName,
 } from './participant-avatar';
 import { useMamMoviesParams } from '@/lib/hooks/useMamMoviesParams';
 import { AvailabilityFilter } from '@/components/mam/availability-filter';
+import {
+  DESCRIPTION_PLACEHOLDER,
+  descriptionBoxProps,
+  DescriptionPrivacyNote,
+  type DescriptionBox,
+} from '@/components/description-search';
+import { useMamDescriptionSearch } from '@/components/mam/description-search';
+import { MovieFilterChips } from '@/components/movie-filter-chips';
+import { MovieFilterSelects } from '@/components/movie-filter-selects';
+import { catalogParams, catalogRawFilters } from '@/lib/catalog-filters';
+import {
+  countMovieFilters,
+  genreOptions,
+  NO_MOVIE_FILTERS,
+  type MovieFilters,
+} from '@/lib/movie-filters';
+import { cn } from '@/lib/utils';
 
 interface Participant {
   id: number;
@@ -50,86 +58,52 @@ interface Director {
   name: string;
 }
 
-interface Country {
-  code: string;
-  name: string;
-}
-
 interface MamMovieFiltersProps {
   participants: Participant[];
   genres: Genre[];
   directors: Director[];
-  countries: Country[];
+  /** Named on the server, see `countryOptions`. */
+  countries: FilterOption[];
+  /** The URL filters the server accepted. */
+  accepted: MovieFilters;
+  /** The stored keywords in the URL, with their names. */
+  themes: FilterOption[];
   /** Only the MAM page filters by availability; omit on pages that don't (the control is hidden). */
   watchCountry?: string | null;
   hasServices?: boolean;
+  /** Only the MAM page reads the title box as a description on Enter. */
+  descriptionSearch?: boolean;
+  /** Say that a description may leave the app (only when the model is set up). */
+  showPrivacyNote?: boolean;
 }
 
 function FiltersContent({
+  descriptionBox,
+  showPrivacyNote,
   participants,
   genres,
   directors,
   countries,
   watchCountry,
   hasServices,
+  value,
+  onChange,
   params,
   setParams,
 }: {
+  descriptionBox?: DescriptionBox;
+  showPrivacyNote: boolean;
   participants: Participant[];
-  genres: Genre[];
-  directors: Director[];
-  countries: Country[];
+  genres: FilterOption[];
+  directors: FilterOption[];
+  countries: FilterOption[];
   watchCountry: string | null;
   hasServices: boolean;
-  params: {
-    title: string;
-    imdb: string;
-    participants: string[];
-    genre: string[];
-    director: string[];
-    country: string[];
-    disponible: 'pais' | 'servicios' | null;
-    page: number;
-    limit: number;
-  };
-  setParams: (
-    updates: Partial<{
-      title: string | null;
-      imdb: string | null;
-      participants: string[] | null;
-      genre: string[] | null;
-      director: string[] | null;
-      country: string[] | null;
-      disponible: 'pais' | 'servicios' | null;
-      page: number;
-      limit: number;
-    }>,
-  ) => void;
+  value: MovieFilters;
+  onChange: (patch: Partial<MovieFilters>) => void;
+  params: ReturnType<typeof useMamMoviesParams>['params'];
+  setParams: ReturnType<typeof useMamMoviesParams>['setParams'];
 }) {
-  // Get selected participants for display
-  const selectedParticipants = participants.filter((p) =>
-    params.participants.includes(p.slug),
-  );
-
-  // Get selected genres for display
-  const selectedGenres = genres.filter((g) => params.genre.includes(g.name));
-
-  // Get selected directors for display
-  const selectedDirectors = directors.filter((d) =>
-    params.director.includes(d.name),
-  );
-
-  // Get selected countries for display
-  const selectedCountries = countries.filter((c) =>
-    params.country.includes(c.code),
-  );
-
-  const hasAnyFilters =
-    selectedParticipants.length > 0 ||
-    selectedGenres.length > 0 ||
-    selectedDirectors.length > 0 ||
-    selectedCountries.length > 0;
-
   return (
     <div className="space-y-8 pb-10">
       {/* Section: Text Search */}
@@ -137,12 +111,13 @@ function FiltersContent({
         <label className="text-sm text-zinc-400">
           Búsqueda directa
         </label>
-        <div className="grid grid-cols-2 gap-2">
+        <div className={cn('grid gap-2', !descriptionBox && 'grid-cols-2')}>
           <Input
-            placeholder="Título"
+            placeholder={descriptionBox ? DESCRIPTION_PLACEHOLDER : 'Título'}
             className="bg-zinc-800/50 border-0 rounded-xl h-12 text-sm"
             value={params.title}
             onChange={(e) => setParams({ title: e.target.value, page: 1 })}
+            {...descriptionBox}
           />
           <Input
             placeholder="IMDB ID"
@@ -151,6 +126,12 @@ function FiltersContent({
             onChange={(e) => setParams({ imdb: e.target.value, page: 1 })}
           />
         </div>
+        {descriptionBox && showPrivacyNote && <DescriptionPrivacyNote />}
+        {descriptionBox && (
+          <p role="status" className="text-xs text-zinc-400 empty:sr-only">
+            {descriptionBox.readOnly ? 'Buscando…' : ''}
+          </p>
+        )}
       </div>
 
       {watchCountry && (
@@ -191,184 +172,16 @@ function FiltersContent({
             />
           </div>
 
-          {/* Géneros */}
-          <div className="flex items-center justify-between p-1 bg-zinc-800/30 rounded-2xl border border-border/60">
-            <FilterCombobox
-              options={genres.map((g) => ({
-                value: g.name,
-                label: g.name,
-              }))}
-              selected={params.genre}
-              onChange={(values) => {
-                setParams({ genre: values, page: 1 });
-              }}
-              placeholder="Buscar géneros..."
-              emptyMessage="No se encontraron géneros."
-              groupLabel="Géneros"
-              icon={<Film className="h-4 w-4" />}
-              className="w-full justify-start h-12 border-0"
-            />
-          </div>
-
-          {/* Directores */}
-          <div className="flex items-center justify-between p-1 bg-zinc-800/30 rounded-2xl border border-border/60">
-            <FilterCombobox
-              options={directors.map((d) => ({
-                value: d.name,
-                label: d.name,
-              }))}
-              selected={params.director}
-              onChange={(values) => {
-                setParams({ director: values, page: 1 });
-              }}
-              placeholder="Buscar directores..."
-              emptyMessage="No se encontraron directores."
-              groupLabel="Directores"
-              icon={<User className="h-4 w-4" />}
-              className="w-full justify-start h-12 border-0"
-            />
-          </div>
-
-          {/* Países */}
-          <div className="flex items-center justify-between p-1 bg-zinc-800/30 rounded-2xl border border-border/60">
-            <FilterCombobox
-              options={countries.map((c) => ({
-                value: c.code,
-                label: c.name,
-              }))}
-              selected={params.country}
-              onChange={(values) => {
-                setParams({ country: values, page: 1 });
-              }}
-              placeholder="Buscar países..."
-              emptyMessage="No se encontraron países."
-              groupLabel="Países"
-              icon={<Globe2 className="h-4 w-4" />}
-              className="w-full justify-start h-12 border-0"
-            />
-          </div>
+          <MovieFilterSelects
+            value={value}
+            genres={genres}
+            directors={directors}
+            countries={countries}
+            onChange={onChange}
+            inDrawer
+          />
         </div>
       </div>
-
-      {/* Active Badges Summary */}
-      {hasAnyFilters && (
-        <div className="pt-4 border-t border-border/60">
-          <div className="flex flex-wrap gap-2">
-            {selectedParticipants.map((participant) => (
-              <Badge
-                key={participant.id}
-                variant="secondary"
-                className="flex items-center gap-1 bg-white/5 text-zinc-400"
-              >
-                <ParticipantAvatar participant={participant} size="sm" />
-                <span className="text-xs">
-                  {getParticipantDisplayName(participant)}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Quitar filtro"
-                  className="-my-1 -mr-1.5 ml-0.5 size-7 rounded-sm p-0 pointer-coarse:size-8"
-                  onClick={() => {
-                    setParams({
-                      participants: params.participants.filter(
-                        (s) => s !== participant.slug,
-                      ),
-                      page: 1,
-                    });
-                  }}
-                >
-                  <X className="size-3.5" />
-                </Button>
-              </Badge>
-            ))}
-
-            {selectedGenres.map((genre) => (
-              <Badge
-                key={genre.id}
-                variant="secondary"
-                className="flex items-center gap-1 bg-white/5 text-zinc-400"
-              >
-                <span className="text-xs">{genre.name}</span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Quitar filtro"
-                  className="-my-1 -mr-1.5 ml-0.5 size-7 rounded-sm p-0 pointer-coarse:size-8"
-                  onClick={() => {
-                    setParams({
-                      genre: params.genre.filter((g) => g !== genre.name),
-                      page: 1,
-                    });
-                  }}
-                >
-                  <X className="size-3.5" />
-                </Button>
-              </Badge>
-            ))}
-
-            {selectedDirectors.map((director) => (
-              <Badge
-                key={director.id}
-                variant="secondary"
-                className="flex items-center gap-1 bg-white/5 text-zinc-400"
-              >
-                <span className="text-xs">{director.name}</span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Quitar filtro"
-                  className="-my-1 -mr-1.5 ml-0.5 size-7 rounded-sm p-0 pointer-coarse:size-8"
-                  onClick={() => {
-                    setParams({
-                      director: params.director.filter(
-                        (d) => d !== director.name,
-                      ),
-                      page: 1,
-                    });
-                  }}
-                >
-                  <X className="size-3.5" />
-                </Button>
-              </Badge>
-            ))}
-
-            {selectedCountries.map((country) => (
-              <Badge
-                key={country.code}
-                variant="secondary"
-                className="flex items-center gap-1 bg-white/5 text-zinc-400"
-              >
-                <ReactCountryFlag
-                  countryCode={country.code}
-                  svg
-                  className="rounded-[2px] shadow-sm"
-                  style={{
-                    width: '1rem',
-                    height: '0.75rem',
-                  }}
-                  aria-label={country.name}
-                />
-                <span className="text-xs">{country.name}</span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Quitar filtro"
-                  className="-my-1 -mr-1.5 ml-0.5 size-7 rounded-sm p-0 pointer-coarse:size-8"
-                  onClick={() => {
-                    setParams({
-                      country: params.country.filter((c) => c !== country.code),
-                      page: 1,
-                    });
-                  }}
-                >
-                  <X className="size-3.5" />
-                </Button>
-              </Badge>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -378,32 +191,68 @@ export function MamMovieFilters({
   genres,
   directors,
   countries,
+  accepted,
+  themes,
   watchCountry = null,
   hasServices = false,
+  descriptionSearch = false,
+  showPrivacyNote = false,
 }: MamMovieFiltersProps) {
   const { params, setParams } = useMamMoviesParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { search, isPending } = useMamDescriptionSearch();
+
+  const descriptionBox = descriptionSearch
+    ? descriptionBoxProps({
+        search,
+        isPending,
+        onTrimmedTitle: (title) => void setParams({ title, page: 1 }),
+        onDescription: () => setDrawerOpen(false),
+      })
+    : undefined;
+
+  const value = catalogRawFilters(params);
+  const onChange = (patch: Partial<MovieFilters>) =>
+    void setParams({ ...catalogParams({ ...value, ...patch }), page: 1 });
+
+  const genreList = genreOptions(genres);
+  const directorList = directors.map((d) => ({ value: d.name, label: d.name }));
+
+  const participantChips = participants
+    .filter((p) => params.participants.includes(p.slug))
+    .map((participant) => ({
+      id: `participant:${participant.slug}`,
+      label: getParticipantDisplayName(participant),
+      icon: <ParticipantAvatar participant={participant} size="sm" />,
+      remove: () =>
+        void setParams({
+          participants: params.participants.filter((s) => s !== participant.slug),
+          page: 1,
+        }),
+    }));
 
   // Count active filters for badge
   const activeFiltersCount =
     (params.title ? 1 : 0) +
     (params.imdb ? 1 : 0) +
     params.participants.length +
-    params.genre.length +
-    params.director.length +
-    params.country.length +
+    countMovieFilters(accepted) +
     (params.disponible ? 1 : 0);
 
   const filtersContent = (
     <FiltersContent
       participants={participants}
-      genres={genres}
-      directors={directors}
+      genres={genreList}
+      directors={directorList}
       countries={countries}
       watchCountry={watchCountry}
       hasServices={hasServices}
+      value={value}
+      onChange={onChange}
       params={params}
       setParams={setParams}
+      descriptionBox={descriptionBox}
+      showPrivacyNote={showPrivacyNote}
     />
   );
 
@@ -440,22 +289,62 @@ export function MamMovieFilters({
 
       {/* Desktop: Multi-Select Command Bar */}
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top,0px))] z-20 mb-8 hidden md:block">
-        <div className="flex items-center gap-3 rounded-sm border border-border bg-card p-2 px-5">
-          <Search className="w-5 h-5 text-muted-foreground shrink-0" />
-          {/* Main Search Input */}
-          <Input
-            placeholder="Buscar por título o IMDB..."
-            value={params.title}
-            onChange={(e) => {
-              setParams({ title: e.target.value, page: 1 });
-            }}
-            className="bg-transparent border-0 focus-visible:ring-0 text-white placeholder:text-muted-foreground w-48 text-sm h-8"
-          />
+        <div className="space-y-2 rounded-sm border border-border bg-card px-5 py-2">
+          <div className="flex items-center gap-3">
+            {isPending ? (
+              <Loader2 className="w-5 h-5 text-muted-foreground shrink-0 animate-spin" aria-hidden />
+            ) : (
+              <Search className="w-5 h-5 text-muted-foreground shrink-0" />
+            )}
+            {descriptionSearch && (
+              <p role="status" className="sr-only">
+                {isPending ? 'Buscando…' : ''}
+              </p>
+            )}
+            {/* Main Search Input */}
+            <Input
+              placeholder={
+                descriptionSearch ? DESCRIPTION_PLACEHOLDER : 'Buscar por título o IMDB...'
+              }
+              value={params.title}
+              onChange={(e) => {
+                setParams({ title: e.target.value, page: 1 });
+              }}
+              className="bg-transparent border-0 focus-visible:ring-0 text-white placeholder:text-muted-foreground min-w-0 flex-1 text-sm h-8"
+              {...descriptionBox}
+            />
 
-          <div className="h-6 w-px bg-white/10 mx-2" />
+            <AvailabilityFilter
+              value={params.disponible}
+              onChange={(disponible) => setParams({ disponible, page: 1 })}
+              country={watchCountry}
+              hasServices={hasServices}
+              className="shrink-0"
+            />
 
-          {/* The Filter Grid - Only icons/labels until clicked */}
-          <div className="flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            {/* Clear All Button (Only shows if activeFilters > 0) */}
+            {activeFiltersCount > 0 && (
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  setParams({
+                    title: '',
+                    imdb: '',
+                    participants: [],
+                    ...catalogParams(NO_MOVIE_FILTERS),
+                    disponible: null,
+                    page: 1,
+                  })
+                }
+                className="h-8 w-8 p-0 rounded-sm hover:bg-red-500/10 hover:text-red-500 ml-2"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+
+          {/* Second row: the controls do not fit next to the search box. */}
+          <div className="-mx-3 flex flex-wrap items-center gap-2">
             <FilterCombobox
               options={participants.map((p) => ({
                 value: p.slug,
@@ -472,86 +361,38 @@ export function MamMovieFilters({
               className="border-0 bg-transparent rounded-sm hover:bg-secondary"
             />
 
-            <FilterCombobox
-              options={genres.map((g) => ({
-                value: g.name,
-                label: g.name,
-              }))}
-              selected={params.genre}
-              onChange={(values) => {
-                setParams({ genre: values, page: 1 });
-              }}
-              placeholder="Géneros"
-              emptyMessage="No se encontraron géneros."
-              groupLabel="Géneros"
-              icon={<Film className="h-3.5 w-3.5" />}
-              className="border-0 bg-transparent rounded-sm hover:bg-secondary"
-            />
-
-            <FilterCombobox
-              options={directors.map((d) => ({
-                value: d.name,
-                label: d.name,
-              }))}
-              selected={params.director}
-              onChange={(values) => {
-                setParams({ director: values, page: 1 });
-              }}
-              placeholder="Directores"
-              emptyMessage="No se encontraron directores."
-              groupLabel="Directores"
-              icon={<User className="h-3.5 w-3.5" />}
-              className="border-0 bg-transparent rounded-sm hover:bg-secondary"
-            />
-
-            <FilterCombobox
-              options={countries.map((c) => ({
-                value: c.code,
-                label: c.name,
-              }))}
-              selected={params.country}
-              onChange={(values) => {
-                setParams({ country: values, page: 1 });
-              }}
-              placeholder="Países"
-              emptyMessage="No se encontraron países."
-              groupLabel="Países"
-              icon={<Globe2 className="h-3.5 w-3.5" />}
-              className="border-0 bg-transparent rounded-sm hover:bg-secondary"
+            <MovieFilterSelects
+              value={value}
+              genres={genreList}
+              directors={directorList}
+              countries={countries}
+              onChange={onChange}
             />
           </div>
-
-          <AvailabilityFilter
-            value={params.disponible}
-            onChange={(disponible) => setParams({ disponible, page: 1 })}
-            country={watchCountry}
-            hasServices={hasServices}
-            className="shrink-0"
-          />
-
-          {/* Clear All Button (Only shows if activeFilters > 0) */}
-          {activeFiltersCount > 0 && (
-            <Button
-              variant="ghost"
-              onClick={() =>
-                setParams({
-                  title: '',
-                  imdb: '',
-                  participants: [],
-                  genre: [],
-                  director: [],
-                  country: [],
-                  disponible: null,
-                  page: 1,
-                })
-              }
-              className="h-8 w-8 p-0 rounded-sm hover:bg-red-500/10 hover:text-red-500 ml-2"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          )}
         </div>
       </div>
+
+      {descriptionSearch && showPrivacyNote && params.title.trim() && (
+        <DescriptionPrivacyNote className="-mt-5 mb-8 hidden md:block" />
+      )}
+
+      <MovieFilterChips
+        value={value}
+        accepted={accepted}
+        countries={countries}
+        directorNames={directorList.map((d) => d.value)}
+        themes={themes}
+        leading={participantChips}
+        onChange={onChange}
+        onClear={() =>
+          void setParams({
+            participants: [],
+            ...catalogParams(NO_MOVIE_FILTERS),
+            page: 1,
+          })
+        }
+        className="-mt-3 mb-6 md:-mt-5"
+      />
     </>
   );
 }

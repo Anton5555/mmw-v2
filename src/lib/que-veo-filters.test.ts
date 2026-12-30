@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  cleanQueVeoFilters,
-  countryLabel,
-  DECADE_OPTIONS,
-  GENRE_LABELS,
-  queVeoFilterWhere,
-} from './que-veo-filters';
+import { countryLabel, DECADE_OPTIONS, GENRE_LABELS, movieFilterWhere } from './movie-filters';
+import { cleanQueVeoFilters } from './que-veo-filters';
 
 const raw = {
   genero: [],
@@ -53,7 +48,7 @@ describe('cleanQueVeoFilters', () => {
       decades: ['1980', '1990'],
       length: 'hasta90',
       themes: [],
-      director: null,
+      directors: [],
       yearFrom: null,
       yearTo: null,
       minMinutes: null,
@@ -77,13 +72,13 @@ describe('cleanQueVeoFilters', () => {
 
     expect(filters).toMatchObject({
       themes: ['heist'],
-      director: 'Jane Doe',
+      directors: ['Jane Doe'],
       yearFrom: 1995,
       yearTo: null,
       minMinutes: null,
       maxMinutes: 100,
     });
-    expect(cleanQueVeoFilters({ ...raw, director: 'Nobody' }, known()).director).toBeNull();
+    expect(cleanQueVeoFilters({ ...raw, director: 'Nobody' }, known()).directors).toEqual([]);
   });
 
   it('drops an unknown length', () => {
@@ -110,9 +105,9 @@ describe('labels', () => {
   });
 });
 
-describe('queVeoFilterWhere', () => {
+describe('movieFilterWhere', () => {
   it('a decade runs from 1 January of its first year to 31 December of its last (UTC)', () => {
-    const where = queVeoFilterWhere(cleanQueVeoFilters({ ...raw, decada: ['1990'] }, known()));
+    const where = movieFilterWhere(cleanQueVeoFilters({ ...raw, decada: ['1990'] }, known()));
 
     expect(where).toEqual({
       AND: [
@@ -131,6 +126,6 @@ describe('queVeoFilterWhere', () => {
   });
 
   it('is empty without filters', () => {
-    expect(queVeoFilterWhere(cleanQueVeoFilters(raw, known()))).toEqual({});
+    expect(movieFilterWhere(cleanQueVeoFilters(raw, known()))).toEqual({});
   });
 });

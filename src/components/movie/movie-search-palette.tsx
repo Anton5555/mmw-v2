@@ -3,8 +3,9 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { AppImage } from '@/components/ui/app-image';
 import { useRouter } from 'next/navigation';
+import * as Sentry from '@sentry/nextjs';
 import { Command as CommandPrimitive } from 'cmdk';
-import { ArrowUpRight, List, Loader2, Search } from 'lucide-react';
+import { ArrowUpRight, List, ListFilter, Loader2, Search } from 'lucide-react';
 import {
   Command,
   CommandEmpty,
@@ -24,18 +25,23 @@ import {
 import {
   getMoviePrimaryHrefAction,
   searchMoviesAction,
+  type PaletteRow,
 } from '@/lib/actions/movies/search-movies';
+import { searchQueVeoAction } from '@/lib/actions/que-veo/search';
 import type { MovieSearchResult } from '@/lib/api/movie-search';
 import {
   buildCommands,
   filterCommands,
   filterLists,
 } from '@/lib/palette-commands';
+import { CONNECTION_ERROR } from '@/lib/run-action';
 import { useOpenMovieSheet } from './movie-sheet-host';
 import { posterSrc } from '@/lib/poster-src';
 
 const MIN_LENGTH = 2;
 const DEBOUNCE_MS = 200;
+/** Row B before it is chosen. */
+const NOT_ASKED = { pending: false, error: '' };
 
 type PaletteContext = Extract<
   Awaited<ReturnType<typeof getPaletteContextAction>>,
@@ -63,9 +69,11 @@ export function isMac() {
 
 /** Lives inside the dialog content, so it unmounts (and resets) however the dialog closes. */
 function PaletteBody({
+  open,
   close,
   context,
 }: {
+  open: boolean;
   close: () => void;
   context: PaletteContext | null;
 }) {
@@ -77,7 +85,11 @@ function PaletteBody({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [selected, setSelected] = useState('');
+  const [serverRow, setServerRow] = useState<PaletteRow | null>(null);
+  const [ask, setAsk] = useState(NOT_ASKED);
   const latest = useRef('');
+  // Bumped when the text changes or the palette closes: a late answer is dropped.
+  const askId = useRef(0);
 
   const trimmed = query.trim();
   const tooShort = trimmed.length < MIN_LENGTH;
@@ -89,6 +101,17 @@ function PaletteBody({
   });
   const commands = trimmed ? filterCommands(allCommands, trimmed) : allCommands;
   const lists = trimmed && context ? filterLists(context.lists, trimmed) : [];
+
+  // Runs as soon as closing starts (the body stays on screen while the dialog
+  // animates out) and if the page goes away with the palette open.
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      askId.current++;
+    };
+  }, [open]);
+  // So a reopen before the dialog is gone can ask again.
+  if (!open && ask !== NOT_ASKED) setAsk(NOT_ASKED);
 
   useEffect(() => {
     latest.current = trimmed;
@@ -102,6 +125,7 @@ function PaletteBody({
           if (latest.current !== trimmed) return; // out-of-order response
           if (res.ok) {
             setResults(res.results);
+            setServerRow(res.row);
             setError(false);
           } else {
             setError(true);
@@ -136,11 +160,35 @@ function PaletteBody({
     else openMovie(id);
   };
 
+  // Asked only when the member chooses the row: it may call the model.
+  const askQueVeo = () => {
+    if (!open || ask.pending) return;
+    const id = ++askId.current;
+    setAsk({ pending: true, error: '' });
+    searchQueVeoAction(trimmed)
+      .then((res) => {
+        if (askId.current !== id) return;
+        if (!res.ok) return setAsk({ pending: false, error: res.error });
+        go(res.href);
+      })
+      .catch((e) => {
+        Sentry.captureException(e);
+        if (askId.current === id) setAsk({ pending: false, error: CONNECTION_ERROR });
+      });
+  };
+
   const movies = tooShort ? [] : results;
+  // Unlike the titles, the row never outlives its text.
+  const row = !tooShort && !error && settledQuery === trimmed ? serverRow : null;
+  const chooseRow = () => {
+    if (row?.kind === 'filters') go(row.href);
+    else if (row) askQueVeo();
+  };
   const values = [
     ...commands.map((c) => `cmd:${c.id}`),
     ...lists.map((l) => `list:${l.id}`),
     ...movies.map((m) => `movie:${m.id}`),
+    ...(row ? [`row:${row.kind}`] : []),
   ];
   // A stale highlight (its row is gone) falls back to the first row.
   const current = values.includes(selected) ? selected : (values[0] ?? '');
@@ -154,6 +202,7 @@ function PaletteBody({
       const c = commands.find((x) => x.id === key);
       if (c) go(c.href);
     } else if (kind === 'list') go(`/lists/${key}`);
+    else if (kind === 'row') chooseRow();
   };
 
   const moviesSettled =
@@ -163,6 +212,7 @@ function PaletteBody({
     !commands.length &&
     !lists.length &&
     !movies.length &&
+    !row &&
     !error &&
     moviesSettled;
 
@@ -186,6 +236,10 @@ function PaletteBody({
           onValueChange={(v) => {
             setQuery(v);
             setSelected('');
+            if (v.trim() !== trimmed) {
+              askId.current++;
+              setAsk(NOT_ASKED);
+            }
           }}
           placeholder="Buscá una película, lista o sección"
           className="flex h-11 w-full bg-transparent py-3 text-sm outline-hidden placeholder:text-muted-foreground"
@@ -290,7 +344,40 @@ function PaletteBody({
             })}
           </CommandGroup>
         )}
+        {row && (
+          <CommandGroup heading="Buscar en ¿Qué veo?">
+            <CommandItem value={`row:${row.kind}`} onSelect={chooseRow} className="gap-3 px-3 py-2">
+              {ask.pending ? (
+                <Loader2 className="size-4 shrink-0 animate-spin opacity-60" aria-hidden />
+              ) : (
+                <ListFilter className="size-4 shrink-0 opacity-60" />
+              )}
+              <span className="min-w-0 flex-1 break-words">
+                {row.kind === 'filters' ? (
+                  `Buscar: ${row.labels.join(' · ')}`
+                ) : (
+                  <>
+                    <span className="block">{`Buscar «${trimmed}» en ¿Qué veo?`}</span>
+                    {row.privacyNote && (
+                      <span className="block text-xs text-muted-foreground">
+                        Si no alcanza con nuestro buscador, el texto se procesa con Cloudflare. No
+                        se guarda.
+                      </span>
+                    )}
+                  </>
+                )}
+              </span>
+            </CommandItem>
+          </CommandGroup>
+        )}
       </CommandList>
+      {/* Always mounted, so screen readers announce what appears in it. */}
+      <p
+        role="status"
+        className={ask.error ? 'border-t px-3 py-2 text-sm text-muted-foreground' : 'sr-only'}
+      >
+        {ask.pending ? 'Buscando…' : ask.error}
+      </p>
       <div className="hidden border-t px-3 py-2 text-xs text-muted-foreground md:block">
         Enter abre · ⌘/Ctrl+Enter abre la página de la película
       </div>
@@ -327,7 +414,11 @@ function Palette({
         <DialogDescription className="sr-only">
           Buscá una película, lista o sección
         </DialogDescription>
-        <PaletteBody close={() => onOpenChange(false)} context={context} />
+        <PaletteBody
+          open={open}
+          close={() => onOpenChange(false)}
+          context={context}
+        />
       </DialogContent>
     </Dialog>
   );

@@ -1,8 +1,9 @@
 import {
-  cleanQueVeoFilters,
+  cleanMovieFilters,
   GENRE_LABELS,
-  type QueVeoFilters,
-} from '@/lib/que-veo-filters';
+  type KnownFilterValues,
+  type MovieFilters,
+} from '@/lib/movie-filters';
 import type { ModelAnswer } from './model';
 import { normalizeText } from './normalize';
 import {
@@ -152,14 +153,71 @@ function merge(
   });
 }
 
+/** The filters of what was found: only values the database has. */
+function toFilters(found: Merged, known: KnownFilterValues): MovieFilters {
+  return cleanMovieFilters(
+    {
+      genres: found.genres,
+      countries: found.countries,
+      decades: found.decades.map(String),
+      length: null,
+      themes: found.themes,
+      directors: found.director ? [found.director] : [],
+      yearFrom: found.yearFrom,
+      yearTo: found.yearTo,
+      minMinutes: found.minMinutes,
+      maxMinutes: found.maxMinutes,
+    },
+    known
+  );
+}
+
+/** The parser alone is not enough for this text. */
+const needsModel = (parsed: ParsedQuery) =>
+  parsed.delicate || parsed.unread || isEmpty(parsed.read);
+
 /**
- * Turns a member's words into ¿Qué veo hoy? filters. The database finds the
+ * The filters of a text the parser reads whole and for sure, or null. Never the
+ * model. Nothing may be ruled out, and no filter read may be lost on the way.
+ */
+export function readCertainFilters(
+  text: string,
+  options: Omit<SearchOptions, 'model'>
+): MovieFilters | null {
+  const parsed = parseQuery(text, options);
+  const rulesOut = Object.values(parsed.excluded).some((value) =>
+    Array.isArray(value) ? value.length > 0 : value
+  );
+  if (needsModel(parsed) || rulesOut || parsed.badRange) return null;
+
+  const { read } = parsed;
+  const filters = toFilters({ ...read, themes: themeKeywords(read) }, options);
+  const kept =
+    filters.genres.length === read.genres.length &&
+    // A region counts with any of its countries stored; a country named alone must be.
+    parsed.countryGroups.every((codes) =>
+      codes.some((code) => filters.countries.includes(code))
+    ) &&
+    filters.decades.length === read.decades.length &&
+    read.themes.every((id) =>
+      THEMES[id].keywords.some((keyword) => filters.themes.includes(keyword))
+    ) &&
+    (read.director === null || filters.directors.length > 0) &&
+    filters.yearFrom === read.yearFrom &&
+    filters.yearTo === read.yearTo &&
+    filters.minMinutes === read.minMinutes &&
+    filters.maxMinutes === read.maxMinutes;
+  return kept ? filters : null;
+}
+
+/**
+ * Turns a member's words into movie filters. The database finds the
  * movies, so only real genres, countries, directors and keywords come out.
  */
-export async function searchQueVeo(text: string, options: SearchOptions): Promise<QueVeoFilters> {
+export async function searchMovieText(text: string, options: SearchOptions): Promise<MovieFilters> {
   const parsed = parseQuery(text, options);
   const answer =
-    options.model && (parsed.delicate || parsed.unread || isEmpty(parsed.read))
+    options.model && needsModel(parsed)
       ? await options.model(text)
       : null;
 
@@ -168,19 +226,5 @@ export async function searchQueVeo(text: string, options: SearchOptions): Promis
     ? merge(parsed, fallback, answer, options)
     : { ...fallback, themes: themeKeywords(fallback) };
 
-  return cleanQueVeoFilters(
-    {
-      genero: found.genres,
-      pais: found.countries,
-      decada: found.decades.map(String),
-      duracion: null,
-      tema: found.themes,
-      director: found.director,
-      desde: found.yearFrom,
-      hasta: found.yearTo,
-      minutosMin: found.minMinutes,
-      minutosMax: found.maxMinutes,
-    },
-    options
-  );
+  return toFilters(found, options);
 }

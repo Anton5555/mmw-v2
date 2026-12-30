@@ -267,6 +267,28 @@ Text messages (`sendMessage`) time out after 10 s, so a hung post releases its c
 
 **Verified** (user's answers, 2026-12-29, issue #215). The issue asks for a box where members type what they feel like watching. Such a box can only search what the app stores, and it stored no length, keywords or Spanish plot. So those are stored first (by the watch-providers job, which already calls TMDB for every movie), together with plain filters, which need no AI. Several genres mean all of them, because "comedia romántica" is one kind of movie; several countries or decades mean any.
 
+### One set of movie filters, and two genres mean both everywhere
+
+**Verified** (user's answers, 2026-12-29, issue #232). MAM and lists took **any** of several genres while ¿Qué veo hoy? took **all** of them. The same choice now means the same thing on every page: both, because "comedia romántica" is one kind of movie, and because a text box that fills these filters can only be trusted if the page it opens reads them the same way. Each page keeps its own URL names (`genre`, `country`, `director` on MAM and lists; `genero`, `pais`, `director` on ¿Qué veo hoy?) so old and shared links keep working with no redirects; the filters added since use one set of names.
+
+### MAM has one box: the title first, and a description only on Enter or a tap
+
+**Verified** (user's answers, 2026-12-29, issue #232). MAM takes descriptions in the title box it already had, not in a second one. A title wins: titles like "Drama", "Francia" or "1917" must keep finding their movie, so the server reads the text as a description only when no MAM title matches. It is read on Enter or with the button of an empty result, never while typing: half-written words would turn into filters, spend the member's daily model searches and send text outside without anyone asking.
+
+Member names are removed from every text sent to the model, from MAM and ¿Qué veo? alike, because both go through one server file. They are the names of every account and every MAM and Top del Año participant, not only the MAM ones that "las que votó X" can filter by; if they cannot be read, nothing is sent. A lone last name shared by a member and a director is removed too: the parser already reads that director inside the app.
+
+### A list's box drops the words it has no filter for, and offers the search elsewhere
+
+**Verified** (approved plan, 2026-12-29, issue #232, for the box behaving as on MAM). Lists have no participant or availability filter, so "las que votó X" and "en mis servicios" are removed and ignored rather than refused: the rest of the phrase still means something, and a member name must never travel on as text for the parser or the model. When nothing else is left, the member is told it was not understood.
+
+A list is small, so a description often finds nothing in it. The offer of MAM and ¿Qué veo? keeps the filters, so the member does not have to type the search again. A title goes to MAM only, because ¿Qué veo? has no title search.
+
+### Ctrl+K offers ¿Qué veo? but never asks the model while typing
+
+**Verified** (user's answer, 2026-12-29, issue #232, for the scope; the rest is the approved plan). The palette searches titles as the member types, so reading each partial text with the model would spend the daily searches on half-written words and send text outside without anyone asking. Only the app's parser runs then, and its link shows only when it is sure, because the member does not see the filters before choosing it. For anything else the member chooses to ask, unless a result really has the typed text in its title: title search is fuzzy, so "scorsese" finds "Scorned", and offering to ask only with no results would hide the offer there. The link opens ¿Qué veo? with all services, not only the member's own.
+
+Rejected: listing the described movies inside the palette. The palette searches every stored movie, locked IMDB LTA candidates included, while ¿Qué veo? shows only MAM, published lists and released IMDB LTA movies; sending the member there keeps that rule in one place.
+
 ### ¿Qué veo hoy? text box: own parser first, then Gemma on Cloudflare's free plan
 
 **Verified** (user's answers, issue #215). The box had to be totally free. A parser in the app reads the phrase first; only what it cannot read goes to Gemma 4 26B on Cloudflare Workers AI (Workers Free, account with no card). The database finds the movies, so a model can only pick filters. Without the key the box still shows and uses the parser alone, which replaces the issue's "hidden when no key is set", written before the app had a parser.
@@ -316,7 +338,7 @@ Rejected for now: "Con quién coincidís más" (#210), and any count or percenta
 
 ### Sentry collects stack traces, error messages and the member id, nothing else
 
-**Verified.** `@sentry/nextjs` v11 dropped `sendDefaultPii`; by default it sends IPs, request and response bodies, cookies, query strings, DB query parameters and rows, and stack-frame local variables. In this app those carry passwords, the VIP code, reset-token links and IMDB LTA scores. `SENTRY_DATA_COLLECTION` turns every category off except the `user-agent` and `referer` headers, and `SentryUser` sets only the member id. The object must list every key, so a new SDK category fails typecheck until someone decides on it. Exception messages and server `console.error` arguments are still sent whatever `dataCollection` says, so never `console.error` a request payload, a password or a score.
+**Verified.** `@sentry/nextjs` v11 dropped `sendDefaultPii`; by default it sends IPs, request and response bodies, cookies, query strings, DB query parameters and rows, and stack-frame local variables. In this app those carry passwords, the VIP code, reset-token links and IMDB LTA scores. `SENTRY_DATA_COLLECTION` turns every category off except the `user-agent` header, and `SentryUser` sets only the member id. `referer` was allowed until 2026-12-30: its value is sent whole, and on `/mam` the URL holds what the member typed. For the same reason `beforeSendSpan` cuts the query string from `http.target`. The object must list every key, so a new SDK category fails typecheck until someone decides on it. Exception messages and server `console.error` arguments are still sent whatever `dataCollection` says, so never `console.error` a request payload, a password or a score.
 
 ### Server `console.error` is captured instead of instrumenting each catch
 

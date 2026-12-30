@@ -9,7 +9,7 @@ test('MAM: filter, change page, open a movie and go back', async ({ page, isMobi
     await (await hydrated(page.getByRole('button', { name: 'Filtros' }))).click();
   }
   const search = page
-    .getByPlaceholder(isMobile ? 'Título' : 'Buscar por título o IMDB...')
+    .getByPlaceholder('Título, o qué tenés ganas de ver')
     .filter({ visible: true });
   await (await hydrated(search)).fill(movieTitle(7));
   await expect(page.getByText('de 1 películas')).toBeVisible();

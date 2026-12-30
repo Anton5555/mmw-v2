@@ -5,16 +5,15 @@ import { Tv } from 'lucide-react';
 import { getCurrentSession } from '@/lib/get-session';
 import { loadQueVeoSearchParams, serializeQueVeo } from '@/lib/searchParams';
 import {
-  cleanQueVeoFilters,
-  countryLabel,
+  countryOptions,
   DECADE_OPTIONS,
-  GENRE_LABELS,
-  hasQueVeoFilters,
+  genreOptions,
+  hasMovieFilters,
   LENGTH_OPTIONS,
-  queVeoParams,
-} from '@/lib/que-veo-filters';
-import { isModelConfigured } from '@/lib/que-veo-search/model';
-import { themeLabel } from '@/lib/que-veo-search/themes';
+} from '@/lib/movie-filters';
+import { cleanQueVeoFilters, queVeoParams } from '@/lib/que-veo-filters';
+import { isModelConfigured } from '@/lib/movie-text-search/model';
+import { themeLabel } from '@/lib/movie-text-search/themes';
 import {
   getAllGenres,
   getDirectorNamesByFilms,
@@ -126,17 +125,7 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
     keywords,
   });
   const activeParams = queVeoParams(filters);
-  const hasFilters = hasQueVeoFilters(filters);
-  const genreOptions = genres
-    .flatMap(({ name }) => {
-      const label = GENRE_LABELS[name];
-      return label ? [{ value: name, label }] : [];
-    })
-    .toSorted((a, b) => a.label.localeCompare(b.label, 'es'));
-  const countryOptions = countryCodes
-    .map((code) => ({ value: code, label: countryLabel(code) }))
-    .toSorted((a, b) => a.label.localeCompare(b.label, 'es'));
-
+  const hasFilters = hasMovieFilters(filters);
   const hasServices = prefs.providerIds.length > 0;
   // No `disponible` means "my services" (which is the whole country when none are picked).
   const scope = params.disponible ?? 'servicios';
@@ -203,16 +192,12 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
 
         <div className="mb-8">
           <QueVeoFilterBar
-            genres={genreOptions}
-            countries={countryOptions}
+            genres={genreOptions(genres)}
+            countries={countryOptions(countryCodes)}
             decades={DECADE_OPTIONS}
             lengths={LENGTH_OPTIONS}
             themes={filters.themes.map((value) => ({ value, label: themeLabel(value) }))}
-            director={filters.director}
-            yearFrom={filters.yearFrom}
-            yearTo={filters.yearTo}
-            minMinutes={filters.minMinutes}
-            maxMinutes={filters.maxMinutes}
+            accepted={filters}
           />
         </div>
 

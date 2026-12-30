@@ -14,9 +14,11 @@ import {
   getListMovies,
   getListsContainingMovie,
   getOpenListToFill,
+  hasListTitleMatch,
   removeMovieFromList,
   setListStatus,
 } from './lists';
+import { NO_MOVIE_FILTERS, type MovieFilters } from '../movie-filters';
 
 const openListData = (ownerId: string, exampleMovieId?: string) =>
   ({
@@ -257,6 +259,65 @@ describe('getOpenListToFill', () => {
 
     const newer = await make();
     expect((await getOpenListToFill(member.id))?.id).toBe(newer.id);
+  });
+});
+
+describe('getListMovies with movie filters', () => {
+  const genres = (...names: string[]) => ({
+    create: names.map((name) => ({
+      genre: { connectOrCreate: { where: { name }, create: { name } } },
+    })),
+  });
+
+  const listWith = async (movies: { id: number }[]) => {
+    const admin = await createUser();
+    const list = await createOpenList({ data: openListData(admin.id), createdById: admin.id });
+    await prisma.movieList.createMany({
+      data: movies.map((movie) => ({ movieId: movie.id, listId: list.id })),
+    });
+    return list;
+  };
+
+  const find = async (listId: number, some: Partial<MovieFilters>) => {
+    const result = await getListMovies({
+      listId,
+      take: 20,
+      skip: 0,
+      filters: { ...NO_MOVIE_FILTERS, ...some },
+    });
+    expect(result.totalMovies).toBe(result.movies.length);
+    return result.movies.map((m) => m.id).toSorted((a, b) => a - b);
+  };
+
+  it('two genres need both, and a movie of another list never appears', async () => {
+    const both = await createMovie({ genres: genres('Comedy', 'Romance') });
+    const one = await createMovie({ genres: genres('Comedy') });
+    const elsewhere = await createMovie({ genres: genres('Comedy', 'Romance') });
+    const list = await listWith([both, one]);
+    await listWith([elsewhere]);
+
+    expect(await find(list.id, { genres: ['Comedy', 'Romance'] })).toEqual([both.id]);
+  });
+
+  it('narrows by decade and length', async () => {
+    const wanted = await createMovie({ releaseDate: new Date('1999-12-31'), runtime: 90 });
+    const long = await createMovie({ releaseDate: new Date('1995-01-01'), runtime: 150 });
+    const later = await createMovie({ releaseDate: new Date('2000-01-01'), runtime: 80 });
+    const unknown = await createMovie({ releaseDate: new Date('1995-01-01'), runtime: null });
+    const list = await listWith([wanted, long, later, unknown]);
+
+    expect(await find(list.id, { decades: ['1990'], length: 'hasta90' })).toEqual([wanted.id]);
+  });
+
+  it('the title check finds only movies of the list, as the grid does', async () => {
+    const inList = await createMovie({ title: 'Alien', originalTitle: 'El octavo pasajero' });
+    const elsewhere = await createMovie({ title: 'Heat', originalTitle: 'Heat' });
+    const list = await listWith([inList]);
+    await listWith([elsewhere]);
+
+    expect(await hasListTitleMatch(list.id, 'ali')).toBe(true);
+    expect(await hasListTitleMatch(list.id, 'OCTAVO')).toBe(true);
+    expect(await hasListTitleMatch(list.id, 'heat')).toBe(false);
   });
 });
 
