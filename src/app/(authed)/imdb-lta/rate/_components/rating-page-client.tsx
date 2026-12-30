@@ -271,7 +271,6 @@ function MarkNotSeenButton({
     <Button
       type="button"
       variant="outline"
-      aria-label="Mandar a No vistas"
       className="h-9 w-full border-white/15 bg-zinc-900/70 text-xs text-zinc-200 hover:bg-zinc-800"
       disabled={isPending}
       onClick={mark}

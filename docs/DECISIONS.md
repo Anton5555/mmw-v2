@@ -370,6 +370,8 @@ Rejected: lazy-loading the `motion` slate (the first click would wait for the do
 
 Rejected: running them on every PR (the build and the tests take minutes, and a PR run should finish in under 90 s); test credentials for the outside services (they can still send, and they make the run flaky).
 
+**Lighthouse rejected (#212).** Page weight is read with Playwright (`tests/e2e/weight.spec.ts`). Lighthouse adds about 20 MB of dependencies, needs real images, and its scores vary between runs.
+
 ## Rejected
 
 | Idea | Why it lost |
