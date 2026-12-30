@@ -4,7 +4,8 @@ import { prisma } from '@/lib/db';
 import { getCurrentSession } from '@/lib/get-session';
 import { getUserWatchPrefs } from '@/lib/api/watch-availability';
 import {
-  getMovieWatchProviders,
+  getMovieSyncData,
+  type TMDBMovieSyncData,
   type TMDBWatchProviderCountry,
 } from '@/lib/tmdb';
 
@@ -106,21 +107,24 @@ type MovieRows = {
   providers: StoredWatchProviders;
 }[];
 
+type MovieSync = { rows: MovieRows; details: TMDBMovieSyncData['details'] };
+
 /** Reads TMDB for one movie. `null` when the call fails: nothing is written for it. */
 async function fetchMovieRows(
   movie: { tmdbId: number },
   countries: string[]
-): Promise<MovieRows | null> {
-  const results = await getMovieWatchProviders(movie.tmdbId);
-  if (results === null) return null;
+): Promise<MovieSync | null> {
+  const result = await getMovieSyncData(movie.tmdbId);
+  if (result === null) return null;
 
-  return countries.flatMap((country) => {
-    const data = results[country];
+  const rows = countries.flatMap((country) => {
+    const data = result.providers[country];
     if (!data) return [];
     const providers = toStoredProviders(data);
     if (!hasAnyProvider(providers)) return [];
     return [{ country, link: data.link ?? null, providers }];
   });
+  return { rows, details: result.details };
 }
 
 /**
@@ -146,7 +150,7 @@ async function upsertCatalogue(chunkRows: MovieRows[]) {
   }
 }
 
-async function writeMovie(movieId: number, rows: MovieRows) {
+async function writeMovie(movieId: number, { rows, details }: MovieSync) {
   // Normalized copy of the JSON for querying (one row per country, provider and kind).
   const offers = rows.flatMap((row) =>
     WATCH_PROVIDER_KINDS.flatMap((kind) =>
@@ -183,7 +187,7 @@ async function writeMovie(movieId: number, rows: MovieRows) {
     ),
     prisma.movie.update({
       where: { id: movieId },
-      data: { watchProvidersSyncedAt: new Date() },
+      data: { watchProvidersSyncedAt: new Date(), ...details },
     }),
   ]);
 }
@@ -214,7 +218,7 @@ export async function syncWatchProvidersBatch(
     const fetched = await Promise.allSettled(
       chunk.map((movie) => fetchMovieRows({ tmdbId: movie.tmdbId! }, countries))
     );
-    const fetchedRows = fetched.map((outcome) => {
+    const synced = fetched.map((outcome) => {
       if (outcome.status === 'fulfilled') return outcome.value;
       console.error('Watch providers sync failed:', outcome.reason);
       return null;
@@ -222,7 +226,7 @@ export async function syncWatchProvidersBatch(
 
     let catalogueOk = true;
     try {
-      await upsertCatalogue(fetchedRows.filter((rows) => rows !== null));
+      await upsertCatalogue(synced.flatMap((movie) => (movie ? [movie.rows] : [])));
     } catch (error) {
       console.error('Watch providers catalogue upsert failed:', error);
       catalogueOk = false;
@@ -230,9 +234,9 @@ export async function syncWatchProvidersBatch(
 
     const written = await Promise.allSettled(
       chunk.map(async (movie, index) => {
-        const rows = fetchedRows[index];
-        if (rows === null || rows === undefined || !catalogueOk) return false;
-        await writeMovie(movie.id, rows);
+        const sync = synced[index];
+        if (!sync || !catalogueOk) return false;
+        await writeMovie(movie.id, sync);
         return true;
       })
     );

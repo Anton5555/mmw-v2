@@ -42,6 +42,17 @@ export async function getAllDirectors() {
   });
 }
 
+/** Codes of the countries at least one movie comes from. */
+export async function getMovieCountryCodes() {
+  'use cache';
+  cacheLife('hours');
+  const countries = await prisma.country.findMany({
+    where: { movies: { some: {} } },
+    select: { code: true },
+  });
+  return countries.map((c) => c.code);
+}
+
 /**
  * Get all countries for filter dropdowns
  */

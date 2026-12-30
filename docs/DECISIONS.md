@@ -263,6 +263,10 @@ Text messages (`sendMessage`) time out after 10 s, so a hung post releases its c
 
 **Verified.** Seen means "La vi" or an IMDB LTA rating; "No vista" does not count, because the member has not seen it. Hiding is the default on `/que-veo` and the home card, with a "Mostrar las que ya vi" switch. The section "De IMDB LTA" lists released movies only (no scores, counts or ranks), so it respects the rule that scores stay hidden until `RATING_CLOSED`.
 
+### ¿Qué veo hoy? gets movie data and plain filters before a text box
+
+**Verified** (user's answers, 2026-12-29, issue #215). The issue asks for a box where members type what they feel like watching. Such a box can only search what the app stores, and it stored no length, keywords or Spanish plot. So those are stored first (by the watch-providers job, which already calls TMDB for every movie), together with plain filters, which need no AI. Several genres mean all of them, because "comedia romántica" is one kind of movie; several countries or decades mean any.
+
 ### Profiles show LTA nominations only after the season closes, never scores
 
 **Verified** (user's answer). A member profile shows trivia wins always and the member's IMDB LTA nominations only when the phase is `RATING_CLOSED`. Before that the section is not rendered, so nothing hints at nomination lists mid-season. Scores, rating counts and rankings never appear on a profile. Profiles exist only for users with an account. `User.slug` is set once so links stay stable; the route accepts the user id as a fallback when assignment failed, and slug assignment runs in `user.create.after` so sign-up can never fail because of it.

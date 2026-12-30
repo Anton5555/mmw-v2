@@ -4,6 +4,7 @@ import { prisma, resetDatabase } from '../../../tests/integration/db';
 import { createMovie, createUser } from '../../../tests/integration/factories';
 import { getMamMovies } from './mam';
 import { getSeenOrRatedMovieIds } from './movie-seen';
+import type { QueVeoFilters } from '../que-veo-filters';
 import { getQueVeoMovies } from './watch-availability';
 
 const NETFLIX = 8;
@@ -226,12 +227,15 @@ describe('getMamMovies with a watch filter', () => {
   });
 
   it('without a watch filter every MAM movie is returned', async () => {
-    await mamMovie({ mamRank: 1 });
+    await mamMovie({ mamRank: 1, keywords: ['heist'], overviewEs: 'Un asalto.' });
     await mamMovie({ mamRank: 2 });
 
     const result = await getMamMovies(baseQuery);
 
     expect(result.pagination.totalCount).toBe(2);
+    // The client omits them: they must not travel to the grid.
+    expect(result.movies[0]).not.toHaveProperty('keywords');
+    expect(result.movies[0]).not.toHaveProperty('overviewEs');
   });
 
   it('an IMDb id typed as title finds the film and still combines with the imdb filter', async () => {
@@ -434,5 +438,126 @@ describe('getSeenOrRatedMovieIds', () => {
       [seen.id, rated.id, both.id].toSorted((a, b) => a - b)
     );
     expect(await getSeenOrRatedMovieIds('nobody')).toEqual([]);
+  });
+});
+
+describe('¿Qué veo hoy? filters', () => {
+  const filters = (some: Partial<QueVeoFilters> = {}): QueVeoFilters => ({
+    genres: [],
+    countries: [],
+    decades: [],
+    length: null,
+    ...some,
+  });
+
+  async function withData(
+    movieId: number,
+    { genres = [] as string[], countries = [] as string[] }
+  ) {
+    for (const name of genres) {
+      const genre = await prisma.genre.upsert({ where: { name }, create: { name }, update: {} });
+      await prisma.movieGenre.create({ data: { movieId, genreId: genre.id } });
+    }
+    for (const code of countries) {
+      const country = await prisma.country.upsert({
+        where: { code },
+        create: { code, name: code },
+        update: {},
+      });
+      await prisma.movieCountry.create({ data: { movieId, countryId: country.id } });
+    }
+  }
+
+  const mamWith = async (
+    data: Parameters<typeof withData>[1],
+    overrides: Parameters<typeof createMovie>[0] = {}
+  ) => {
+    const movie = await streamable({ mamTotalPicks: 2, mamRank: 1, ...overrides });
+    await withData(movie.id, data);
+    return movie;
+  };
+
+  const run = (some: Partial<QueVeoFilters>) =>
+    getQueVeoMovies({ ...base, filters: filters(some) });
+
+  it('several genres: a movie must have all of them', async () => {
+    const both = await mamWith({ genres: ['Comedy', 'Romance'] });
+    await mamWith({ genres: ['Comedy'] });
+    await mamWith({ genres: ['Romance'] });
+
+    const result = await run({ genres: ['Comedy', 'Romance'] });
+
+    expect(ids(result.mam.movies)).toEqual([both.id]);
+    expect(result.mam.total).toBe(1);
+  });
+
+  it('several countries or decades: any of them', async () => {
+    const ar = await mamWith({ countries: ['AR'] }, { releaseDate: new Date('1985-06-01') });
+    const fr = await mamWith({ countries: ['FR'] }, { releaseDate: new Date('1999-12-31') });
+    const us = await mamWith({ countries: ['US'] }, { releaseDate: new Date('2000-01-01') });
+
+    const byCountry = await run({ countries: ['AR', 'FR'] });
+    const byDecade = await run({ decades: ['1980', '1990'] });
+    const both = await run({ countries: ['FR', 'US'], decades: ['2000'] });
+
+    expect(ids(byCountry.mam.movies)).toEqual(ids([ar, fr]));
+    expect(ids(byDecade.mam.movies)).toEqual(ids([ar, fr]));
+    expect(ids(both.mam.movies)).toEqual([us.id]);
+  });
+
+  it('length limits include the limit, and a movie without a length never matches', async () => {
+    const at90 = await mamWith({}, { runtime: 90 });
+    const at91 = await mamWith({}, { runtime: 91 });
+    const at120 = await mamWith({}, { runtime: 120 });
+    const at121 = await mamWith({}, { runtime: 121 });
+    await mamWith({}, { runtime: null });
+
+    expect(ids((await run({ length: 'hasta90' })).mam.movies)).toEqual([at90.id]);
+    expect(ids((await run({ length: 'hasta120' })).mam.movies)).toEqual(ids([at90, at91, at120]));
+    expect(ids((await run({ length: 'mas120' })).mam.movies)).toEqual([at121.id]);
+  });
+
+  it('combines with the picked services and the seen movies', async () => {
+    const wanted = await mamWith({ genres: ['Horror'] });
+    const seen = await mamWith({ genres: ['Horror'] });
+    await mamWith({ genres: ['Drama'] });
+    const onOther = await createMovie({ mamTotalPicks: 2, mamRank: 1 });
+    await offer(onOther.id, MUBI, 'FLATRATE');
+    await withData(onOther.id, { genres: ['Horror'] });
+
+    const result = await getQueVeoMovies({
+      ...base,
+      providerIds: [NETFLIX],
+      scope: 'servicios',
+      excludeMovieIds: [seen.id],
+      filters: filters({ genres: ['Horror'] }),
+    });
+
+    expect(ids(result.mam.movies)).toEqual([wanted.id]);
+    expect(result.mam.total).toBe(1);
+  });
+
+  it('never brings back open-lote or locked IMDB LTA movies, and totals match every section', async () => {
+    const released = await streamable();
+    const releasedOther = await streamable();
+    const inOpen = await streamable();
+    const locked = await streamable();
+    const inList = await streamable();
+    const inListOther = await streamable();
+    const unavailable = await createMovie();
+    for (const movie of [released, inOpen, locked, inList, unavailable]) {
+      await withData(movie.id, { genres: ['Horror'] });
+    }
+    await publishedList([inList.id, inListOther.id]);
+    await closedBatch(1, [released.id, releasedOther.id, inOpen.id, unavailable.id]);
+    await openBatch(2, [inOpen.id]);
+
+    const result = await run({ genres: ['Horror'] });
+
+    expect(ids(result.lta.movies)).toEqual([released.id]);
+    expect(result.lta.total).toBe(1);
+    expect(ids(result.lists.movies)).toEqual([inList.id]);
+    expect(result.lists.total).toBe(1);
+    expect(result.mam).toEqual({ movies: [], total: 0 });
   });
 });
