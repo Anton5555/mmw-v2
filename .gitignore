@@ -61,3 +61,7 @@ next-env.d.ts
 
 # Sentry build plugin local config
 .env.sentry-build-plugin
+
+# browser tests (pnpm test:e2e)
+/test-results
+/playwright-report

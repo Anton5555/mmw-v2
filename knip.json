@@ -1,6 +1,11 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["public/sw.js", "scripts/db/vercel-migrate.mjs"],
+  "entry": [
+    "public/sw.js",
+    "scripts/db/vercel-migrate.mjs",
+    "tests/e2e/preload.mjs",
+    "tests/e2e/seed.ts"
+  ],
   "ignore": [".agents/**", ".claude/**"],
   "ignoreDependencies": ["postcss-load-config"],
   "ignoreIssues": {

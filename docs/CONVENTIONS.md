@@ -87,6 +87,18 @@ Do not point `.env` at production for day-to-day `pnpm dev`.
 - Integration tests call `resetDatabase()` in `beforeEach` and build rows with `tests/integration/factories.ts`. Use them for raw SQL, unique violations, transactions, and aggregates.
 - Coverage ignores `src/components/ui/**` and generated Zod.
 
+### Browser tests
+
+`pnpm test:e2e` (`tests/e2e/run.ts`) starts a throwaway Postgres, seeds two databases, builds, starts two servers and runs Playwright on a phone and a desktop size. It needs no `.env`. Install the browser once: `pnpm exec playwright install --only-shell chromium`. Arguments go to `playwright test` (`pnpm test:e2e mam --project phone`); `--reuse-build` skips the build while you write tests, so it does not see changes under `src/`. Server logs, traces and the report end up in `test-results/` and `playwright-report/`.
+
+- Write a browser test for what only a browser with the built app shows: a flow across pages, history and dialogs, sign-in and redirects, what a page sends to the browser. A rule that a function or component holds gets a unit or integration test.
+- Import `test` from `tests/e2e/fixtures.ts`: it refuses requests to other hosts, fails on console errors and crashes, checks every TMDB image URL and fixes the browser's date.
+- Two servers run from one build with different dates and data: `season` (15 December 2026, IMDB LTA `RATING_OPEN`) and `yearEnd` (30 December 2026, `RATING_CLOSED`). Pick them with `test.use({ server, member })`; the members are in `tests/e2e/data.ts`.
+- A new signed-in page needs a row in `tests/e2e/pages.ts`, or the smoke test fails.
+- Tests share their server's database and run one at a time. A test that writes must not change what another one reads.
+- Seed invented names only, each with the `Zorzalia` marker, so a leak of club data is visible.
+- `tests/e2e/preload.mjs` goes into every app process: `.env*` files do not exist for it, only loopback ports of the run accept connections, and the clock is shifted. The run fails if the app tried to reach a host other than TMDB. The one outside request is the build's Google Fonts download (Turbopack, `next/font/google`), which the preload cannot see, so an outage there fails the run.
+
 ## Env
 
 Names only. Values stay in `.env` / the host dashboard.

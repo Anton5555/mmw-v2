@@ -311,6 +311,12 @@ Rejected: hand-run SQL (drifts after a reset), disabling the Data API in the das
 
 Rejected: lazy-loading the `motion` slate (the first click would wait for the download, or play no slate).
 
+### Browser tests run nightly, with outside hosts refused
+
+**Verified.** `.github/workflows/nightly-e2e.yml` runs `pnpm test:e2e` once a night and opens or comments one issue when it fails. The app under test is the built app on a throwaway Postgres, and every app process is refused any host but this machine, so a test can never send a Telegram message or an email. One request does leave: the build downloads the Google Fonts of `next/font/google` (Turbopack does it in native code), so an outage there can fail a night. It runs two servers from one build because what `/home`, the calendar and IMDB LTA show depends on the date and the phase, and both ends of a season must be covered in one run.
+
+Rejected: running them on every PR (the build and the tests take minutes, and a PR run should finish in under 90 s); test credentials for the outside services (they can still send, and they make the run flaky).
+
 ## Rejected
 
 | Idea | Why it lost |

@@ -1,0 +1,71 @@
+name: Nightly browser tests
+
+on:
+  schedule:
+    # 05:17 in Argentina.
+    - cron: '17 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-e2e
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # `prisma generate` (postinstall, on a deps cache miss) reads prisma.config.ts, which needs DIRECT_URL.
+      # The tests start their own database.
+      DIRECT_URL: postgresql://test:test@localhost:5432/test
+      DATABASE_URL: postgresql://test:test@localhost:5432/test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm test:e2e
+      # Dummy data only: server logs, traces, screenshots and the report.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !success() }}
+        with:
+          name: browser-tests
+          path: |
+            playwright-report/
+            test-results/logs/
+            test-results/playwright/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # A separate job, so the token that can write issues never reaches the job
+  # that runs the repo's code. It does not check out the repo.
+  report:
+    name: Report the failure
+    needs: test
+    # Not `failure()`: a job that hits its time limit counts as cancelled.
+    if: ${{ !cancelled() && needs.test.result != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Falló la prueba nocturna del navegador
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # By author too: anyone can open an issue with this title.
+          # The REST API: `gh issue list --author` does not find the bot's issues.
+          number=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq 'map(select(.title == env.TITLE and (.pull_request | not)))[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "Volvió a fallar: $RUN_URL"
+          else
+            gh issue create --title "$TITLE" \
+              --body "La prueba nocturna del navegador falló: $RUN_URL. El informe y las trazas quedan 7 días en esa ejecución."
+          fi
