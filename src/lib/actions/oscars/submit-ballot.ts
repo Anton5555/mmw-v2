@@ -6,6 +6,7 @@ import { prisma } from '@/lib/db';
 import { sendBallotEmail } from '@/lib/utils/emails';
 import { AppError, serverAction } from '@/lib/errors';
 import { requireUser } from '@/lib/auth-guards';
+import { formatCeremony } from '@/lib/oscars/format-dates';
 
 async function submitBallot(input: SubmitBallotFormValues) {
   const session = await requireUser();
@@ -42,11 +43,7 @@ async function submitBallot(input: SubmitBallotFormValues) {
 
     if (now >= cutoffTime) {
       throw new AppError(
-        `El formulario está bloqueado. Se bloquea 3 horas antes de la ceremonia. Ceremonia: ${ceremony.toLocaleString('es-ES', {
-          dateStyle: 'long',
-          timeStyle: 'short',
-          timeZone: 'America/Los_Angeles',
-        })} (hora de Los Ángeles)`
+        `El formulario está bloqueado. Se bloquea 3 horas antes de la ceremonia. Ceremonia: ${formatCeremony(ceremony)}`
       );
     }
   }

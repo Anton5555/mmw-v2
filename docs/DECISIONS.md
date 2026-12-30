@@ -90,7 +90,7 @@ Sources: [Telegram movie trivia bot](8f695428-bcb6-4536-9802-d6a03a42f5d5), [IMD
 
 ### Oscar ballots are one-shot
 
-**Verified.** Unique `(user, edition)` and no update path. Closing 3 hours before the ceremony (Los Angeles clock in the message) is so late votes cannot trail public information. Other members' picks are shown only once the edition is closed (`isEditionClosed`), so late voters cannot copy them.
+**Verified.** Unique `(user, edition)` and no update path. Closing 3 hours before the ceremony is so late votes cannot trail public information. The ceremony is shown in Argentina time, because the admin types it that way and the club is mostly there; the Los Angeles clock once used in the message was dropped. Other members' picks are shown only once the edition is closed (`isEditionClosed`), so late voters cannot copy them.
 
 ### New Oscar editions start inactive
 
