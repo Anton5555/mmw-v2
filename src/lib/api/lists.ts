@@ -73,6 +73,31 @@ async function getOwnerName(ownerId: string) {
   return owner.name;
 }
 
+/** The movies of a list that the grid's title box finds. */
+function listMovieWhere(listId: number, title?: string): Prisma.MovieWhereInput {
+  return {
+    MovieList: { some: { listId } },
+    ...(title && {
+      OR: [
+        { title: { contains: title, mode: 'insensitive' } },
+        { originalTitle: { contains: title, mode: 'insensitive' } },
+      ],
+    }),
+  };
+}
+
+/**
+ * Whether the grid's title box finds a movie of the list, whatever the other
+ * filters. Not cached: it takes what a member typed.
+ */
+export async function hasListTitleMatch(listId: number, title: string) {
+  const movie = await prisma.movie.findFirst({
+    where: listMovieWhere(listId, title),
+    select: { id: true },
+  });
+  return movie !== null;
+}
+
 export async function getListMovies({
   listId,
   take = 20,
@@ -83,19 +108,9 @@ export async function getListMovies({
 }: ListMoviesInput) {
   // Build the where clause for movies in this list
   const movieWhereClause: Prisma.MovieWhereInput = {
-    MovieList: {
-      some: {
-        listId,
-      },
-    },
+    ...listMovieWhere(listId, title),
     ...(excludeMovieIds &&
       excludeMovieIds.length > 0 && { id: { notIn: excludeMovieIds } }),
-    ...(title && {
-      OR: [
-        { title: { contains: title, mode: 'insensitive' } },
-        { originalTitle: { contains: title, mode: 'insensitive' } },
-      ],
-    }),
     AND: [movieFilterWhere(filters)],
   };
 

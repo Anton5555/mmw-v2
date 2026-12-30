@@ -51,10 +51,11 @@ export const loadMamMoviesSearchParams = createLoader(mamMoviesSearchParams);
 /** Builds MAM links that keep the filters. */
 export const serializeMam = createSerializer(mamMoviesSearchParams);
 
-// List page: title and movie filters
+// List page: title, movie filters and the seen switch
 export const listMoviesSearchParams = {
   title: parseAsString.withDefault(''),
   ...catalogFilterSearchParams,
+  ocultarVistas: parseAsBoolean.withDefault(false),
 };
 
 export const loadListMoviesSearchParams = createLoader(listMoviesSearchParams);

@@ -12,8 +12,15 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
-import { Search, X, SlidersHorizontal } from 'lucide-react';
+import { Loader2, Search, X, SlidersHorizontal } from 'lucide-react';
 import { useListMoviesParams } from '@/lib/hooks/useListMoviesParams';
+import {
+  DESCRIPTION_PLACEHOLDER,
+  descriptionBoxProps,
+  DescriptionPrivacyNote,
+  type DescriptionBox,
+} from '@/components/description-search';
+import { useListDescriptionSearch } from '@/components/list-description-search';
 import { MovieFilterChips } from '@/components/movie-filter-chips';
 import { MovieFilterSelects } from '@/components/movie-filter-selects';
 import { catalogParams, catalogRawFilters } from '@/lib/catalog-filters';
@@ -35,6 +42,7 @@ interface Director {
 }
 
 interface ListMovieFiltersProps {
+  listId: number;
   genres: Genre[];
   directors: Director[];
   /** Named on the server, see `countryOptions`. */
@@ -43,9 +51,13 @@ interface ListMovieFiltersProps {
   accepted: MovieFilters;
   /** The stored keywords in the URL, with their names. */
   themes: FilterOption[];
+  /** Say that a description may leave the app (only when the model is set up). */
+  showPrivacyNote?: boolean;
 }
 
 function FiltersContent({
+  descriptionBox,
+  showPrivacyNote,
   genres,
   directors,
   countries,
@@ -54,6 +66,8 @@ function FiltersContent({
   title,
   onTitleChange,
 }: {
+  descriptionBox: DescriptionBox;
+  showPrivacyNote: boolean;
   genres: FilterOption[];
   directors: FilterOption[];
   countries: FilterOption[];
@@ -71,12 +85,17 @@ function FiltersContent({
         </label>
         <div className="grid grid-cols-1 gap-2">
           <Input
-            placeholder="Título"
+            placeholder={DESCRIPTION_PLACEHOLDER}
             className="bg-zinc-800/50 border-0 rounded-xl h-12 text-sm"
             value={title}
             onChange={(e) => onTitleChange(e.target.value)}
+            {...descriptionBox}
           />
         </div>
+        {showPrivacyNote && <DescriptionPrivacyNote />}
+        <p role="status" className="text-xs text-zinc-400 empty:sr-only">
+          {descriptionBox.readOnly ? 'Buscando…' : ''}
+        </p>
       </div>
 
       {/* Section: Selectors in a Grid */}
@@ -100,14 +119,23 @@ function FiltersContent({
 }
 
 export function ListMovieFilters({
+  listId,
   genres,
   directors,
   countries,
   accepted,
   themes,
+  showPrivacyNote = false,
 }: ListMovieFiltersProps) {
   const { params, setParams } = useListMoviesParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { search, isPending } = useListDescriptionSearch(listId);
+  const descriptionBox = descriptionBoxProps({
+    search,
+    isPending,
+    onTrimmedTitle: (title) => void setParams({ title }),
+    onDescription: () => setDrawerOpen(false),
+  });
 
   const value = catalogRawFilters(params);
   const onChange = (patch: Partial<MovieFilters>) =>
@@ -128,6 +156,8 @@ export function ListMovieFilters({
       onChange={onChange}
       title={params.title}
       onTitleChange={(title) => void setParams({ title })}
+      descriptionBox={descriptionBox}
+      showPrivacyNote={showPrivacyNote}
     />
   );
 
@@ -166,15 +196,23 @@ export function ListMovieFilters({
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top,0px))] z-20 mb-8 hidden md:block">
         <div className="space-y-2 rounded-sm border border-border bg-card px-5 py-2">
           <div className="flex items-center gap-3">
-            <Search className="w-5 h-5 text-muted-foreground shrink-0" />
+            {isPending ? (
+              <Loader2 className="w-5 h-5 text-muted-foreground shrink-0 animate-spin" aria-hidden />
+            ) : (
+              <Search className="w-5 h-5 text-muted-foreground shrink-0" />
+            )}
+            <p role="status" className="sr-only">
+              {isPending ? 'Buscando…' : ''}
+            </p>
             {/* Main Search Input */}
             <Input
-              placeholder="Buscar por título..."
+              placeholder={DESCRIPTION_PLACEHOLDER}
               value={params.title}
               onChange={(e) => {
                 setParams({ title: e.target.value });
               }}
               className="bg-transparent border-0 focus-visible:ring-0 text-white placeholder:text-muted-foreground min-w-0 flex-1 text-sm h-8"
+              {...descriptionBox}
             />
 
             {/* Clear All Button (Only shows if activeFilters > 0) */}
@@ -206,6 +244,10 @@ export function ListMovieFilters({
           </div>
         </div>
       </div>
+
+      {showPrivacyNote && params.title.trim() && (
+        <DescriptionPrivacyNote className="-mt-5 mb-8 hidden md:block" />
+      )}
 
       <MovieFilterChips
         value={value}

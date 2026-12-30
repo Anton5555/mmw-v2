@@ -98,7 +98,7 @@ There is no per-person limit. Status changes are conditional on the current stat
 
 Listas shows all lists; open ones carry the badge **Abierta** and closed ones **En revisión**. Only `PUBLISHED` lists appear in the home lists row, the daily spotlight, and the "en listas" section of movie detail. Adding to a list only creates `Movie` rows; it never touches MAM, nominations or scores.
 
-A list page can be searched by title and narrowed with the [movie filters](#movie-filters), and "load more" keeps both.
+A list page can be searched by title and narrowed with the [movie filters](#movie-filters), and "load more" keeps both. The title box also takes a description (see [Text box](#text-box)). When a list that has filters, a title or "Ocultar las que vi" on shows nothing, it offers "Buscar en MAM" and "Buscar en ¿Qué veo?" with the same movie filters. MAM also gets the title and keeps the seen movies hidden if they were. ¿Qué veo? opens with all services, keeps only the first director (it takes one), and is not offered for a title, because it has no title search.
 
 ## Vistas
 
@@ -141,14 +141,14 @@ What counts as available (stored offers, in the member's country): subscription 
 
 ## Text box
 
-On ¿Qué veo hoy? ("¿Qué tenés ganas de ver?"), in the title box of `/mam` and from [Ctrl+K](#búsqueda-y-atajos-ctrlk), a phrase of up to 200 characters turns into [movie filters](#movie-filters), shown as removable chips. The database finds the movies, so nothing can be invented. The text is not stored or logged. On ¿Qué veo hoy? it never goes in the URL; on MAM what is typed is in the URL as `title` until it is read as a description.
+On ¿Qué veo hoy? ("¿Qué tenés ganas de ver?"), in the title box of `/mam` and of each list, and from [Ctrl+K](#búsqueda-y-atajos-ctrlk), a phrase of up to 200 characters turns into [movie filters](#movie-filters), shown as removable chips. The database finds the movies, so nothing can be invented. The text is not stored or logged. On ¿Qué veo hoy? it never goes in the URL; on MAM and lists what is typed is in the URL as `title` until it is read as a description.
 
 1. The app's own parser reads the phrase first (genres, countries, regions, decades, years, length, directors and common themes, ignoring accents). If it reads everything, nothing leaves the app.
-2. The text goes to Gemma on Cloudflare Workers AI when it is delicate (see 3), when words are left over, a word matched only by a typo guess, or nothing was found, with only the lists of allowed genres and countries: no member names, ids, seen movies or scores. On ¿Qué veo hoy? the box says so ("Si no alcanza con nuestro buscador, el texto se procesa con Cloudflare. No se guarda."), only when the key is set; MAM has its own line, below.
+2. The text goes to Gemma on Cloudflare Workers AI when it is delicate (see 3), when words are left over, a word matched only by a typo guess, or nothing was found, with only the lists of allowed genres and countries: no member names, ids, seen movies or scores. On ¿Qué veo hoy? the box says so ("Si no alcanza con nuestro buscador, el texto se procesa con Cloudflare. No se guarda."), only when the key is set; MAM and lists have their own line, below.
 3. The parser barely interprets negation. A phrase with a word of negation or dislike ("no", "ni", "sin", "nada", "menos", "odio", "poca"...) is delicate, and the parser reads no filter from it. The exceptions are simple forms. "Que no sea [de] X", "sin X", "nada de X" and "ni X" (X is a genre, country, theme, director, decade, age or length, joined by "ni"/"o") exclude X, only at the very end of the phrase and with no other negation: "una comedia que no sea francesa". "Que no dure más de N", "no más de N", "no pase de N", "no muy larga" (120) and "no tengo mucho tiempo" or "poco tiempo" (100) set a maximum.
 4. For a delicate phrase the model decides everything, except that what a simple form excluded never comes back and a maximum it set wins. An empty answer means no filter.
 5. Otherwise what the parser read exactly stays: its years, decades, length and director win, and countries it read are not widened. In both cases themes are the parser's plus up to three of the model's keywords that some movie has, and the model's genres count only when it gives no such keyword. A typo guess counts only where the model says nothing about it. The model's years beat its decades, more than three decades are a range, and a range whose ends are the wrong way round (years or minutes) is dropped.
-6. Each member gets 20 model searches per 24 hours for the whole app, ¿Qué veo hoy? (Ctrl+K included) and MAM together (`que-veo-search:<userId>` in `appRateLimit`); only searches that need the model count. Over the limit or when it cannot be checked, after 8 seconds, on any error, on an invalid answer or with no key set, the app uses what the parser found, including a typo guess only for a word of six letters or more that is one letter off. If nothing was found: "No entendimos la búsqueda. Probá con los filtros."
+6. Each member gets 20 model searches per 24 hours for the whole app, ¿Qué veo hoy? (Ctrl+K included), MAM and lists together (`que-veo-search:<userId>` in `appRateLimit`); only searches that need the model count. Over the limit or when it cannot be checked, after 8 seconds, on any error, on an invalid answer or with no key set, the app uses what the parser found, including a typo guess only for a word of six letters or more that is one letter off. If nothing was found: "No entendimos la búsqueda. Probá con los filtros."
 
 Limits of the box:
 
@@ -172,7 +172,13 @@ Limits of the box:
 - A late answer is ignored if the member picked a filter or cleared the search meanwhile.
 - "Mi lista", special mentions and participant pages keep the title search alone.
 
-**Member names never reach the model**, from either page. The names are those of every account (name and slug, banned ones too), every MAM participant and every Top del Año participant (display name and slug). Taken out of what is sent: each word of a name and its "s" or "es" plural, two or more words of one name written together, and words that together spell a name word, unless they are part of a director's full name. If the names cannot be read, nothing is sent and the parser answers alone. A text with nothing left to ask is not sent and not counted.
+**On a list** the box works as on MAM (Enter or the button, never while typing; the same privacy line), with these differences:
+
+- "Title matches" means a movie of this list, whatever the other filters. A title found only in another list does not count.
+- "Que no vi", "que no haya visto" and "sin ver" turn on "Ocultar las que vi". Lists have no participant or availability filter, so "las que votó X" (and the other forms) and "en mis servicios" are taken out of the text and ignored. If nothing else is left: "No entendimos la búsqueda. Probá con los filtros."
+- The app adds nothing about the list to what the model gets (not its name, id or movies): only the typed text, without member names. A list name the member types is ordinary text, except right after "de la lista de", where the next word is dropped as an unknown name ("de la lista de terror" loses "terror").
+
+**Member names never reach the model**, from any page. The names are those of every account (name and slug, banned ones too), every MAM participant and every Top del Año participant (display name and slug). Taken out of what is sent: each word of a name and its "s" or "es" plural, two or more words of one name written together, and words that together spell a name word, unless they are part of a director's full name. If the names cannot be read, nothing is sent and the parser answers alone. A text with nothing left to ask is not sent and not counted.
 
 ## Home
 
