@@ -4,6 +4,7 @@
  * Nothing here is a real secret.
  * Sentry vars (NEXT_PUBLIC_SENTRY_DSN, SENTRY_*) are deliberately absent so
  * tests and CI send nothing and skip the source map upload.
+ * The optional CLOUDFLARE_* vars are absent too: tests run as with no key.
  */
 export const testEnv = {
   DATABASE_URL: 'postgresql://test:test@localhost:5432/test',

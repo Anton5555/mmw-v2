@@ -7,7 +7,25 @@ import {
   queVeoFilterWhere,
 } from './que-veo-filters';
 
-const raw = { genero: [], pais: [], decada: [], duracion: null };
+const raw = {
+  genero: [],
+  pais: [],
+  decada: [],
+  duracion: null,
+  tema: [],
+  director: null,
+  desde: null,
+  hasta: null,
+  minutosMin: null,
+  minutosMax: null,
+};
+
+const known = (some: Partial<Parameters<typeof cleanQueVeoFilters>[1]> = {}) => ({
+  countries: [],
+  directors: [],
+  keywords: [],
+  ...some,
+});
 
 /** Every TMDB movie genre name, as stored in `Genre`. */
 const TMDB_GENRES = [
@@ -21,23 +39,55 @@ describe('cleanQueVeoFilters', () => {
     expect(
       cleanQueVeoFilters(
         {
+          ...raw,
           genero: ['Romance', 'Nope', 'Comedy', 'Romance', 'toString'],
           pais: ['US', 'ZZ', 'AR', 'argentina'],
           decada: ['1990', '1995', 'x', '1980'],
           duracion: 'hasta90',
         },
-        ['AR', 'US']
+        known({ countries: ['AR', 'US'] })
       )
     ).toEqual({
       genres: ['Comedy', 'Romance'],
       countries: ['AR', 'US'],
       decades: ['1980', '1990'],
       length: 'hasta90',
+      themes: [],
+      director: null,
+      yearFrom: null,
+      yearTo: null,
+      minMinutes: null,
+      maxMinutes: null,
     });
   });
 
+  it('keeps stored keywords and directors, and sensible years and minutes', () => {
+    const filters = cleanQueVeoFilters(
+      {
+        ...raw,
+        tema: ['heist', 'nope', 'heist'],
+        director: 'Jane Doe',
+        desde: 1995,
+        hasta: 99999,
+        minutosMin: 0,
+        minutosMax: 100,
+      },
+      known({ directors: ['Jane Doe'], keywords: ['heist'] })
+    );
+
+    expect(filters).toMatchObject({
+      themes: ['heist'],
+      director: 'Jane Doe',
+      yearFrom: 1995,
+      yearTo: null,
+      minMinutes: null,
+      maxMinutes: 100,
+    });
+    expect(cleanQueVeoFilters({ ...raw, director: 'Nobody' }, known()).director).toBeNull();
+  });
+
   it('drops an unknown length', () => {
-    expect(cleanQueVeoFilters({ ...raw, duracion: 'eterna' }, []).length).toBeNull();
+    expect(cleanQueVeoFilters({ ...raw, duracion: 'eterna' }, known()).length).toBeNull();
   });
 });
 
@@ -62,7 +112,7 @@ describe('labels', () => {
 
 describe('queVeoFilterWhere', () => {
   it('a decade runs from 1 January of its first year to 31 December of its last (UTC)', () => {
-    const where = queVeoFilterWhere(cleanQueVeoFilters({ ...raw, decada: ['1990'] }, []));
+    const where = queVeoFilterWhere(cleanQueVeoFilters({ ...raw, decada: ['1990'] }, known()));
 
     expect(where).toEqual({
       AND: [
@@ -81,6 +131,6 @@ describe('queVeoFilterWhere', () => {
   });
 
   it('is empty without filters', () => {
-    expect(queVeoFilterWhere(cleanQueVeoFilters(raw, []))).toEqual({});
+    expect(queVeoFilterWhere(cleanQueVeoFilters(raw, known()))).toEqual({});
   });
 });

@@ -103,7 +103,7 @@ Do not point `.env` at production for day-to-day `pnpm dev`.
 
 Names only. Values stay in `.env` / the host dashboard.
 
-Server (`src/env.ts`): `DATABASE_URL`, `NODE_ENV`, `TMDB_API_KEY`, `RESEND_API_KEY`, `APP_URL`, `VIP_CODE`, storage keys, Telegram keys, the optional `DISCORD_*` keys, `CRON_SECRET`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+Server (`src/env.ts`): `DATABASE_URL`, `NODE_ENV`, `TMDB_API_KEY`, `RESEND_API_KEY`, `APP_URL`, `VIP_CODE`, storage keys, Telegram keys, the optional `DISCORD_*` keys, the optional `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_AI_TOKEN` (left out of `tests/env.ts` and CI, so tests run as with no key), `CRON_SECRET`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 
 Client: `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 
