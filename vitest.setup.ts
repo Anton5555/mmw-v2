@@ -10,6 +10,9 @@ for (const [key, value] of Object.entries(testEnv)) {
 }
 // Optional in src/env.ts, so not in testEnv: drop a real one from the shell.
 delete process.env.TELEGRAM_LTA_CHAT_ID;
+// Without these the ¿Qué veo? search never calls Cloudflare.
+delete process.env.CLOUDFLARE_ACCOUNT_ID;
+delete process.env.CLOUDFLARE_AI_TOKEN;
 
 vi.mock('server-only', () => ({}));
 

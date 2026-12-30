@@ -79,6 +79,12 @@ const queVeoSearchParams = {
   pais: parseAsArrayOf(parseAsString).withDefault([]), // country codes
   decada: parseAsArrayOf(parseAsString).withDefault([]), // first year of the decade
   duracion: parseAsStringLiteral(QUE_VEO_LENGTHS),
+  tema: parseAsArrayOf(parseAsString).withDefault([]), // TMDB keywords
+  director: parseAsString,
+  desde: parseAsInteger, // exact release years
+  hasta: parseAsInteger,
+  minutosMin: parseAsInteger,
+  minutosMax: parseAsInteger,
 };
 
 export const loadQueVeoSearchParams = createLoader(queVeoSearchParams);

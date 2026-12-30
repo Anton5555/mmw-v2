@@ -447,6 +447,12 @@ describe('¿Qué veo hoy? filters', () => {
     countries: [],
     decades: [],
     length: null,
+    themes: [],
+    director: null,
+    yearFrom: null,
+    yearTo: null,
+    minMinutes: null,
+    maxMinutes: null,
     ...some,
   });
 
@@ -515,6 +521,65 @@ describe('¿Qué veo hoy? filters', () => {
     expect(ids((await run({ length: 'hasta90' })).mam.movies)).toEqual([at90.id]);
     expect(ids((await run({ length: 'hasta120' })).mam.movies)).toEqual(ids([at90, at91, at120]));
     expect(ids((await run({ length: 'mas120' })).mam.movies)).toEqual([at121.id]);
+  });
+
+  it('several themes: any of them, by stored keyword', async () => {
+    const heist = await mamWith({}, { keywords: ['heist', 'london, england'] });
+    const robbery = await mamWith({}, { keywords: ['robbery'] });
+    await mamWith({}, { keywords: ['heist gone wrong'] });
+
+    const result = await run({ themes: ['heist', 'robbery'] });
+
+    expect(ids(result.mam.movies)).toEqual(ids([heist, robbery]));
+    expect(result.mam.total).toBe(2);
+  });
+
+  it('a director, and exact years and minutes including both ends', async () => {
+    const director = await prisma.director.create({ data: { name: 'Jane Doe' } });
+    const by = async (date: string, runtime: number | null) => {
+      const movie = await mamWith({}, { releaseDate: new Date(date), runtime });
+      await prisma.movieDirector.create({ data: { movieId: movie.id, directorId: director.id } });
+      return movie;
+    };
+    const first = await by('1995-01-01', 80);
+    const last = await by('2005-12-31', 100);
+    const later = await by('2006-01-01', 101);
+    const unknownLength = await by('2000-01-01', null);
+    await mamWith({}, { releaseDate: new Date('2000-01-01'), runtime: 90 });
+
+    const byDirector = await run({ director: 'Jane Doe' });
+    const byYears = await run({ director: 'Jane Doe', yearFrom: 1995, yearTo: 2005 });
+    const byMinutes = await run({ director: 'Jane Doe', minMinutes: 80, maxMinutes: 100 });
+
+    expect(ids(byDirector.mam.movies)).toEqual(ids([first, last, later, unknownLength]));
+    expect(ids(byYears.mam.movies)).toEqual(ids([first, last, unknownLength]));
+    expect(ids(byMinutes.mam.movies)).toEqual(ids([first, last]));
+  });
+
+  it('theme, director, years and minutes never bring back open-lote or locked movies', async () => {
+    const director = await prisma.director.create({ data: { name: 'Jane Doe' } });
+    const data = { keywords: ['heist'], runtime: 90, releaseDate: new Date('2000-06-01') };
+    const released = await streamable(data);
+    const inOpen = await streamable(data);
+    const locked = await streamable(data);
+    for (const movie of [released, inOpen, locked]) {
+      await prisma.movieDirector.create({ data: { movieId: movie.id, directorId: director.id } });
+    }
+    await closedBatch(1, [released.id, inOpen.id]);
+    await openBatch(2, [inOpen.id]);
+
+    const result = await run({
+      themes: ['heist'],
+      director: 'Jane Doe',
+      yearFrom: 2000,
+      yearTo: 2000,
+      minMinutes: 90,
+      maxMinutes: 90,
+    });
+
+    expect(ids(result.lta.movies)).toEqual([released.id]);
+    expect(result.lta.total).toBe(1);
+    expect(result.mam.total + result.lists.total).toBe(0);
   });
 
   it('combines with the picked services and the seen movies', async () => {

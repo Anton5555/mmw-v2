@@ -1,4 +1,4 @@
-import { cacheLife } from 'next/cache';
+import { cacheLife, cacheTag } from 'next/cache';
 import { prisma } from '@/lib/db';
 import { movieCardSelect } from '@/lib/api/movie-card-select';
 import {
@@ -40,6 +40,28 @@ export async function getAllDirectors() {
       name: true,
     },
   });
+}
+
+/** Director names, most films first: the first of a shared last name wins a search. */
+export async function getDirectorNamesByFilms() {
+  'use cache';
+  cacheLife('hours');
+  const directors = await prisma.director.findMany({
+    orderBy: [{ movies: { _count: 'desc' } }, { name: 'asc' }],
+    select: { name: true },
+  });
+  return directors.map((d) => d.name);
+}
+
+/** Every keyword stored on a movie. Server only: never send the list to the client. */
+export async function getMovieKeywords() {
+  'use cache';
+  cacheTag('watch-providers');
+  cacheLife('days');
+  const rows = await prisma.$queryRaw<{ keyword: string }[]>`
+    SELECT DISTINCT unnest("keywords") AS "keyword" FROM "Movie"
+  `;
+  return rows.map((row) => row.keyword);
 }
 
 /** Codes of the countries at least one movie comes from. */

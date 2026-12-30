@@ -267,6 +267,37 @@ Text messages (`sendMessage`) time out after 10 s, so a hung post releases its c
 
 **Verified** (user's answers, 2026-12-29, issue #215). The issue asks for a box where members type what they feel like watching. Such a box can only search what the app stores, and it stored no length, keywords or Spanish plot. So those are stored first (by the watch-providers job, which already calls TMDB for every movie), together with plain filters, which need no AI. Several genres mean all of them, because "comedia romántica" is one kind of movie; several countries or decades mean any.
 
+### ¿Qué veo hoy? text box: own parser first, then Gemma on Cloudflare's free plan
+
+**Verified** (user's answers, issue #215). The box had to be totally free. A parser in the app reads the phrase first; only what it cannot read goes to Gemma 4 26B on Cloudflare Workers AI (Workers Free, account with no card). The database finds the movies, so a model can only pick filters. Without the key the box still shows and uses the parser alone, which replaces the issue's "hidden when no key is set", written before the app had a parser.
+
+Free options, as their pages read on 2026-12-29:
+
+| Option | What was found | Why not, or why |
+| --- | --- | --- |
+| Cloudflare Workers AI | 10,000 neurons a day; on Workers Free, over the limit calls fail with no charge. No training, zero retention. JSON schema not guaranteed. Card for the free plan: not stated. [Pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/), [data usage](https://developers.cloudflare.com/workers-ai/platform/data-usage/), [JSON mode](https://developers.cloudflare.com/workers-ai/features/json-mode/) | **Chosen** |
+| Groq | Strict JSON on gpt-oss-20b, no training (services agreement 4.2). The only published limit table is the Developer plan's (100 requests a day). Free limits and card: not stated. Two models were shut down in August 2026 | Free limits unknown |
+| OpenRouter `:free` | 50 a day, 20 a minute. Provider and JSON support vary by model | Low and uneven |
+| Mistral | Free mode has no API usage | No API |
+| Hugging Face | No monthly credit for free users; Docker Spaces need PRO | Not free |
+| Gemini Flash-Lite | Free; content is used for products and human reviewers may read it. Free limits: not stated. Not allowed for apps offered in the EEA, Switzerland or the UK | Members' text would be read |
+| Vercel AI Gateway | $5 a month, needs a payment method on the team. Free model list: not found. What happens when it runs out: not stated | Needs a card |
+| Model in the browser | Qwen3-0.6B is a 570 MB download; Llama 3.2 1B needs about 879 MB of GPU memory; iPhone WebGPU from iOS 26; Chrome's built-in model is desktop only and needs 22 GB free | Too heavy for phones |
+| Model run by the app | Vercel Hobby has 4 CPU-hours a month (1 vCPU, 2 GB), and going over can pause the site. Oracle Always Free may reclaim idle machines | No room |
+
+Scores, on invented phrases (none from members), judged by hand, not by an automated check:
+
+- Parser prototype, on 30 phrases written after it was frozen: 12 right by exact match.
+- With themes, on 30 new phrases: parser alone 15 right, 5 correct but incomplete, 5 empty, 5 with a wrong filter. Parser plus Gemma (13 of the 30 needed it): 20 right, 4 incomplete, 3 empty, 3 wrong.
+- Gemma's median answer was 2.5 s; 3 of 30 took over 4 s. Hence the 4 s limit and the parser fallback.
+- The wrong ones were the parser being sure and wrong, so typo matches now count as unread, and phrases like "viajes en el tiempo", "mi vieja" and "poca historia" got their own rules. The table test now passes 17 of those last 30 phrases in full with the parser alone, 8 incomplete and 5 empty; that is not a clean measure, since the rules were written after seeing them.
+- The finished search with Gemma, on the same 30: 21 right, 7 incomplete, 2 empty, none with a wrong filter. Also not a clean measure, and hardly any of them had a negation: the review then found that "que no dure más de dos horas" and "que no sea de terror" gave the opposite filter. In that run 4 of the 13 Gemma calls passed 4 s and fell back to the parser; across four runs that day 14 of 73 calls (19%) did.
+- After fixing negations, 24 new phrases, eight of them with a negation, written without looking at the code: 21 right (an exclusion that no filter can express is not counted against it), 2 incomplete, 1 with a wrong filter ("estoy triste, quiero reírme" gave Comedia and Drama).
+
+**Negation is left to the model.** Parser rules for negation kept giving opposite filters across two reviews, while Gemma alone, on 24 such phrases, answered 21 in time, 20 of them right and none inverted. The parser now reads only a few simple forms, alone or at the end of a clause, and drops every other clause with a negation: losing a wanted filter is acceptable, an inverted one is not. The parser-alone scores above were measured before this rule and are higher than what it reads now.
+
+Rejected: the model for every search (slower, spends the allowance on phrases the parser reads); searching the stored Spanish plots (they added noise); the model's keywords unchecked (several matched no movie, such as "sad ending" or "nordic noir").
+
 ### Profiles show LTA nominations only after the season closes, never scores
 
 **Verified** (user's answer). A member profile shows trivia wins always and the member's IMDB LTA nominations only when the phase is `RATING_CLOSED`. Before that the section is not rendered, so nothing hints at nomination lists mid-season. Scores, rating counts and rankings never appear on a profile. Profiles exist only for users with an account. `User.slug` is set once so links stay stable; the route accepts the user id as a fallback when assignment failed, and slug assignment runs in `user.create.after` so sign-up can never fail because of it.

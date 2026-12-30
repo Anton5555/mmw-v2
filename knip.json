@@ -3,6 +3,7 @@
   "entry": [
     "public/sw.js",
     "scripts/db/vercel-migrate.mjs",
+    "scripts/que-veo-phrases.ts",
     "tests/e2e/preload.mjs",
     "tests/e2e/seed.ts"
   ],

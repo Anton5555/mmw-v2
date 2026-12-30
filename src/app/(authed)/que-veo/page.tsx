@@ -9,9 +9,18 @@ import {
   countryLabel,
   DECADE_OPTIONS,
   GENRE_LABELS,
+  hasQueVeoFilters,
   LENGTH_OPTIONS,
+  queVeoParams,
 } from '@/lib/que-veo-filters';
-import { getAllGenres, getMovieCountryCodes } from '@/lib/api/movies';
+import { isModelConfigured } from '@/lib/que-veo-search/model';
+import { themeLabel } from '@/lib/que-veo-search/themes';
+import {
+  getAllGenres,
+  getDirectorNamesByFilms,
+  getMovieCountryCodes,
+  getMovieKeywords,
+} from '@/lib/api/movies';
 import { getSeenOrRatedMovieIds } from '@/lib/api/movie-seen';
 import { getQueVeoMovies, getUserWatchPrefs } from '@/lib/api/watch-availability';
 import { watchCountryName } from '@/lib/watch-countries';
@@ -24,6 +33,7 @@ import { ShowMoreButton } from './_components/show-more-button';
 import { OpenProfileButton } from './_components/open-profile-button';
 import { ShowSeenSwitch } from './_components/show-seen-switch';
 import { QueVeoFilterBar } from './_components/que-veo-filters';
+import { QueVeoSearch } from './_components/que-veo-search';
 
 interface QueVeoPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -48,6 +58,7 @@ export default function QueVeoPage({ searchParams }: QueVeoPageProps) {
               </div>
               <Skeleton className="h-9 shrink-0 pointer-coarse:h-11 sm:w-36" />
             </div>
+            <Skeleton className="mb-6 h-16 w-full max-w-xl pointer-coarse:h-[4.5rem]" />
             <Skeleton className="mb-4 h-6 w-48 pointer-coarse:h-10" />
             <Skeleton className="mb-8 h-9 w-full max-w-md pointer-coarse:h-11" />
             <Skeleton className="mb-4 h-5 w-40" />
@@ -104,16 +115,18 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
     getMovieCountryCodes(),
   ]);
 
-  const filters = cleanQueVeoFilters(params, countryCodes);
-  const activeParams = {
-    genero: filters.genres,
-    pais: filters.countries,
-    decada: filters.decades,
-    duracion: filters.length,
-  };
-  const hasFilters =
-    filters.genres.length + filters.countries.length + filters.decades.length > 0 ||
-    filters.length !== null;
+  // The long lists are read only to check a URL that uses them.
+  const [directors, keywords] = await Promise.all([
+    params.director ? getDirectorNamesByFilms() : [],
+    params.tema.length > 0 ? getMovieKeywords() : [],
+  ]);
+  const filters = cleanQueVeoFilters(params, {
+    countries: countryCodes,
+    directors,
+    keywords,
+  });
+  const activeParams = queVeoParams(filters);
+  const hasFilters = hasQueVeoFilters(filters);
   const genreOptions = genres
     .flatMap(({ name }) => {
       const label = GENRE_LABELS[name];
@@ -180,6 +193,10 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
           </p>
         )}
 
+        <div className="mb-6">
+          <QueVeoSearch showPrivacyNote={isModelConfigured()} />
+        </div>
+
         <div className="mb-4">
           <ShowSeenSwitch />
         </div>
@@ -190,6 +207,12 @@ async function QueVeoContent({ searchParams }: QueVeoPageProps) {
             countries={countryOptions}
             decades={DECADE_OPTIONS}
             lengths={LENGTH_OPTIONS}
+            themes={filters.themes.map((value) => ({ value, label: themeLabel(value) }))}
+            director={filters.director}
+            yearFrom={filters.yearFrom}
+            yearTo={filters.yearTo}
+            minMinutes={filters.minMinutes}
+            maxMinutes={filters.maxMinutes}
           />
         </div>
 
