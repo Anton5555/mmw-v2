@@ -304,6 +304,12 @@ Rejected: the model for every search (slower, spends the allowance on phrases th
 
 Rejected: showing the member's own scores after close (same rule as Estadísticas: personal stats, not on a page others open); showing nothing from LTA (nominations are public once the season is over).
 
+### Member profiles show movies in common, without a number
+
+**Verified** (user's answers, #210). Another member's profile starts with "Coinciden en" (movies you both picked) and "De sus elegidas, te faltan" (their picks you have not seen), to give members a reason to open profiles and suggestions that come from a person. It compares with posters only: no number, percentage or ranking. Only public picks and the viewer's own seen marks and ratings are used, so "Seen marks are private" holds. A viewer with no public picks still sees "te faltan".
+
+Rejected for now: "Con quién coincidís más" (#210), and any count or percentage of the match.
+
 ### Sentry: no session replays
 
 **Verified.** Replays record what members see, which in this app includes IMDB LTA scores that members must not see before `RATING_CLOSED`, and they eat the free plan's quota. Errors, a user id and stack traces are enough for a club of this size.
@@ -363,4 +369,5 @@ Rejected: running them on every PR (the build and the tests take minutes, and a 
 | GitHub Action as the only production migrator | It can run beside a deploy and fight it. |
 | Native app or Capacitor WebView wrapper | Needs a new API and second UI; WebViews break Google sign-in. The TWA/PWA load the real site. |
 | Links to torrent sites (YTS) or Stremio piracy add-ons | Linking knowingly to infringing copies is a legal risk, and Google Play can pull the TWA for it. "Dónde verla" uses legal providers instead. |
+| "Con quién coincidís más" and a match score between members | Out for now (#210). Profiles compare with posters only. |
 | Database reset as a data-repair tool | It destroyed MAM reviews once. Re-import instead. |

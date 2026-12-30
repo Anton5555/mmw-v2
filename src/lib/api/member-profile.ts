@@ -196,22 +196,30 @@ async function loadMam(userId: string): Promise<MemberProfile['mam']> {
   };
 }
 
-async function loadYearTops(
-  userId: string
-): Promise<MemberProfile['yearTops']> {
-  // Picks of a year that is not published are never shown to anyone
-  // (BUSINESS_LOGIC "Year tops"), the member's own profile included.
-  const hidden = await prisma.yearTopSeason.findMany({
+/**
+ * Years whose picks are never shown to anyone (BUSINESS_LOGIC "Year tops"):
+ * every season that is not published.
+ */
+export async function getHiddenYearTopYears(): Promise<number[]> {
+  const seasons = await prisma.yearTopSeason.findMany({
     where: { status: { not: 'PUBLISHED' } },
     select: { year: true },
   });
+  return seasons.map((season) => season.year);
+}
+
+async function loadYearTops(
+  userId: string
+): Promise<MemberProfile['yearTops']> {
+  // Hidden years stay hidden on the member's own profile too.
+  const hiddenYears = await getHiddenYearTopYears();
   const participants = await prisma.yearTopParticipant.findMany({
     where: { userId },
     orderBy: { createdAt: 'asc' },
     select: {
       slug: true,
       picks: {
-        where: { year: { notIn: hidden.map((season) => season.year) } },
+        where: { year: { notIn: hiddenYears } },
         select: {
           year: true,
           pickType: true,
