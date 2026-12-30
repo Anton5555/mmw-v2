@@ -258,9 +258,26 @@ describe('OscarBallotForm — ceremony cutoff (3h before)', () => {
   const NOW = new Date('2026-03-01T12:00:00Z');
   const hoursFromNow = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000);
 
+  const originalTz = process.env.TZ;
+  const useZone = (zone: string, offset: number) => {
+    process.env.TZ = zone;
+    expect(NOW.getTimezoneOffset()).toBe(offset);
+  };
+
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     vi.setSystemTime(NOW);
+    useZone('America/Argentina/Buenos_Aires', 180);
+  });
+  afterEach(() => {
+    if (originalTz === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTz;
+  });
+
+  it('shows a member abroad the ceremony in their time', () => {
+    useZone('Europe/Madrid', -60);
+    renderForm({ ceremonyDate: hoursFromNow(2) });
+    expect(screen.getByText(/1 de marzo de 2026 a las 15:00 \(tu hora\)/)).toBeInTheDocument();
   });
 
   it('shows no banner when the edition has no ceremony date', () => {

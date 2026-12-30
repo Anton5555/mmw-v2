@@ -14,6 +14,7 @@
 
 - Functional components. Compiler is on, so skip manual memoization.
 - New code that formats a date or time for a member sets the time zone (the servers run in UTC). Oscalos dates use the helpers in `@/lib/oscars/format-dates`.
+- A moment members show up for (an event, the ceremony) is shown with the components in `@/components/shared/member-time`: Argentina time on the server, the member's own after hydration. Argentina clock conversions are in `@/lib/utils/argentina-time`.
 - A page-level Suspense fallback uses the shared skeletons (`@/components/shared/page-skeletons`), never a full-screen spinner. A page gated by role or phase shows no title text in its fallback.
 - A TMDB image uses `AppImage` (`@/components/ui/app-image`) or `unoptimized`, never a bare `next/image`. For a poster, pass `posterSrc()` (`@/lib/poster-src`) as the `src`.
 - For the year of a release date, use `releaseYear()` (`@/lib/utils/release-year`), which reads it in UTC, never `getFullYear()`: a release date is stored as UTC midnight.

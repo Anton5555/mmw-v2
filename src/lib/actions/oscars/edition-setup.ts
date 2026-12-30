@@ -11,8 +11,8 @@ import { prisma } from '@/lib/db';
 import { AppError, serverAction } from '@/lib/errors';
 import { requireAdmin } from '@/lib/auth-guards';
 import { findOrCreateMovieByImdbId } from '@/lib/api/movies';
+import { argentinaLocalToUtc } from '@/lib/utils/argentina-time';
 import {
-  argentinaLocalToUtc,
   parseEditionJson,
   type ParsedCategory,
 } from '@/lib/oscars/edition-import';

@@ -90,7 +90,11 @@ Sources: [Telegram movie trivia bot](8f695428-bcb6-4536-9802-d6a03a42f5d5), [IMD
 
 ### Oscar ballots are one-shot
 
-**Verified.** Unique `(user, edition)` and no update path. Closing 3 hours before the ceremony is so late votes cannot trail public information. The ceremony is shown in Argentina time, because the admin types it that way and the club is mostly there; the Los Angeles clock once used in the message was dropped. Other members' picks are shown only once the edition is closed (`isEditionClosed`), so late voters cannot copy them.
+**Verified.** Unique `(user, edition)` and no update path. Closing 3 hours before the ceremony is so late votes cannot trail public information. The ceremony is typed in Argentina time and the server's message keeps it, since the club is mostly there; the Los Angeles clock once used in the message was dropped. On screen a member elsewhere reads their own time (see [Times in the member's zone](#times-in-the-members-zone)). Other members' picks are shown only once the edition is closed (`isEditionClosed`), so late voters cannot copy them.
+
+### Times in the member's zone
+
+**Verified** (user's answers). Events and the ceremony are typed in Argentina time, and a member whose clock differs reads their own, because members live in Madrid and London too. The server renders Argentina time and the browser swaps it after hydration, since only the browser knows the zone. An event stays on its Argentina day, and the text names the member's day when it differs. Rejected: showing both times, moving events to the member's day, and typing in one's own zone (from Madrid it could save another day). Events saved from abroad with a mismatched day were not repaired.
 
 ### New Oscar editions start inactive
 

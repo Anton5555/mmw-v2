@@ -130,22 +130,3 @@ export function parseEditionJson(text: string, year: number): ParseEditionResult
 
   return { ok: true, categories };
 }
-
-const ARGENTINA_OFFSET_MS = 3 * 60 * 60 * 1000; // America/Argentina/Buenos_Aires: UTC-3, no DST
-const LOCAL_FORMAT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
-
-/** Converts a `datetime-local` value entered in Argentina time to a UTC Date. */
-export function argentinaLocalToUtc(local: string): Date | null {
-  const match = LOCAL_FORMAT.exec(local.trim());
-  if (!match) return null;
-  const [, y, mo, d, h, mi] = match.map(Number);
-  const utc = new Date(Date.UTC(y, mo - 1, d, h, mi) + ARGENTINA_OFFSET_MS);
-  // Reject overflowing values such as month 13 or hour 99.
-  const roundTrip = utcToArgentinaLocal(utc);
-  return roundTrip === local.trim() ? utc : null;
-}
-
-/** Formats a UTC Date as a `datetime-local` value in Argentina time. */
-export function utcToArgentinaLocal(date: Date): string {
-  return new Date(date.getTime() - ARGENTINA_OFFSET_MS).toISOString().slice(0, 16);
-}

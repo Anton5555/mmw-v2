@@ -15,7 +15,7 @@ import type { OscarCategory } from '@/lib/validations/oscars';
 import { AppImage } from '@/components/ui/app-image';
 import { intervalToDuration } from 'date-fns';
 import { posterSrc } from '@/lib/poster-src';
-import { formatCeremony } from '@/lib/oscars/format-dates';
+import { MemberCeremonyTime } from '@/components/shared/member-time';
 
 interface OscarBallotFormProps {
   categories: OscarCategory[];
@@ -228,7 +228,7 @@ function OscarBallotFormContent({
                 El formulario se bloquea 3 horas antes de la ceremonia. Ya no puedes enviar tus apuestas.
               </p>
               <p className="text-zinc-500 text-xs mt-1">
-                Ceremonia: {formatCeremony(new Date(ceremonyDate))}
+                Ceremonia: <MemberCeremonyTime date={new Date(ceremonyDate)} />
               </p>
             </div>
           </div>

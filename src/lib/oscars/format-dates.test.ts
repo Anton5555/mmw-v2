@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { argentinaLocalToUtc } from './edition-import';
+import { argentinaLocalToUtc } from '@/lib/utils/argentina-time';
 
 const originalTz = process.env.TZ;
 
@@ -23,6 +23,17 @@ describe.each([
   it('shows the ceremony at the time the admin typed', async () => {
     const { formatCeremony } = await load();
     expect(formatCeremony(argentinaLocalToUtc('2027-03-14T21:00')!)).toBe(
+      '14 de marzo de 2027 a las 21:00 (hora de Argentina)',
+    );
+  });
+
+  it('shows the ceremony in the zone of a member whose clock differs', async () => {
+    const { formatCeremony } = await load();
+    const ceremony = argentinaLocalToUtc('2027-03-14T21:00')!;
+    expect(formatCeremony(ceremony, 'Europe/Madrid')).toBe(
+      '15 de marzo de 2027 a las 01:00 (tu hora)',
+    );
+    expect(formatCeremony(ceremony, 'America/Sao_Paulo')).toBe(
       '14 de marzo de 2027 a las 21:00 (hora de Argentina)',
     );
   });

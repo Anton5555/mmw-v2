@@ -10,7 +10,7 @@ import {
   updateOscarCeremonyDateAction,
 } from '@/lib/actions/oscars/edition-setup';
 import type { AdminOscarEdition } from '@/lib/api/oscars';
-import { utcToArgentinaLocal } from '@/lib/oscars/edition-import';
+import { utcToArgentinaLocal } from '@/lib/utils/argentina-time';
 
 export function OscarEditionList({ editions }: { editions: AdminOscarEdition[] }) {
   if (editions.length === 0) {

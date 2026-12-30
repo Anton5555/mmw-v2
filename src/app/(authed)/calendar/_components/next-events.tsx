@@ -10,7 +10,9 @@ import { CalendarX2, Pencil, Trash2 } from 'lucide-react';
 
 import { EVENT_COLORS, EVENT_ICONS } from '@/lib/utils/constants';
 import { cn } from '@/lib/utils';
-import { getNextOccurrenceKey } from '@/lib/utils/event-time';
+import { MemberEventTime } from '@/components/shared/member-time';
+import { argentinaClock, eventInstant } from '@/lib/utils/argentina-time';
+import { getNextOccurrenceKey, hasChosenTime } from '@/lib/utils/event-time';
 import type { Event } from '@generated/prisma/client';
 import type { CalendarEvent } from '@/lib/api/events';
 import { DiscordActions } from './discord-actions';
@@ -157,13 +159,12 @@ export function NextEvents({
                         {relative}
                       </span>
                     )}
-                    {event.time && (
+                    {hasChosenTime(event.time) && (
                       <span className="font-mono tabular-nums text-zinc-400">
-                        {event.time.toLocaleTimeString('es', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}{' '}
-                        hs
+                        <MemberEventTime
+                          date={eventInstant({ year: event.year, time: event.time }, dateKey)}
+                          argentina={`${argentinaClock(event.time)} hs`}
+                        />
                       </span>
                     )}
                   </p>

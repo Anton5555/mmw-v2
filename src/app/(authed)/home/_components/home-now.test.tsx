@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const toastSuccess = vi.hoisted(() => vi.fn());
 vi.mock('sonner', () => ({ toast: { success: toastSuccess } }));
@@ -25,7 +25,21 @@ const eventNow = (
     event: { id: 'e', title: 'Noche de cine', description: null, ...event },
   }) as unknown as Now;
 
+const originalTz = process.env.TZ;
+
+function useZone(zone: string, offset: number) {
+  process.env.TZ = zone;
+  expect(new Date('2027-01-15T12:00:00Z').getTimezoneOffset()).toBe(offset);
+}
+
+function restoreZone() {
+  if (originalTz === undefined) delete process.env.TZ;
+  else process.env.TZ = originalTz;
+}
+
 describe('HomeNow', () => {
+  afterEach(restoreZone);
+
   it('shows the lote with only the member progress', () => {
     render(
       <HomeNow
@@ -49,7 +63,26 @@ describe('HomeNow', () => {
     );
   });
 
+  it("shows a member abroad their own time and day", () => {
+    useZone('Europe/Madrid', -60);
+    render(
+      <HomeNow
+        now={eventNow({ time: new Date('2026-12-30T00:00:00Z'), discordUrl: null }, true)}
+      />
+    );
+    expect(screen.getByText('Hoy · 01:00 hs del 30 dic (tu hora)')).toBeInTheDocument();
+  });
+
+  it('converts the stored instant of a dated event saved on a mismatched day', () => {
+    useZone('Europe/Madrid', -60);
+    const now = eventNow({ time: new Date('2027-03-15T01:00:00Z'), discordUrl: null }, true);
+    const { event } = now as Extract<Now, { kind: 'event' }>;
+    render(<HomeNow now={{ ...now, event: { ...event, year: 2027 }, dateKey: '2027-03-15' } as Now} />);
+    expect(screen.getByText('Hoy · 02:00 hs del 15 mar (tu hora)')).toBeInTheDocument();
+  });
+
   it('shows an event of today with its Argentina time and Discord link', () => {
+    useZone('America/Argentina/Buenos_Aires', 180);
     render(
       <HomeNow
         now={eventNow(

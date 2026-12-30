@@ -1,20 +1,14 @@
 import Link from 'next/link';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { MemberEventTime } from '@/components/shared/member-time';
 import { AppImage } from '@/components/ui/app-image';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { HomeNowItem } from '@/lib/home/now';
 import { posterSrc } from '@/lib/poster-src';
-import { ARGENTINA_TIME_ZONE } from '@/lib/utils/daily-recommendation';
+import { argentinaClock, eventInstant } from '@/lib/utils/argentina-time';
 import { hasChosenTime } from '@/lib/utils/event-time';
-
-const timeFormat = new Intl.DateTimeFormat('es-AR', {
-  timeZone: ARGENTINA_TIME_ZONE,
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
 
 type ItemOf<K extends HomeNowItem['kind']> = Extract<HomeNowItem, { kind: K }>;
 
@@ -95,9 +89,6 @@ function LoteNow({ lote }: ItemOf<'lote'>) {
 function EventNow({ event, dateKey, isToday }: ItemOf<'event'>) {
   // A date-only key parses as local midnight, so the day never shifts.
   const date = parseISO(dateKey);
-  const time = hasChosenTime(event.time)
-    ? ` · ${timeFormat.format(event.time)} hs (hora argentina)`
-    : '';
 
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -114,7 +105,16 @@ function EventNow({ event, dateKey, isToday }: ItemOf<'event'>) {
           <Kicker />
           <h2 className={titleClass}>{event.title}</h2>
           <p className="text-sm font-medium text-foreground">
-            {`${isToday ? 'Hoy' : 'Mañana'}${time}`}
+            {isToday ? 'Hoy' : 'Mañana'}
+            {hasChosenTime(event.time) && (
+              <>
+                {' · '}
+                <MemberEventTime
+                  date={eventInstant({ year: event.year, time: event.time }, dateKey)}
+                  argentina={`${argentinaClock(event.time)} hs (hora argentina)`}
+                />
+              </>
+            )}
           </p>
           {event.description && (
             <p className="line-clamp-2 break-words text-sm text-muted-foreground">
