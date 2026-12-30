@@ -46,14 +46,20 @@ export function FilterCombobox({
 }: FilterComboboxProps) {
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
+  // By value, not index: the options can change after a server refresh.
+  const [activeValue, setActiveValue] = React.useState<string | null>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const id = React.useId();
+  const listboxId = `${id}-listbox`;
+  // By value, so screen readers notice when typing changes the first match.
+  const optionId = (value: string) => `${id}-${encodeURIComponent(value)}`;
   const selectedCount = selected.length;
 
   // Filter options based on search
-  const filteredOptions = !search
-    ? options
-    : options.filter((option) =>
-        fold(option.label).includes(fold(search))
-      );
+  const matching = (text: string) =>
+    options.filter((option) => fold(option.label).includes(fold(text)));
+  const filteredOptions = matching(search);
+  const activeIndex = filteredOptions.findIndex((o) => o.value === activeValue);
 
   // Handle selection changes
   const handleSelect = (value: string) => {
@@ -69,6 +75,37 @@ export function FilterCombobox({
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
     onChange([]);
+    // This button unmounts, so keyboard users (detail 0) go back to the input.
+    if (e.detail === 0) inputRef.current?.focus();
+  };
+
+  const handleSearch = (text: string) => {
+    setSearch(text);
+    setActiveValue(text.trim() ? (matching(text)[0]?.value ?? null) : null);
+    // Show the first match even if the list was scrolled down.
+    const list = document.getElementById(listboxId);
+    if (list) list.scrollTop = 0;
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (activeIndex >= 0) handleSelect(filteredOptions[activeIndex].value);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const count = filteredOptions.length;
+      if (!count) return;
+      const next =
+        e.key === 'ArrowDown'
+          ? (activeIndex + 1) % count
+          : (activeIndex <= 0 ? count : activeIndex) - 1;
+      const { value } = filteredOptions[next];
+      setActiveValue(value);
+      document
+        .getElementById(optionId(value))
+        ?.scrollIntoView({ block: 'nearest' });
+    }
   };
 
   return (
@@ -76,7 +113,10 @@ export function FilterCombobox({
       open={open}
       onOpenChange={(val) => {
         setOpen(val);
-        if (!val) setSearch('');
+        if (!val) {
+          setSearch('');
+          setActiveValue(null);
+        }
       }}
     >
       <PopoverTrigger asChild>
@@ -116,18 +156,36 @@ export function FilterCombobox({
           )}
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-64 p-0" align="start">
+      <PopoverContent
+        className="w-64 p-0"
+        align="start"
+        aria-label={groupLabel}
+      >
         {/* Search input */}
         <div className="flex items-center gap-2 border-b p-2">
           <Search className="h-4 w-4 text-muted-foreground shrink-0" />
           <Input
+            ref={inputRef}
+            role="combobox"
+            aria-label={groupLabel}
+            aria-autocomplete="list"
+            aria-expanded={filteredOptions.length > 0}
+            aria-controls={filteredOptions.length > 0 ? listboxId : undefined}
+            aria-activedescendant={
+              activeValue !== null && activeIndex >= 0
+                ? optionId(activeValue)
+                : undefined
+            }
+            autoComplete="off"
             placeholder={placeholder}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => handleSearch(e.target.value)}
+            onKeyDown={handleKeyDown}
             className="h-10 border-0 p-0 focus-visible:ring-0 focus-visible:ring-offset-0"
           />
           {selectedCount > 0 && (
             <button
+              type="button"
               onClick={handleClear}
               className="-mr-2 inline-flex min-h-9 items-center whitespace-nowrap px-2 text-sm text-muted-foreground hover:text-foreground active:text-foreground"
             >
@@ -137,24 +195,40 @@ export function FilterCombobox({
         </div>
 
         {/* Options list */}
-        <div className="p-1" style={{ maxHeight: '256px', overflowY: 'auto' }}>
-          {filteredOptions.length === 0 ? (
+        {filteredOptions.length === 0 ? (
+          <div className="p-1">
             <div className="px-3 py-6 text-center text-sm text-muted-foreground">
               {emptyMessage}
             </div>
-          ) : (
-            filteredOptions.map((option) => {
+          </div>
+        ) : (
+          <div
+            id={listboxId}
+            role="listbox"
+            aria-label={groupLabel}
+            aria-multiselectable
+            className="p-1"
+            style={{ maxHeight: '256px', overflowY: 'auto' }}
+          >
+            {filteredOptions.map((option, index) => {
               const isSelected = selected.includes(option.value);
 
               return (
                 <div
                   key={option.value}
+                  id={optionId(option.value)}
                   role="option"
                   aria-selected={isSelected}
-                  onClick={() => handleSelect(option.value)}
+                  // Focus stays in the input, so the arrows keep working.
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setActiveValue(option.value);
+                    handleSelect(option.value);
+                  }}
                   className={cn(
                     'relative flex w-full cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-2 pointer-coarse:py-3 text-sm outline-hidden hover:bg-accent hover:text-accent-foreground',
-                    { 'bg-accent/50': isSelected }
+                    { 'bg-accent/50': isSelected },
+                    index === activeIndex && 'bg-accent text-accent-foreground'
                   )}
                 >
                   <div
@@ -170,9 +244,9 @@ export function FilterCombobox({
                   <span>{option.label}</span>
                 </div>
               );
-            })
-          )}
-        </div>
+            })}
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );
