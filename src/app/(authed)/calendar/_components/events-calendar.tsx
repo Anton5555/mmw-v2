@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { useState } from 'react';
 import {
+  format,
   getMonth,
   getYear,
   setMonth as setMonthFns,
@@ -30,6 +31,9 @@ import type { Event } from '@generated/prisma/client';
 import type { CalendarEvent } from '@/lib/api/events';
 import { DiscordActions } from './discord-actions';
 import { EVENT_COLORS } from '@/lib/utils/constants';
+import { MemberEventTime } from '@/components/shared/member-time';
+import { argentinaClock, eventInstant } from '@/lib/utils/argentina-time';
+import { hasChosenTime } from '@/lib/utils/event-time';
 import {
   Popover,
   PopoverContent,
@@ -154,10 +158,13 @@ export const DayContent = ({
 };
 
 const EventPopoverContent = ({
+  dateKey,
   events,
   onCreateEvent,
   discordEnabled,
 }: {
+  /** The day of the cell (YYYY-MM-DD). */
+  dateKey: string;
   events: CalendarEvent[];
   onCreateEvent: () => void;
   discordEnabled: boolean;
@@ -201,13 +208,12 @@ const EventPopoverContent = ({
                       {event.title}
                     </h4>
                   </div>
-                  {event.time && (
+                  {hasChosenTime(event.time) && (
                     <p className="mt-1 text-xs text-zinc-500 font-mono">
-                      {event.time.toLocaleTimeString('es', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: false,
-                      })}
+                      <MemberEventTime
+                        date={eventInstant({ year: event.year, time: event.time }, dateKey)}
+                        argentina={argentinaClock(event.time)}
+                      />
                     </p>
                   )}
                   {event.description && (
@@ -450,6 +456,7 @@ export function EventsCalendar({
 
                   <PopoverContent className="w-80 border-border bg-zinc-950/95 p-0 backdrop-blur-xl">
                     <EventPopoverContent
+                      dateKey={format(day.date, 'yyyy-MM-dd')}
                       events={dayEvents}
                       discordEnabled={discordEnabled}
                       onCreateEvent={() => {

@@ -8,7 +8,7 @@ vi.mock('@/lib/actions/events/update-event', () => ({ updateEventAction: vi.fn()
 // The real picker and select are popovers; these stand in for one choice each.
 vi.mock('@/components/datetime-picker', () => ({
   DateTimePicker: ({ onChange }: { onChange: (date: Date) => void }) => (
-    <button type="button" onClick={() => onChange(new Date('2099-03-05T23:00:00Z'))}>
+    <button type="button" onClick={() => onChange(new Date(2099, 2, 5, 20, 0))}>
       elegir hora
     </button>
   ),
@@ -60,7 +60,7 @@ const sheets = [
   [
     'create',
     async (user: ReturnType<typeof userEvent.setup>) => {
-      render(<CreateEventSheet open selectedDate={noTime} discordEnabled />);
+      render(<CreateEventSheet open selectedDate={new Date(2099, 2, 5)} discordEnabled />);
       await user.type(screen.getByPlaceholderText('NOMBRA EL EVENTO...'), 'Cine');
       await user.click(screen.getByRole('button', { name: 'elegir discord' }));
       await user.click(screen.getByRole('button', { name: 'Confirmar Evento' }));

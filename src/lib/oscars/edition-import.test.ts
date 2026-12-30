@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  argentinaLocalToUtc,
   parseEditionJson,
-  utcToArgentinaLocal,
 } from './edition-import';
 
 const sample = JSON.stringify({
@@ -101,22 +99,5 @@ describe('parseEditionJson', () => {
   it('rejects a JSON year that differs from the chosen year', () => {
     const result = parseEditionJson(sample, 2028);
     expect(result.ok).toBe(false);
-  });
-});
-
-describe('Argentina time', () => {
-  it('converts local Argentina time (UTC-3) to UTC', () => {
-    expect(argentinaLocalToUtc('2027-03-15T22:00')?.toISOString()).toBe('2027-03-16T01:00:00.000Z');
-  });
-
-  it('returns null for empty or invalid input', () => {
-    expect(argentinaLocalToUtc('')).toBeNull();
-    expect(argentinaLocalToUtc('mañana')).toBeNull();
-    expect(argentinaLocalToUtc('2027-13-45T99:00')).toBeNull();
-  });
-
-  it('round-trips', () => {
-    const date = argentinaLocalToUtc('2027-03-15T22:00')!;
-    expect(utcToArgentinaLocal(date)).toBe('2027-03-15T22:00');
   });
 });

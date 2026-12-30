@@ -265,12 +265,26 @@ async function seedCalendarAndHome() {
     day: number,
     month: number,
     year: number | null,
-    type: 'IN_PERSON' | 'BIRTHDAY' = 'IN_PERSON'
-  ) => ({ id: title, title, day, month, year, type, createdBy: 'nadia' });
+    type: 'IN_PERSON' | 'BIRTHDAY' = 'IN_PERSON',
+    time?: string
+  ) => ({
+    id: title,
+    title,
+    day,
+    month,
+    year,
+    type,
+    time: time ? new Date(time) : null,
+    createdBy: 'nadia',
+  });
 
   await prisma.event.createMany({
     data: season
-      ? [event(EVENTS.today, 15, 12, 2026), event(EVENTS.later, 22, 12, 2026)]
+      ? [
+          // Both at 21:00 in Argentina, the next day in Madrid.
+          event(EVENTS.today, 15, 12, 2026, 'IN_PERSON', '2026-12-16T00:00:00Z'),
+          event(EVENTS.later, 22, 12, 2026, 'IN_PERSON', '2026-12-23T00:00:00Z'),
+        ]
       : [
           event(EVENTS.january, 5, 1, 2027),
           event(EVENTS.januaryBirthday, 10, 1, null, 'BIRTHDAY'),
@@ -357,7 +371,11 @@ async function seedOscars() {
   // formatted in the server's UTC shows the wrong day.
   for (const [created, submittedAt] of [
     [await edition(2025, false, '2025-03-02T23:00:00Z'), '2025-03-01T01:00:00Z'],
-    [await edition(2026, true, '2026-03-15T23:00:00Z'), '2026-03-10T01:00:00Z'],
+    // Year end: its ceremony is still to come, 14 March at 21:00 in Argentina.
+    [
+      await edition(2026, true, season ? '2026-03-15T23:00:00Z' : '2027-03-15T00:00:00Z'),
+      '2026-03-10T01:00:00Z',
+    ],
   ] as const) {
     const category = created.categories[0];
     const winner = category.nominees[0];

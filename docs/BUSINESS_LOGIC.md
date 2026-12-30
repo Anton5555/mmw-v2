@@ -187,7 +187,7 @@ Limits of the box:
 The **"now" card** shows one thing the member can do, the first of these (`pickHomeNow`, `src/lib/home/now.ts`):
 
 1. **Lote:** the IMDB LTA phase is `RATING_OPEN`, a batch is `OPEN` and the member has not rated or marked "no vista" all of its movies. It shows the posters, "Votaste X de N" and "Votar el lote".
-2. **Event:** an event of today or tomorrow (Argentina dates), of any type. Today goes before tomorrow. On the same day, events that are not a birthday or anniversary go first, and otherwise the order of "Próximos eventos" holds. An event of today stays all day, also after its time. The card shows "Hoy" or "Mañana", the time in Argentina (not for an event at 00:00, which has no chosen time) and "Abrir en Discord", or "Ver calendario" without a Discord event.
+2. **Event:** an event of today or tomorrow (Argentina dates), of any type. Today goes before tomorrow. On the same day, events that are not a birthday or anniversary go first, and otherwise the order of "Próximos eventos" holds. An event of today stays all day, also after its time. The card shows "Hoy" or "Mañana" (the Argentina day), the time as in [Calendar](#calendar) ("(hora argentina)" for a member on Argentina's clock; none for an event at 00:00, which has no chosen time) and "Abrir en Discord", or "Ver calendario" without a Discord event.
 3. **Open list:** the newest `OPEN` list the member has added no movie to (`getOpenListToFill`), with "Agregar películas". Movies that others added do not count.
 
 With none of these there is no card, and the recommendation and events lead the page.
@@ -202,7 +202,11 @@ With none of these there is no card, and the recommendation and events lead the 
 
 ## Calendar
 
-`Event.year` null means the event repeats every year on `month`/`day`. Typed with `EventType`. The evening before an event, at 22:00 `America/Argentina/Buenos_Aires`, the daily job posts the next day's events to the club group (`TELEGRAM_CHAT_ID`), with times in Argentina time. One message per event date: an event added after that date's message was sent is not announced. With no events nothing is posted. A second call at 22:20 retries a failed post, and announces events added after a 22:00 call that found none. The site remains the place events are edited.
+`Event.year` null means the event repeats every year on `month`/`day`. Typed with `EventType`.
+
+The event form takes and shows Argentina time ("Hora de Argentina"), with the same moment in the member's own time below it when their date or clock differ. Date-only types (birthday, anniversary) have no time. An event stays on its Argentina day in the grid, the lists, "Hoy" and "Mañana". The day popover, "Próximos eventos" and the home card show a member whose clock or date differs their own time, "20:00 hs (tu hora)", naming their day when it is another one ("01:00 hs del 15 mar (tu hora)"). A yearly event is converted on its next date (in the day popover, on the date opened), so summer time is right. An event at 00:00 Argentina time (no time chosen) shows no time.
+
+The evening before an event, at 22:00 `America/Argentina/Buenos_Aires`, the daily job posts the next day's events to the club group (`TELEGRAM_CHAT_ID`), with times in Argentina time. One message per event date: an event added after that date's message was sent is not announced. With no events nothing is posted. A second call at 22:20 retries a failed post, and announces events added after a 22:00 call that found none. The site remains the place events are edited.
 
 "Próximos eventos" (`/home` and `/calendar`) shows the five events that come next, counting from today's date in Argentina. A yearly event whose date has passed counts for next year. Events on the same day go by their saved time, so one left at 00:00 (no time chosen) goes first; birthdays and anniversaries, which have none, go last. A yearly event on 29 February shows on 28 February in non-leap years, and any other day a month does not have shows on that month's last day. The month grid and the Telegram messages match the exact day, so they skip it in those years.
 
@@ -224,7 +228,7 @@ A `DISCORD` event has a **Crear en Discord** control, on by default for new even
 
 One `OscarBallot` per user per edition. A second submit hits the unique constraint and is rejected. The ballot must pick every category.
 
-The edition must be `isActive`. If `ceremonyDate` is set, submit closes 3 hours before that instant. The ceremony time (results page, blocked form and error) is shown in Argentina time, labelled "(hora de Argentina)", and ballot dates are Argentina days.
+The edition must be `isActive`. If `ceremonyDate` is set, submit closes 3 hours before that instant. The ceremony time is shown in Argentina time, labelled "(hora de Argentina)". The results page and the blocked form show a member whose date or clock differ their own, labelled "(tu hora)"; the server's error stays in Argentina time, and ballot dates are Argentina days.
 
 An edition with no categories cannot be voted: `/oscars` shows "Todavía no están las nominaciones" and `submitBallotAction` returns `{ ok: false, error }`.
 

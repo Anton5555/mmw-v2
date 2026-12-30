@@ -28,11 +28,13 @@ import {
 import { runAction } from '@/lib/run-action';
 import { toast } from 'sonner';
 import { DiscordSyncField } from './discord-sync-field';
+import { EventTimeHint } from './event-time-hint';
 import { Loader2 } from 'lucide-react';
 import { updateEventAction } from '@/lib/actions/events/update-event';
 import { useEffect } from 'react';
 import { EventTypeSchema } from '@/lib/validations/generated';
 import { DateTimePicker } from '@/components/datetime-picker';
+import { fromPickerDate, toPickerDate } from '@/lib/utils/argentina-time';
 import { SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Sheet } from '@/components/ui/sheet';
 import type { Event } from '@generated/prisma/client';
@@ -52,7 +54,7 @@ export function EditEventSheet({
   discordEnabled = false,
 }: EditEventSheetProps) {
 
-  // Create a Date object for the event date/time
+  // The stored day with the Argentina clock, in the local fields the picker reads.
   const getEventDate = () => {
     const year = event.year || new Date().getFullYear();
     const month = event.month - 1;
@@ -60,8 +62,9 @@ export function EditEventSheet({
     const date = new Date(year, month, day);
 
     if (event.time) {
-      date.setHours(event.time.getHours());
-      date.setMinutes(event.time.getMinutes());
+      const clock = toPickerDate(event.time);
+      date.setHours(clock.getHours());
+      date.setMinutes(clock.getMinutes());
     }
 
     return date;
@@ -157,7 +160,8 @@ export function EditEventSheet({
     if (!isDateOnlyEvent) {
       form.setValue('year', date.getFullYear());
       // After a submit, so a start time error clears as soon as it is fixed.
-      form.setValue('time', date, { shouldValidate: isSubmitted });
+      // The picker shows the Argentina wall clock.
+      form.setValue('time', fromPickerDate(date), { shouldValidate: isSubmitted });
     } else {
       form.setValue('year', undefined);
       form.setValue('time', undefined);
@@ -262,6 +266,7 @@ export function EditEventSheet({
                           className="bg-white/5 border-none h-11 focus:ring-1 focus:ring-yellow-500"
                         />
                       </FormControl>
+                      {!isDateOnlyEvent && <EventTimeHint />}
                       <FormMessage className="text-xs text-red-500" />
                     </FormItem>
                   )}
