@@ -1,6 +1,7 @@
 /** IMDB LTA in `RATING_OPEN`: no member sees what the group scored. */
 import { ABRIL_AVERAGE, CLUB_FIGURES, HIDDEN_AVERAGE_MOVIE, movieTitle } from './data';
-import { expect, test } from './fixtures';
+import type { Page } from '@playwright/test';
+import { expect, hydrated, test } from './fixtures';
 
 /** In HTML the quotes of the payload are escaped, so backslashes are allowed. */
 const AVERAGE_IN_DATA = /7[.,]33|averageScore\\*":\s*\d/;
@@ -25,12 +26,41 @@ test('the pattern finds a club figure however it is written', () => {
   }
 });
 
+/** From MAM, on the link of the bottom bar (phone) or the top bar (desktop). */
+async function tapImdbLta(page: Page) {
+  await page.goto('/mam');
+  const link = page.getByRole('link', { name: 'IMDB LTA', exact: true }).filter({ visible: true });
+  await (await hydrated(link)).click();
+}
+
+const sectionTab = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Secciones de IMDB LTA' }).getByRole('link', { name });
+
+test('the IMDB LTA tab opens the lote at /imdb-lta', async ({ page }) => {
+  await tapImdbLta(page);
+  await expect(page.getByRole('heading', { name: movieTitle(48) }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/imdb-lta$/);
+  await expect(sectionTab(page, 'Lote actual')).toHaveAttribute('aria-current', 'page');
+});
+
+test.describe('once ratings close', () => {
+  test.use({ server: 'yearEnd', member: 'clara' });
+
+  test('the IMDB LTA tab opens the ranking at /imdb-lta', async ({ page }) => {
+    await tapImdbLta(page);
+    await expect(page.getByRole('heading', { name: 'Ranking IMDB LTA' })).toBeVisible();
+    await expect(page).toHaveURL(/\/imdb-lta$/);
+    await expect(sectionTab(page, 'Ranking')).toHaveAttribute('aria-current', 'page');
+  });
+});
+
 test('the ranking redirects to the lote', async ({ page }) => {
   await page.goto('/imdb-lta/ranking');
   await expect(page).toHaveURL(/\/imdb-lta\/lote$/);
 });
 
 for (const [path, movie] of [
+  ['/imdb-lta', 48],
   ['/imdb-lta/rate', HIDDEN_AVERAGE_MOVIE],
   ['/imdb-lta/rate?filter=mine_done', 42],
   ['/imdb-lta/stats', null],

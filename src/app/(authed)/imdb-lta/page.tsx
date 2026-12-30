@@ -1,5 +1,4 @@
 import { Suspense } from 'react';
-import { redirect } from 'next/navigation';
 import {
   getImdbLtaPhase,
   getMyNominationList,
@@ -12,7 +11,9 @@ import {
 } from './_components/imdb-lta-phase-nav';
 import { cn } from '@/lib/utils';
 import { isImdbLtaNominationDeadlinePassed } from '@/lib/validations/imdb-lta';
-import { getCurrentSession } from '@/lib/get-session';
+import { requireSession } from '@/lib/require-session';
+import { LoteContent } from './_components/lote-content';
+import { RankingContent } from './_components/ranking-content';
 import {
   DetailSkeleton,
   PageSkeleton,
@@ -27,6 +28,7 @@ export default function ImdbLtaPage() {
         <PageSkeleton
           className="container mx-auto px-4 py-8"
           innerClassName="mx-auto max-w-5xl"
+          tabs
         >
           <DetailSkeleton panels={['h-40', 'h-96']} />
         </PageSkeleton>
@@ -38,23 +40,21 @@ export default function ImdbLtaPage() {
 }
 
 async function ImdbLtaPageContent() {
-  const session = await getCurrentSession();
-
-  if (!session?.user) {
-    redirect('/api/auth/clear-session');
-  }
-
+  const session = await requireSession();
   const isAdmin = session.user.role === 'admin';
   const phase = await getImdbLtaPhase();
 
-  // During scoring, send everyone to the rating surfaces. Personal lists live on
-  // Revisar; admin controls live on /imdb-lta/admin.
+  // During scoring this renders the current phase's page instead of redirecting,
+  // so the tab costs one trip. Personal lists live on Revisar; admin controls
+  // live on /imdb-lta/admin.
   if (phase === ImdbLtaPhase.RATING_OPEN) {
-    redirect('/imdb-lta/lote');
+    return (
+      <LoteContent userId={session.user.id} isAdmin={isAdmin} phase={phase} />
+    );
   }
 
   if (phase === ImdbLtaPhase.RATING_CLOSED) {
-    redirect('/imdb-lta/ranking');
+    return <RankingContent isAdmin={isAdmin} phase={phase} />;
   }
 
   const nominationList = await getMyNominationList(session.user.id);

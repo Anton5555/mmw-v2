@@ -51,7 +51,7 @@ export const PAGES: SignedInPage[] = [
   page('imdb-lta/admin/trivia', '/imdb-lta/admin/trivia', 'Trivia', MEMBERS.emma.name, admin),
   page('imdb-lta/lote', '/imdb-lta/lote', /./, movieTitle(48), posters),
   page('imdb-lta/movie/[movieId]', '/imdb-lta/movie/41', movieTitle(41), movieTitle(41), posters),
-  page('imdb-lta', '/imdb-lta', /./, movieTitle(48), { endsAt: '/imdb-lta/lote' }),
+  page('imdb-lta', '/imdb-lta', /./, movieTitle(48), posters),
   page('imdb-lta/ranking', '/imdb-lta/ranking', 'Ranking IMDB LTA', movieTitle(44), {
     ...yearEnd,
     ...posters,
