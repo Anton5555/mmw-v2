@@ -7,7 +7,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { add, format } from 'date-fns';
+import { format } from 'date-fns';
 import { type Locale, es } from 'date-fns/locale';
 import {
   Calendar as CalendarIcon,
@@ -523,33 +523,8 @@ function DateTimePicker({
   const [displayDate, setDisplayDate] = React.useState<Date | undefined>(
     value ?? undefined
   );
-  /**
-   * carry over the current time when a user clicks a new day
-   * instead of resetting to 00:00
-   */
-  const handleSelect = (newDay: Date | undefined) => {
-    if (!newDay) return;
-
-    if (!defaultPopupValue) {
-      newDay.setHours(month?.getHours() ?? 0, month?.getMinutes() ?? 0);
-
-      onChange?.(newDay);
-      setMonth(newDay);
-      return;
-    }
-
-    const diff = newDay.getTime() - defaultPopupValue.getTime();
-    const diffInDays = diff / (1000 * 60 * 60 * 24);
-
-    const newDateFull = add(defaultPopupValue, {
-      days: Math.ceil(diffInDays),
-    });
-
-    newDateFull.setHours(month?.getHours() ?? 0, month?.getMinutes() ?? 0);
-
-    onChange?.(newDateFull);
-    setMonth(newDateFull);
-  };
+  // The day and clock being edited; `month` is only the page in view.
+  const timeSource = displayDate ?? defaultPopupValue;
 
   const onSelect = (newDay?: Date) => {
     if (!newDay) return;
@@ -613,15 +588,13 @@ function DateTimePicker({
           month={month}
           onSelect={(newDate) => {
             if (newDate) {
-              newDate.setHours(
-                month?.getHours() ?? 0,
-                month?.getMinutes() ?? 0
-              );
+              // Carry the clock over instead of resetting to 00:00.
+              newDate.setHours(timeSource.getHours(), timeSource.getMinutes());
 
               onSelect(newDate);
             }
           }}
-          onMonthChange={handleSelect}
+          onMonthChange={setMonth}
           yearRange={yearRange}
           locale={locale}
           {...props}
@@ -632,11 +605,8 @@ function DateTimePicker({
               onChange={(value) => {
                 onChange?.(value);
                 setDisplayDate(value);
-                if (value) {
-                  setMonth(value);
-                }
               }}
-              date={month}
+              date={timeSource}
             />
           </div>
         )}
