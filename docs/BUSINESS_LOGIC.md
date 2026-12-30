@@ -28,6 +28,19 @@ A comment in `src/lib/api/mam.ts` says a movie that only has special mentions do
 
 Import order and file names: [MAM_IMPORT.md](MAM_IMPORT.md). After any pick or review SQL, run `mam:refresh-scores` or ranks stay stale.
 
+## Movie filters
+
+¿Qué veo hoy?, the MAM grids (`/mam`, `/mam/my-list`, `/mam/special-mentions`) and each list share one set of filters, and they mean the same everywhere (`src/lib/movie-filters.ts`):
+
+- **Genres:** a movie must have **all** of them (Comedia and Romance is a romantic comedy).
+- **Countries, decades, themes, directors:** **any** of them. Countries are production countries, decades go by release year, themes are stored TMDB keywords.
+- **Length:** one choice, "Hasta 90 min", "Hasta 2 horas" (both include the limit) or "Más de 2 horas". Picking one replaces any exact minutes.
+- **Exact years and minutes:** both ends included. A movie with no stored length never matches a length or minutes filter.
+
+Filters only narrow a page: which movies belong to MAM, a list or a member's picks does not change, and they combine with title, IMDb ID, participant, availability and "Ocultar las que vi". Genres and countries show in Spanish. Theme, exact years and exact minutes have no control: they come from the URL (on ¿Qué veo hoy?, from the text box) and show as chips. Active filters show as removable chips under the bar, with "Quitar filtros". Unknown URL values are ignored.
+
+Filters live in the URL. MAM and lists use `genre`, `country` and `director` (several), so old links keep working; ¿Qué veo hoy? uses `genero`, `pais` and `director` (one). All three use `decada`, `duracion`, `tema`, `desde`, `hasta`, `minutosMin` and `minutosMax`.
+
 ## Year tops (Top del Año)
 
 Stored pick types: `TOP_10`, `BEST_SEEN`, `WORST_3`.
@@ -85,6 +98,8 @@ There is no per-person limit. Status changes are conditional on the current stat
 
 Listas shows all lists; open ones carry the badge **Abierta** and closed ones **En revisión**. Only `PUBLISHED` lists appear in the home lists row, the daily spotlight, and the "en listas" section of movie detail. Adding to a list only creates `Movie` rows; it never touches MAM, nominations or scores.
 
+A list page can be searched by title and narrowed with the [movie filters](#movie-filters), and "load more" keeps both.
+
 ## Vistas
 
 A member marks any movie as seen ("La vi" in the movie detail page and sheet, and an eye button on MAM and list poster cards). Unmarking deletes the row (`MovieSeen`, unique per user and movie). Year-top cards, IMDB LTA screens (other than the shared movie detail) and Oscar nominees have no seen control.
@@ -118,7 +133,7 @@ What counts as available (stored offers, in the member's country): subscription 
 
 **Seen movies are hidden by default** in every section, and on the home card. "Seen" means the member marked the movie **La vi** (`MovieSeen`) or has an `ImdbLtaRating` for it; a movie marked "No vista" (`ImdbLtaSkip`) still shows. The switch "Mostrar las que ya vi" (`mostrarVistas`, default off) shows them again. The member's own ids come from the session user and are passed into the cached queries as arguments; the MAM grid keeps its own `ocultarVistas`, which counts only "La vi". Rating a movie in IMDB LTA invalidates the `seen:<userId>` tag.
 
-**Filters** (genre, country, decade, length, and the ones the text box adds: theme, director, exact years and minutes) only narrow each section and its total: availability, seen movies and which IMDB LTA movies are released do not change, and a filter never brings back an open-lote or locked movie. Several genres mean the movie has **all** of them (Comedia and Romance is a romantic comedy), unlike the MAM genre filter, which takes any. Several countries or decades mean **any** of them; decades go by release year and countries by production country. Length is one choice: "Hasta 90 min", "Hasta 2 horas" (both include the limit) or "Más de 2 horas"; a movie with no stored length never matches it. Themes are stored TMDB keywords and mean **any** of them; director is one name; exact years and minutes include both ends, and a movie with no stored length never matches a minutes limit. Picking a length replaces any exact minutes. Filters live in the URL (`genero`, `pais`, `decada`, `duracion`, `tema`, `director`, `desde`, `hasta`, `minutosMin`, `minutosMax`; unknown values are ignored). "Ver más", the seen switch and the "todos los servicios" and "mis servicios" links keep them, and changing one returns every section to its first page. The home card is not filtered.
+**Filters** follow [Movie filters](#movie-filters). They only narrow each section and its total: availability, seen movies and which IMDB LTA movies are released do not change, and a filter never brings back an open-lote or locked movie. ¿Qué veo hoy? keeps them in the URL as `genero`, `pais`, `director` (one name), `decada`, `duracion`, `tema`, `desde`, `hasta`, `minutosMin` and `minutosMax`. "Ver más", the seen switch and the "todos los servicios" and "mis servicios" links keep them, and changing one returns every section to its first page. The home card is not filtered.
 
 **The text box** ("¿Qué tenés ganas de ver?", up to 200 characters) turns a phrase into those filters, shown as removable chips. The database finds the movies, so nothing can be invented. A new search replaces the previous filters and keeps the services scope and the seen switch. The typed text never goes in the URL, and is not stored or logged.
 

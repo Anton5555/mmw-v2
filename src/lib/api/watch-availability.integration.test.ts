@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { WatchOfferKind } from '@generated/prisma/client';
 import { prisma, resetDatabase } from '../../../tests/integration/db';
 import { createMovie, createUser } from '../../../tests/integration/factories';
-import { getMamMovies } from './mam';
+import { getMamMovies, getUserMamPicks } from './mam';
 import { getSeenOrRatedMovieIds } from './movie-seen';
-import type { QueVeoFilters } from '../que-veo-filters';
+import { NO_MOVIE_FILTERS, type MovieFilters } from '../movie-filters';
 import { getQueVeoMovies } from './watch-availability';
 
 const NETFLIX = 8;
@@ -442,13 +442,13 @@ describe('getSeenOrRatedMovieIds', () => {
 });
 
 describe('¿Qué veo hoy? filters', () => {
-  const filters = (some: Partial<QueVeoFilters> = {}): QueVeoFilters => ({
+  const filters = (some: Partial<MovieFilters> = {}): MovieFilters => ({
     genres: [],
     countries: [],
     decades: [],
     length: null,
     themes: [],
-    director: null,
+    directors: [],
     yearFrom: null,
     yearTo: null,
     minMinutes: null,
@@ -483,7 +483,7 @@ describe('¿Qué veo hoy? filters', () => {
     return movie;
   };
 
-  const run = (some: Partial<QueVeoFilters>) =>
+  const run = (some: Partial<MovieFilters>) =>
     getQueVeoMovies({ ...base, filters: filters(some) });
 
   it('several genres: a movie must have all of them', async () => {
@@ -547,9 +547,9 @@ describe('¿Qué veo hoy? filters', () => {
     const unknownLength = await by('2000-01-01', null);
     await mamWith({}, { releaseDate: new Date('2000-01-01'), runtime: 90 });
 
-    const byDirector = await run({ director: 'Jane Doe' });
-    const byYears = await run({ director: 'Jane Doe', yearFrom: 1995, yearTo: 2005 });
-    const byMinutes = await run({ director: 'Jane Doe', minMinutes: 80, maxMinutes: 100 });
+    const byDirector = await run({ directors: ['Jane Doe'] });
+    const byYears = await run({ directors: ['Jane Doe'], yearFrom: 1995, yearTo: 2005 });
+    const byMinutes = await run({ directors: ['Jane Doe'], minMinutes: 80, maxMinutes: 100 });
 
     expect(ids(byDirector.mam.movies)).toEqual(ids([first, last, later, unknownLength]));
     expect(ids(byYears.mam.movies)).toEqual(ids([first, last, unknownLength]));
@@ -570,7 +570,7 @@ describe('¿Qué veo hoy? filters', () => {
 
     const result = await run({
       themes: ['heist'],
-      director: 'Jane Doe',
+      directors: ['Jane Doe'],
       yearFrom: 2000,
       yearTo: 2000,
       minMinutes: 90,
@@ -624,5 +624,118 @@ describe('¿Qué veo hoy? filters', () => {
     expect(ids(result.lists.movies)).toEqual([inList.id]);
     expect(result.lists.total).toBe(1);
     expect(result.mam).toEqual({ movies: [], total: 0 });
+  });
+});
+
+const only = (some: Partial<MovieFilters>): MovieFilters => ({ ...NO_MOVIE_FILTERS, ...some });
+
+const genres = (...names: string[]) => ({
+  create: names.map((name) => ({
+    genre: { connectOrCreate: { where: { name }, create: { name } } },
+  })),
+});
+
+const from = (code: string) => ({
+  create: { country: { connectOrCreate: { where: { code }, create: { code, name: code } } } },
+});
+
+describe('getMamMovies with movie filters', () => {
+  const find = async (query: Omit<Parameters<typeof getMamMovies>[0], 'page' | 'limit'>) => {
+    const result = await getMamMovies({ page: 1, limit: 20, ...query });
+    expect(result.pagination.totalCount).toBe(result.movies.length);
+    return ids(result.movies);
+  };
+
+  it('two genres need both', async () => {
+    const both = await mamMovie({ genres: genres('Comedy', 'Romance') });
+    await mamMovie({ genres: genres('Comedy') });
+    await mamMovie({ genres: genres('Romance') });
+
+    expect(await find({ filters: only({ genres: ['Comedy', 'Romance'] }) })).toEqual([both.id]);
+  });
+
+  it('a decade includes both of its edges and nothing outside', async () => {
+    const first = await mamMovie({ releaseDate: new Date('1990-01-01') });
+    const last = await mamMovie({ releaseDate: new Date('1999-12-31') });
+    await mamMovie({ releaseDate: new Date('1989-12-31') });
+    await mamMovie({ releaseDate: new Date('2000-01-01') });
+
+    expect(await find({ filters: only({ decades: ['1990'] }) })).toEqual([first.id, last.id]);
+  });
+
+  it('length includes the limit, and a movie with no stored length never matches', async () => {
+    const short = await mamMovie({ runtime: 90 });
+    const long = await mamMovie({ runtime: 121 });
+    await mamMovie({ runtime: null });
+
+    expect(await find({ filters: only({ length: 'hasta90' }) })).toEqual([short.id]);
+    expect(await find({ filters: only({ length: 'mas120' }) })).toEqual([long.id]);
+  });
+
+  it('a theme narrows by stored keyword', async () => {
+    const heist = await mamMovie({ keywords: ['heist'] });
+    await mamMovie({ keywords: ['western'] });
+
+    expect(await find({ filters: only({ themes: ['heist'] }) })).toEqual([heist.id]);
+  });
+
+  it('filters combine with title, participant and availability', async () => {
+    const participant = await prisma.mamParticipant.create({
+      data: { displayName: 'Ana', slug: 'ana' },
+    });
+    const picked = { mamPicks: { create: { participantId: participant.id, score: 1 } } };
+    const comedy = { genres: genres('Comedy') };
+    const wanted = await mamMovie({ title: 'Heat', ...comedy, ...picked });
+    const otherTitle = await mamMovie({ title: 'Ronin', ...comedy, ...picked });
+    const notPicked = await mamMovie({ title: 'Heat 2', ...comedy });
+    const unavailable = await mamMovie({ title: 'Heat 3', ...comedy, ...picked });
+    const otherGenre = await mamMovie({ title: 'Heat 4', genres: genres('Drama'), ...picked });
+    for (const movie of [wanted, otherTitle, notPicked, otherGenre]) {
+      await offer(movie.id, NETFLIX, 'FLATRATE');
+    }
+    await offer(unavailable.id, NETFLIX, 'RENT');
+
+    expect(
+      await find({
+        title: 'heat',
+        participants: 'ana',
+        watch: { country: 'AR', providerIds: [], scope: 'pais' },
+        filters: only({ genres: ['Comedy'] }),
+      })
+    ).toEqual([wanted.id]);
+  });
+
+  it('a movie with no picks never appears', async () => {
+    await createMovie({ genres: genres('Comedy') });
+
+    expect(await find({ filters: only({ genres: ['Comedy'] }) })).toEqual([]);
+  });
+});
+
+describe('getUserMamPicks with movie filters', () => {
+  it("country and decade narrow the member's picks", async () => {
+    const user = await createUser();
+    const participant = await prisma.mamParticipant.create({
+      data: { displayName: 'Ana', slug: 'ana', userId: user.id },
+    });
+    const picked = { mamPicks: { create: { participantId: participant.id, score: 1 } } };
+    const wanted = await mamMovie({
+      countries: from('AR'),
+      releaseDate: new Date('1995-05-05'),
+      ...picked,
+    });
+    await mamMovie({ countries: from('US'), releaseDate: new Date('1995-05-05'), ...picked });
+    await mamMovie({ countries: from('AR'), releaseDate: new Date('2005-05-05'), ...picked });
+    // Matches, but is not the member's pick.
+    await mamMovie({ countries: from('AR'), releaseDate: new Date('1995-05-05') });
+
+    const result = await getUserMamPicks(user.id, {
+      page: 1,
+      limit: 20,
+      filters: only({ countries: ['AR'], decades: ['1990'] }),
+    });
+
+    expect(ids(result.movies)).toEqual([wanted.id]);
+    expect(result.pagination.totalCount).toBe(1);
   });
 });

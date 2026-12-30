@@ -157,7 +157,7 @@ export function SectionNavSkeleton({ className }: { className?: string }) {
 export function FiltersSkeleton({ className }: { className?: string }) {
   return (
     <Skeleton
-      className={cn('mb-6 h-12 w-full md:mb-8 md:h-[54px]', className)}
+      className={cn('mb-6 h-12 w-full md:mb-8 md:h-[94px]', className)}
     />
   );
 }

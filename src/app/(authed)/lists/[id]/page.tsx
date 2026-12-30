@@ -15,7 +15,9 @@ import { parseAsBoolean } from 'nuqs/server';
 import { GlassButton } from '@/components/ui/glass-button';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { parseAsString, parseAsArrayOf } from 'nuqs/server';
+import { countryOptions } from '@/lib/movie-filters';
+import { getCatalogFilters } from '@/lib/api/catalog-filters';
+import { loadListMoviesSearchParams } from '@/lib/searchParams';
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -49,18 +51,8 @@ export default async function ListPage({ params, searchParams }: PageProps) {
 
   // Parse search params
   const resolvedSearchParams = await searchParams;
-  const title = parseAsString.withDefault('').parseServerSide(
-    resolvedSearchParams.title
-  );
-  const genre = parseAsArrayOf(parseAsString)
-    .withDefault([])
-    .parseServerSide(resolvedSearchParams.genre);
-  const director = parseAsArrayOf(parseAsString)
-    .withDefault([])
-    .parseServerSide(resolvedSearchParams.director);
-  const country = parseAsArrayOf(parseAsString)
-    .withDefault([])
-    .parseServerSide(resolvedSearchParams.country);
+  const listParams = await loadListMoviesSearchParams(resolvedSearchParams);
+  const { title } = listParams;
 
   const hideSeen = parseAsBoolean
     .withDefault(false)
@@ -76,12 +68,15 @@ export default async function ListPage({ params, searchParams }: PageProps) {
       getListSeenProgress(viewer.userId, listId),
     ]);
 
+  const { filters, themes } = await getCatalogFilters(listParams, {
+    directors: directorsList,
+    countries: countriesList.map((c) => c.code),
+  });
+
   // Create a stable key for Suspense based on search params
   const suspenseKey = JSON.stringify({
     title,
-    genre,
-    director,
-    country,
+    filters,
     hideSeen,
   });
 
@@ -171,7 +166,12 @@ export default async function ListPage({ params, searchParams }: PageProps) {
         <ListMovieFilters
           genres={genresList}
           directors={directorsList}
-          countries={countriesList}
+          countries={countryOptions([
+            ...countriesList.map((c) => c.code),
+            ...filters.countries,
+          ])}
+          accepted={filters}
+          themes={themes}
         />
 
         <div className="mb-4">
@@ -179,14 +179,7 @@ export default async function ListPage({ params, searchParams }: PageProps) {
         </div>
 
         {/* Movie Grid with client-side loading state and Suspense */}
-        <ListMovieGridWrapper
-          initialParams={{
-            title,
-            genre,
-            director,
-            country,
-          }}
-        >
+        <ListMovieGridWrapper initialParams={listParams}>
           <Suspense
             key={suspenseKey}
             fallback={
@@ -204,9 +197,7 @@ export default async function ListPage({ params, searchParams }: PageProps) {
               listId={listId}
               collab={collab}
               title={title || undefined}
-              genre={genre.length > 0 ? genre.join(',') : undefined}
-              director={director.length > 0 ? director.join(',') : undefined}
-              country={country.length > 0 ? country.join(',') : undefined}
+              filters={filters}
               seenIds={seenIds}
               hideSeen={hideSeen}
             />

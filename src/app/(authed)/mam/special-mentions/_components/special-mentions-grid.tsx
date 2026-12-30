@@ -4,36 +4,29 @@ import { MamPagination } from '@/components/mam-pagination';
 import { Film } from 'lucide-react';
 import { getCurrentSession } from '@/lib/get-session';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
+import type { MovieFilters } from '@/lib/movie-filters';
 
 interface SpecialMentionsGridProps {
   searchParams: {
     title: string;
     imdb: string;
     participants: string[];
-    genre: string[];
-    director: string[];
     page: number;
     limit: number;
   };
+  /** Cleaned and sorted: they are part of the cache key. */
+  filters: MovieFilters;
 }
 
 export async function SpecialMentionsGrid({
   searchParams,
+  filters,
 }: SpecialMentionsGridProps) {
   // Convert arrays to comma-separated strings for API
   const participantsString =
     searchParams.participants.length > 0
       ? searchParams.participants.join(',')
       : undefined;
-  const genreString =
-    searchParams.genre.length > 0
-      ? searchParams.genre.join(',')
-      : undefined;
-  const directorString =
-    searchParams.director.length > 0
-      ? searchParams.director.join(',')
-      : undefined;
-
   const session = await getCurrentSession();
   const seenSet = new Set(
     session?.user ? await getSeenMovieIds(session.user.id) : []
@@ -43,8 +36,7 @@ export async function SpecialMentionsGrid({
     title: searchParams.title || undefined,
     imdb: searchParams.imdb || undefined,
     participants: participantsString,
-    genre: genreString,
-    director: directorString,
+    filters,
     page: searchParams.page,
     limit: searchParams.limit,
   });

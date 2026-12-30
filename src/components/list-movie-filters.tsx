@@ -1,11 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import ReactCountryFlag from 'react-country-flag';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { FilterCombobox } from '@/components/ui/filter-combobox';
+import type { FilterOption } from '@/components/ui/filter-combobox';
 import {
   Drawer,
   DrawerContent,
@@ -13,8 +12,17 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
-import { Search, Film, User, X, SlidersHorizontal, Globe2 } from 'lucide-react';
+import { Search, X, SlidersHorizontal } from 'lucide-react';
 import { useListMoviesParams } from '@/lib/hooks/useListMoviesParams';
+import { MovieFilterChips } from '@/components/movie-filter-chips';
+import { MovieFilterSelects } from '@/components/movie-filter-selects';
+import { catalogParams, catalogRawFilters } from '@/lib/catalog-filters';
+import {
+  countMovieFilters,
+  genreOptions,
+  NO_MOVIE_FILTERS,
+  type MovieFilters,
+} from '@/lib/movie-filters';
 
 interface Genre {
   id: number;
@@ -26,60 +34,34 @@ interface Director {
   name: string;
 }
 
-interface Country {
-  code: string;
-  name: string;
-}
-
 interface ListMovieFiltersProps {
   genres: Genre[];
   directors: Director[];
-  countries: Country[];
+  /** Named on the server, see `countryOptions`. */
+  countries: FilterOption[];
+  /** The URL filters the server accepted. */
+  accepted: MovieFilters;
+  /** The stored keywords in the URL, with their names. */
+  themes: FilterOption[];
 }
 
 function FiltersContent({
   genres,
   directors,
   countries,
-  params,
-  setParams,
+  value,
+  onChange,
+  title,
+  onTitleChange,
 }: {
-  genres: Genre[];
-  directors: Director[];
-  countries: Country[];
-  params: {
-    title: string;
-    genre: string[];
-    director: string[];
-    country: string[];
-  };
-  setParams: (
-    updates: Partial<{
-      title: string | null;
-      genre: string[] | null;
-      director: string[] | null;
-      country: string[] | null;
-    }>,
-  ) => void;
+  genres: FilterOption[];
+  directors: FilterOption[];
+  countries: FilterOption[];
+  value: MovieFilters;
+  onChange: (patch: Partial<MovieFilters>) => void;
+  title: string;
+  onTitleChange: (title: string) => void;
 }) {
-  // Get selected genres for display
-  const selectedGenres = genres.filter((g) => params.genre.includes(g.name));
-
-  // Get selected directors for display
-  const selectedDirectors = directors.filter((d) =>
-    params.director.includes(d.name),
-  );
-
-  // Get selected countries for display
-  const selectedCountries = countries.filter((c) =>
-    params.country.includes(c.code),
-  );
-
-  const hasAnyFilters =
-    selectedGenres.length > 0 ||
-    selectedDirectors.length > 0 ||
-    selectedCountries.length > 0;
-
   return (
     <div className="space-y-8 pb-10">
       {/* Section: Text Search */}
@@ -91,8 +73,8 @@ function FiltersContent({
           <Input
             placeholder="Título"
             className="bg-zinc-800/50 border-0 rounded-xl h-12 text-sm"
-            value={params.title}
-            onChange={(e) => setParams({ title: e.target.value })}
+            value={title}
+            onChange={(e) => onTitleChange(e.target.value)}
           />
         </div>
       </div>
@@ -103,152 +85,16 @@ function FiltersContent({
           Categorías y créditos
         </label>
         <div className="flex flex-col gap-3">
-          {/* Géneros */}
-          <div className="flex items-center justify-between p-1 bg-zinc-800/30 rounded-2xl border border-border/60">
-            <FilterCombobox
-              options={genres.map((g) => ({
-                value: g.name,
-                label: g.name,
-              }))}
-              selected={params.genre}
-              onChange={(values) => {
-                setParams({ genre: values });
-              }}
-              placeholder="Buscar géneros..."
-              emptyMessage="No se encontraron géneros."
-              groupLabel="Géneros"
-              icon={<Film className="h-4 w-4" />}
-              className="w-full justify-start h-12 border-0"
-            />
-          </div>
-
-          {/* Directores */}
-          <div className="flex items-center justify-between p-1 bg-zinc-800/30 rounded-2xl border border-border/60">
-            <FilterCombobox
-              options={directors.map((d) => ({
-                value: d.name,
-                label: d.name,
-              }))}
-              selected={params.director}
-              onChange={(values) => {
-                setParams({ director: values });
-              }}
-              placeholder="Buscar directores..."
-              emptyMessage="No se encontraron directores."
-              groupLabel="Directores"
-              icon={<User className="h-4 w-4" />}
-              className="w-full justify-start h-12 border-0"
-            />
-          </div>
-
-          {/* Países */}
-          <div className="flex items-center justify-between p-1 bg-zinc-800/30 rounded-2xl border border-border/60">
-            <FilterCombobox
-              options={countries.map((c) => ({
-                value: c.code,
-                label: c.name,
-              }))}
-              selected={params.country}
-              onChange={(values) => {
-                setParams({ country: values });
-              }}
-              placeholder="Buscar países..."
-              emptyMessage="No se encontraron países."
-              groupLabel="Países"
-              icon={<Globe2 className="h-4 w-4" />}
-              className="w-full justify-start h-12 border-0"
-            />
-          </div>
+          <MovieFilterSelects
+            value={value}
+            genres={genres}
+            directors={directors}
+            countries={countries}
+            onChange={onChange}
+            inDrawer
+          />
         </div>
       </div>
-
-      {/* Active Badges Summary */}
-      {hasAnyFilters && (
-        <div className="pt-4 border-t border-border/60">
-          <div className="flex flex-wrap gap-2">
-            {selectedGenres.map((genre) => (
-              <Badge
-                key={genre.id}
-                variant="secondary"
-                className="flex items-center gap-1 bg-white/5 text-zinc-400"
-              >
-                <span className="text-xs">{genre.name}</span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Quitar filtro"
-                  className="-my-1 -mr-1.5 ml-0.5 size-7 rounded-sm p-0 pointer-coarse:size-8"
-                  onClick={() => {
-                    setParams({
-                      genre: params.genre.filter((g) => g !== genre.name),
-                    });
-                  }}
-                >
-                  <X className="size-3.5" />
-                </Button>
-              </Badge>
-            ))}
-
-            {selectedDirectors.map((director) => (
-              <Badge
-                key={director.id}
-                variant="secondary"
-                className="flex items-center gap-1 bg-white/5 text-zinc-400"
-              >
-                <span className="text-xs">{director.name}</span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Quitar filtro"
-                  className="-my-1 -mr-1.5 ml-0.5 size-7 rounded-sm p-0 pointer-coarse:size-8"
-                  onClick={() => {
-                    setParams({
-                      director: params.director.filter(
-                        (d) => d !== director.name,
-                      ),
-                    });
-                  }}
-                >
-                  <X className="size-3.5" />
-                </Button>
-              </Badge>
-            ))}
-
-            {selectedCountries.map((country) => (
-              <Badge
-                key={country.code}
-                variant="secondary"
-                className="flex items-center gap-1 bg-white/5 text-zinc-400"
-              >
-                <ReactCountryFlag
-                  countryCode={country.code}
-                  svg
-                  className="rounded-[2px] shadow-sm"
-                  style={{
-                    width: '1rem',
-                    height: '0.75rem',
-                  }}
-                  aria-label={country.name}
-                />
-                <span className="text-xs">{country.name}</span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Quitar filtro"
-                  className="-my-1 -mr-1.5 ml-0.5 size-7 rounded-sm p-0 pointer-coarse:size-8"
-                  onClick={() => {
-                    setParams({
-                      country: params.country.filter((c) => c !== country.code),
-                    });
-                  }}
-                >
-                  <X className="size-3.5" />
-                </Button>
-              </Badge>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -257,24 +103,31 @@ export function ListMovieFilters({
   genres,
   directors,
   countries,
+  accepted,
+  themes,
 }: ListMovieFiltersProps) {
   const { params, setParams } = useListMoviesParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  const value = catalogRawFilters(params);
+  const onChange = (patch: Partial<MovieFilters>) =>
+    void setParams(catalogParams({ ...value, ...patch }));
+
+  const genreList = genreOptions(genres);
+  const directorList = directors.map((d) => ({ value: d.name, label: d.name }));
+
   // Count active filters for badge
-  const activeFiltersCount =
-    (params.title ? 1 : 0) +
-    params.genre.length +
-    params.director.length +
-    params.country.length;
+  const activeFiltersCount = (params.title ? 1 : 0) + countMovieFilters(accepted);
 
   const filtersContent = (
     <FiltersContent
-      genres={genres}
-      directors={directors}
+      genres={genreList}
+      directors={directorList}
       countries={countries}
-      params={params}
-      setParams={setParams}
+      value={value}
+      onChange={onChange}
+      title={params.title}
+      onTitleChange={(title) => void setParams({ title })}
     />
   );
 
@@ -311,90 +164,59 @@ export function ListMovieFilters({
 
       {/* Desktop: Multi-Select Command Bar */}
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top,0px))] z-20 mb-8 hidden md:block">
-        <div className="flex items-center gap-3 rounded-sm border border-border bg-card p-2 px-5">
-          <Search className="w-5 h-5 text-muted-foreground shrink-0" />
-          {/* Main Search Input */}
-          <Input
-            placeholder="Buscar por título..."
-            value={params.title}
-            onChange={(e) => {
-              setParams({ title: e.target.value });
-            }}
-            className="bg-transparent border-0 focus-visible:ring-0 text-white placeholder:text-muted-foreground w-48 text-sm h-8"
-          />
-
-          <div className="h-6 w-px bg-white/10 mx-2" />
-
-          {/* The Filter Grid - Only icons/labels until clicked */}
-          <div className="flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <FilterCombobox
-              options={genres.map((g) => ({
-                value: g.name,
-                label: g.name,
-              }))}
-              selected={params.genre}
-              onChange={(values) => {
-                setParams({ genre: values });
+        <div className="space-y-2 rounded-sm border border-border bg-card px-5 py-2">
+          <div className="flex items-center gap-3">
+            <Search className="w-5 h-5 text-muted-foreground shrink-0" />
+            {/* Main Search Input */}
+            <Input
+              placeholder="Buscar por título..."
+              value={params.title}
+              onChange={(e) => {
+                setParams({ title: e.target.value });
               }}
-              placeholder="Géneros"
-              emptyMessage="No se encontraron géneros."
-              groupLabel="Géneros"
-              icon={<Film className="h-3.5 w-3.5" />}
-              className="border-0 bg-transparent rounded-sm hover:bg-secondary"
+              className="bg-transparent border-0 focus-visible:ring-0 text-white placeholder:text-muted-foreground min-w-0 flex-1 text-sm h-8"
             />
 
-            <FilterCombobox
-              options={directors.map((d) => ({
-                value: d.name,
-                label: d.name,
-              }))}
-              selected={params.director}
-              onChange={(values) => {
-                setParams({ director: values });
-              }}
-              placeholder="Directores"
-              emptyMessage="No se encontraron directores."
-              groupLabel="Directores"
-              icon={<User className="h-3.5 w-3.5" />}
-              className="border-0 bg-transparent rounded-sm hover:bg-secondary"
-            />
-
-            <FilterCombobox
-              options={countries.map((c) => ({
-                value: c.code,
-                label: c.name,
-              }))}
-              selected={params.country}
-              onChange={(values) => {
-                setParams({ country: values });
-              }}
-              placeholder="Países"
-              emptyMessage="No se encontraron países."
-              groupLabel="Países"
-              icon={<Globe2 className="h-3.5 w-3.5" />}
-              className="border-0 bg-transparent rounded-sm hover:bg-secondary"
-            />
+            {/* Clear All Button (Only shows if activeFilters > 0) */}
+            {activeFiltersCount > 0 && (
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  setParams({
+                    title: '',
+                    ...catalogParams(NO_MOVIE_FILTERS),
+                  })
+                }
+                className="h-8 w-8 p-0 rounded-sm hover:bg-red-500/10 hover:text-red-500 ml-2"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
           </div>
 
-          {/* Clear All Button (Only shows if activeFilters > 0) */}
-          {activeFiltersCount > 0 && (
-            <Button
-              variant="ghost"
-              onClick={() =>
-                setParams({
-                  title: '',
-                  genre: [],
-                  director: [],
-                  country: [],
-                })
-              }
-              className="h-8 w-8 p-0 rounded-sm hover:bg-red-500/10 hover:text-red-500 ml-2"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          )}
+          {/* Second row, as on MAM. */}
+          <div className="-mx-3 flex flex-wrap items-center gap-2">
+            <MovieFilterSelects
+              value={value}
+              genres={genreList}
+              directors={directorList}
+              countries={countries}
+              onChange={onChange}
+            />
+          </div>
         </div>
       </div>
+
+      <MovieFilterChips
+        value={value}
+        accepted={accepted}
+        countries={countries}
+        directorNames={directorList.map((d) => d.value)}
+        themes={themes}
+        onChange={onChange}
+        onClear={() => void setParams(catalogParams(NO_MOVIE_FILTERS))}
+        className="-mt-3 mb-6 md:-mt-5"
+      />
     </>
   );
 }

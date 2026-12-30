@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { NO_QUE_VEO_FILTERS } from '@/lib/que-veo-filters';
+import { NO_MOVIE_FILTERS } from '@/lib/movie-filters';
 import { searchQueVeo } from './index';
 import type { ModelAnswer } from './model';
 import { PHRASE_DIRECTORS } from './phrases.fixture';
@@ -37,7 +37,7 @@ async function search(text: string, reply: ModelAnswer | null = null) {
   return { filters, model };
 }
 
-const only = (some: Partial<typeof NO_QUE_VEO_FILTERS>) => ({ ...NO_QUE_VEO_FILTERS, ...some });
+const only = (some: Partial<typeof NO_MOVIE_FILTERS>) => ({ ...NO_MOVIE_FILTERS, ...some });
 
 describe('searchQueVeo', () => {
   it('does not call the model when the parser reads everything', async () => {
@@ -84,7 +84,7 @@ describe('searchQueVeo', () => {
       })
     );
 
-    expect(filters).toEqual(NO_QUE_VEO_FILTERS);
+    expect(filters).toEqual(NO_MOVIE_FILTERS);
   });
 
   it('keeps stored keywords, lower case, and maps near misses', async () => {
@@ -128,7 +128,7 @@ describe('searchQueVeo', () => {
         genres: ['Comedy', 'Drama'],
         countries: ['FR'],
         decades: ['1980'],
-        director: 'Akira Kurosawa',
+        directors: ['Akira Kurosawa'],
         maxMinutes: 100,
       })
     );
@@ -152,7 +152,7 @@ describe('searchQueVeo', () => {
         yearFrom: 1995,
         yearTo: 2001,
         minMinutes: 90,
-        director: 'David Lynch',
+        directors: ['David Lynch'],
       })
     );
   });
@@ -164,7 +164,7 @@ describe('searchQueVeo', () => {
 
     expect(corrected.filters).toEqual(only({ genres: ['Drama'] }));
     expect(silent.filters).toEqual(only({ genres: ['Horror'] }));
-    expect(short.filters).toEqual(NO_QUE_VEO_FILTERS);
+    expect(short.filters).toEqual(NO_MOVIE_FILTERS);
   });
 
   it('a theme of the parser shows as its stored keywords', async () => {
@@ -219,7 +219,7 @@ describe('searchQueVeo', () => {
       model: async () => answer({ director: '' }),
     });
 
-    expect(filters.director).toBeNull();
+    expect(filters.directors).toEqual([]);
   });
 
   it('instructions in the text only produce filters', async () => {

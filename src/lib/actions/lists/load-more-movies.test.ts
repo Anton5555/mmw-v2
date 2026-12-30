@@ -16,6 +16,7 @@ vi.mock('@/lib/api/lists', async (importOriginal) => ({
 }));
 
 import { loadMoreMoviesAction } from './load-more-movies';
+import { NO_MOVIE_FILTERS } from '@/lib/movie-filters';
 
 const base = { listId: 4, skip: 0, take: 20 };
 
@@ -53,5 +54,27 @@ describe('loadMoreMoviesAction seen ids', () => {
     mocks.getSession.mockResolvedValue(null);
     await expect(loadMoreMoviesAction({ ...base, hideSeen: true })).resolves.toMatchObject({ ok: false });
     expect(mocks.getSeenMovieIds).not.toHaveBeenCalled();
+  });
+});
+
+describe('loadMoreMoviesAction filters', () => {
+  const filters = { ...NO_MOVIE_FILTERS, genres: ['Comedy'], decades: ['1990'] };
+
+  it('passes the title and filters to the query', async () => {
+    await loadMoreMoviesAction({ ...base, title: 'heat', filters });
+    expect(mocks.getListMovies).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'heat', filters })
+    );
+  });
+
+  it.each([
+    { ...NO_MOVIE_FILTERS, genres: 'Comedy' },
+    { ...NO_MOVIE_FILTERS, decades: ['x'] },
+    { ...NO_MOVIE_FILTERS, length: 'eterna' },
+  ])('refuses a wrong type: %o', async (wrong) => {
+    await expect(
+      loadMoreMoviesAction({ ...base, filters: wrong as unknown as typeof filters })
+    ).resolves.toMatchObject({ ok: false });
+    expect(mocks.getListMovies).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,5 @@
+import { movieFilterWhere, NO_MOVIE_FILTERS } from '@/lib/movie-filters';
+import { movieFiltersSchema } from '@/lib/validations/movie-filters';
 import { prisma } from '@/lib/db';
 import type { List, ListStatus } from '@generated/prisma/client';
 import { z } from 'zod';
@@ -45,36 +47,7 @@ export const listMoviesSchema = z.object({
   take: z.number().int().positive().default(20),
   skip: z.number().int().nonnegative().default(0),
   title: z.string().optional(),
-  // Accept both array and string for genre filter
-  genre: z.preprocess(
-    (val) => {
-      if (Array.isArray(val)) {
-        return val.join(',');
-      }
-      return val;
-    },
-    z.string().optional()
-  ),
-  // Accept both array and string for director filter
-  director: z.preprocess(
-    (val) => {
-      if (Array.isArray(val)) {
-        return val.join(',');
-      }
-      return val;
-    },
-    z.string().optional()
-  ),
-  // Accept both array and string for country filter (country codes)
-  country: z.preprocess(
-    (val) => {
-      if (Array.isArray(val)) {
-        return val.join(',');
-      }
-      return val;
-    },
-    z.string().optional()
-  ),
+  filters: movieFiltersSchema.optional(),
   // Movies to leave out (the member's own seen ids, for "Ocultar las que vi")
   excludeMovieIds: z.array(z.number().int()).optional(),
 });
@@ -105,41 +78,9 @@ export async function getListMovies({
   take = 20,
   skip = 0,
   title,
-  genre,
-  director,
-  country,
+  filters = NO_MOVIE_FILTERS,
   excludeMovieIds,
 }: ListMoviesInput) {
-  // Parse genre filter
-  const genreNames = Array.isArray(genre)
-    ? genre.filter(Boolean)
-    : genre
-    ? genre
-        .split(',')
-        .map((g) => g.trim())
-        .filter(Boolean)
-    : [];
-
-  // Parse director filter
-  const directorNames = Array.isArray(director)
-    ? director.filter(Boolean)
-    : director
-    ? director
-        .split(',')
-        .map((d) => d.trim())
-        .filter(Boolean)
-    : [];
-
-  // Parse country filter (country codes)
-  const countryCodes = Array.isArray(country)
-    ? country.filter(Boolean)
-    : country
-    ? country
-        .split(',')
-        .map((c) => c.trim().toUpperCase())
-        .filter(Boolean)
-    : [];
-
   // Build the where clause for movies in this list
   const movieWhereClause: Prisma.MovieWhereInput = {
     MovieList: {
@@ -155,39 +96,7 @@ export async function getListMovies({
         { originalTitle: { contains: title, mode: 'insensitive' } },
       ],
     }),
-    ...(genreNames.length > 0 && {
-      genres: {
-        some: {
-          genre: {
-            name: {
-              in: genreNames,
-            },
-          },
-        },
-      },
-    }),
-    ...(directorNames.length > 0 && {
-      directors: {
-        some: {
-          director: {
-            name: {
-              in: directorNames,
-            },
-          },
-        },
-      },
-    }),
-    ...(countryCodes.length > 0 && {
-      countries: {
-        some: {
-          country: {
-            code: {
-              in: countryCodes,
-            },
-          },
-        },
-      },
-    }),
+    AND: [movieFilterWhere(filters)],
   };
 
   const [movies, count] = await Promise.all([

@@ -5,6 +5,8 @@ import {
   getMamCountriesWithMovieCounts,
 } from '@/lib/api/mam';
 import { getAllGenres, getAllDirectors } from '@/lib/api/movies';
+import { countryOptions } from '@/lib/movie-filters';
+import { getCatalogFilters } from '@/lib/api/catalog-filters';
 import { loadMamMoviesSearchParams } from '@/lib/searchParams';
 import { MamMovieFilters } from '@/components/mam-movie-filters';
 import { MamMovieGrid } from '@/components/mam-movie-grid';
@@ -145,14 +147,14 @@ async function MamPageContent({ searchParams }: MamPageProps) {
     getUserWatchPrefs(session.user.id),
   ]);
 
+  const { filters, themes } = await getCatalogFilters(params, { directors: directorsList });
+
   // Create a stable key for Suspense based on search params
   const suspenseKey = JSON.stringify({
     title: params.title,
     imdb: params.imdb,
     participants: params.participants,
-    genre: params.genre,
-    director: params.director,
-    country: params.country,
+    filters,
     disponible: params.disponible,
     page: params.page,
     limit: params.limit,
@@ -166,7 +168,12 @@ async function MamPageContent({ searchParams }: MamPageProps) {
         participants={participantsList}
         genres={genresList}
         directors={directorsList}
-        countries={countriesList}
+        countries={countryOptions([
+          ...countriesList.map((c) => c.code),
+          ...filters.countries,
+        ])}
+        accepted={filters}
+        themes={themes}
         watchCountry={watchPrefs?.country ?? null}
         hasServices={(watchPrefs?.providerIds.length ?? 0) > 0}
       />
@@ -185,7 +192,11 @@ async function MamPageContent({ searchParams }: MamPageProps) {
             </LoadingStatus>
           }
         >
-          <MamMovieGrid searchParams={params} watchPrefs={watchPrefs} />
+          <MamMovieGrid
+            searchParams={params}
+            filters={filters}
+            watchPrefs={watchPrefs}
+          />
         </Suspense>
       </MamMovieGridWrapper>
     </>
