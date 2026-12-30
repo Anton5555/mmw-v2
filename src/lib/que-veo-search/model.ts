@@ -10,7 +10,7 @@ import { GENRE_LABELS } from '@/lib/que-veo-filters';
  */
 
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
-const TIMEOUT_MS = 4000;
+const TIMEOUT_MS = 8000;
 
 const answerSchema = z.object({
   genres: z.array(z.string()),

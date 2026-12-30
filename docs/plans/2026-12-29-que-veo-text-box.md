@@ -19,7 +19,7 @@ On `/que-veo`, a member types what they feel like watching ("una de samuráis de
 2. **Delicate** phrases (a word of negation or dislike outside a few simple forms such as "sin X" or "no más de N"): the parser reads nothing and the model decides.
 3. **Gemma**, when the phrase is delicate, words are left over (a typo guess counts) or nothing was found.
 4. **Merge:** for a delicate phrase Gemma's genres, countries, years, length and director replace the parser's; otherwise the parser's years, decades, length and director win. Themes come from Gemma's keywords that exist in our movies, and its genres are used only when it gives no usable theme. What a simple form excluded never comes back.
-5. After 4 seconds, on any error, at the limit or with an invalid answer: use what the parser found. If it found nothing: "No entendimos la búsqueda. Probá con los filtros."
+5. After 8 seconds (first 4, raised by the user), on any error, at the limit or with an invalid answer: use what the parser found. If it found nothing: "No entendimos la búsqueda. Probá con los filtros."
 
 ## Rules touched
 
@@ -31,7 +31,7 @@ On `/que-veo`, a member types what they feel like watching ("una de samuráis de
 ## Changes
 
 1. `src/lib/que-veo-search/parser.ts` and its word lists: the measured prototype, cleaned up and server only. No new dependency.
-2. `src/lib/que-veo-search/model.ts`: one function, text in and validated filters or null out, so the provider can be swapped. Plain `fetch` to Cloudflare, 4 s timeout.
+2. `src/lib/que-veo-search/model.ts`: one function, text in and validated filters or null out, so the provider can be swapped. Plain `fetch` to Cloudflare, 8 s timeout.
 3. `src/lib/que-veo-search/index.ts`: runs the parser, decides whether to call the model, merges.
 4. Server action `src/lib/actions/que-veo/search.ts`.
 5. Filters: add `tema` (TMDB keywords, any of them), `director`, and exact years and minutes to `src/lib/que-veo-filters.ts`, the URL and the chips. Themes the parser knows get Spanish labels; others show the English keyword.
