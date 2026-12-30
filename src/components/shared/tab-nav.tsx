@@ -27,6 +27,8 @@ export function TabNav({
   return (
     <nav
       aria-label={label}
+      // `SectionTransition` fades only after a tap on one of these links.
+      data-tab-nav
       className={cn(
         'no-scrollbar flex items-stretch gap-1 overflow-x-auto border-b border-border max-sm:pr-6 max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)]',
         className
