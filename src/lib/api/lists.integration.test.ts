@@ -14,6 +14,7 @@ import {
   getListMovies,
   getListsContainingMovie,
   getOpenListToFill,
+  hasListTitleMatch,
   removeMovieFromList,
   setListStatus,
 } from './lists';
@@ -306,6 +307,17 @@ describe('getListMovies with movie filters', () => {
     const list = await listWith([wanted, long, later, unknown]);
 
     expect(await find(list.id, { decades: ['1990'], length: 'hasta90' })).toEqual([wanted.id]);
+  });
+
+  it('the title check finds only movies of the list, as the grid does', async () => {
+    const inList = await createMovie({ title: 'Alien', originalTitle: 'El octavo pasajero' });
+    const elsewhere = await createMovie({ title: 'Heat', originalTitle: 'Heat' });
+    const list = await listWith([inList]);
+    await listWith([elsewhere]);
+
+    expect(await hasListTitleMatch(list.id, 'ali')).toBe(true);
+    expect(await hasListTitleMatch(list.id, 'OCTAVO')).toBe(true);
+    expect(await hasListTitleMatch(list.id, 'heat')).toBe(false);
   });
 });
 

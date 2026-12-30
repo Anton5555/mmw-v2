@@ -5,24 +5,14 @@ import { getUserWatchPrefs } from '@/lib/api/watch-availability';
 import { requireUser } from '@/lib/auth-guards';
 import { catalogParams } from '@/lib/catalog-filters';
 import { AppError, serverAction } from '@/lib/errors';
-import { hasMovieFilters, NO_MOVIE_FILTERS } from '@/lib/movie-filters';
-import { readMamWords } from '@/lib/movie-text-search/mam-words';
-import { loadSearchLists, readMovieFilters, readSearchText } from '@/lib/movie-text-search/server';
-
-const FAILED = 'No se pudo buscar. Probá con los filtros.';
-
-async function isTitle(text: string) {
-  try {
-    return await hasMamTitleMatch(text);
-  } catch (error) {
-    // The name only: a database error can quote the text.
-    console.error(
-      '[mam-search] title check failed:',
-      error instanceof Error ? error.name : 'unknown'
-    );
-    throw new AppError(FAILED);
-  }
-}
+import { hasMovieFilters } from '@/lib/movie-filters';
+import { readSearchText } from '@/lib/movie-text-search/server';
+import {
+  checkTitle,
+  NOT_UNDERSTOOD,
+  readDescription,
+  SEARCH_FAILED,
+} from '@/lib/movie-text-search/title-box';
 
 /**
  * Reads a text of the MAM search box as a description, unless a MAM movie has it
@@ -30,16 +20,12 @@ async function isTitle(text: string) {
  * never logged or stored.
  */
 export async function searchMamAction(input: string) {
-  return serverAction({ name: 'searchMam', fallback: FAILED }, async () => {
+  return serverAction({ name: 'searchMam', fallback: SEARCH_FAILED }, async () => {
     const session = await requireUser();
     const text = readSearchText(input);
-    if (await isTitle(text)) return { params: null };
+    if (await checkTitle('mam-search', () => hasMamTitleMatch(text))) return { params: null };
 
-    const lists = await loadSearchLists();
-    const words = readMamWords(text, lists.participants);
-    const filters = words.text
-      ? await readMovieFilters(session.user.id, words.text, lists)
-      : NO_MOVIE_FILTERS;
+    const { words, filters } = await readDescription(session.user.id, text);
     // "En mis servicios" means nothing to a member who picked none.
     const myServices =
       words.myServices &&
@@ -51,7 +37,7 @@ export async function searchMamAction(input: string) {
       !words.hideSeen &&
       !myServices
     ) {
-      throw new AppError('No entendimos la búsqueda. Probá con los filtros.');
+      throw new AppError(NOT_UNDERSTOOD);
     }
     return {
       params: {

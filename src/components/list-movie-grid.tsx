@@ -1,6 +1,11 @@
 import { getListMovies } from '@/lib/api/lists';
 import { MovieGrid } from './movie-grid';
 import { Film } from 'lucide-react';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { ListDescriptionButton } from '@/components/list-description-search';
+import { searchElsewhereLinks } from '@/lib/lists/search-elsewhere';
+import { isModelConfigured } from '@/lib/movie-text-search/model';
 import { hasMovieFilters, type MovieFilters } from '@/lib/movie-filters';
 import type { ListStatus } from '@generated/prisma/client';
 
@@ -61,6 +66,22 @@ export async function ListMovieGrid({
         <p className="text-muted-foreground">
           Intenta ajustar tus criterios de búsqueda
         </p>
+        {title?.trim() && (
+          <ListDescriptionButton
+            listId={listId}
+            text={title.trim()}
+            showPrivacyNote={isModelConfigured()}
+          />
+        )}
+        {hasFilters && (
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {searchElsewhereLinks({ title, filters, hideSeen }).map(({ label, href }) => (
+              <Button key={label} asChild variant="outline" className="pointer-coarse:min-h-11">
+                <Link href={href}>{label}</Link>
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
     );
   }

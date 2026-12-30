@@ -19,7 +19,13 @@ import {
 } from './participant-avatar';
 import { useMamMoviesParams } from '@/lib/hooks/useMamMoviesParams';
 import { AvailabilityFilter } from '@/components/mam/availability-filter';
-import { MamPrivacyNote, useMamDescriptionSearch } from '@/components/mam/description-search';
+import {
+  DESCRIPTION_PLACEHOLDER,
+  descriptionBoxProps,
+  DescriptionPrivacyNote,
+  type DescriptionBox,
+} from '@/components/description-search';
+import { useMamDescriptionSearch } from '@/components/mam/description-search';
 import { MovieFilterChips } from '@/components/movie-filter-chips';
 import { MovieFilterSelects } from '@/components/movie-filter-selects';
 import { catalogParams, catalogRawFilters } from '@/lib/catalog-filters';
@@ -71,14 +77,6 @@ interface MamMovieFiltersProps {
   showPrivacyNote?: boolean;
 }
 
-const DESCRIPTION_PLACEHOLDER = 'Título, o qué tenés ganas de ver';
-
-/** What the title box gains when it also takes a description. */
-type DescriptionBox = Pick<
-  React.ComponentProps<'input'>,
-  'onKeyDown' | 'readOnly' | 'enterKeyHint' | 'aria-busy'
->;
-
 function FiltersContent({
   descriptionBox,
   showPrivacyNote,
@@ -128,7 +126,7 @@ function FiltersContent({
             onChange={(e) => setParams({ imdb: e.target.value, page: 1 })}
           />
         </div>
-        {descriptionBox && showPrivacyNote && <MamPrivacyNote />}
+        {descriptionBox && showPrivacyNote && <DescriptionPrivacyNote />}
         {descriptionBox && (
           <p role="status" className="text-xs text-zinc-400 empty:sr-only">
             {descriptionBox.readOnly ? 'Buscando…' : ''}
@@ -204,24 +202,13 @@ export function MamMovieFilters({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { search, isPending } = useMamDescriptionSearch();
 
-  const descriptionBox: DescriptionBox | undefined = descriptionSearch
-    ? {
-        enterKeyHint: 'search',
-        readOnly: isPending,
-        'aria-busy': isPending,
-        onKeyDown: (event) => {
-          if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-          event.preventDefault();
-          const text = event.currentTarget.value;
-          search(text, {
-            // A title: the box keeps filtering by it.
-            onTitle: () => {
-              if (text !== text.trim()) void setParams({ title: text.trim(), page: 1 });
-            },
-            onDescription: () => setDrawerOpen(false),
-          });
-        },
-      }
+  const descriptionBox = descriptionSearch
+    ? descriptionBoxProps({
+        search,
+        isPending,
+        onTrimmedTitle: (title) => void setParams({ title, page: 1 }),
+        onDescription: () => setDrawerOpen(false),
+      })
     : undefined;
 
   const value = catalogRawFilters(params);
@@ -386,7 +373,7 @@ export function MamMovieFilters({
       </div>
 
       {descriptionSearch && showPrivacyNote && params.title.trim() && (
-        <MamPrivacyNote className="-mt-5 mb-8 hidden md:block" />
+        <DescriptionPrivacyNote className="-mt-5 mb-8 hidden md:block" />
       )}
 
       <MovieFilterChips

@@ -11,13 +11,13 @@ import { BreadcrumbLabel } from '@/components/breadcrumb-label';
 import { getSeenMovieIds, getListSeenProgress } from '@/lib/api/movie-seen';
 import { ListSeenProgress } from '@/components/movie/seen-progress';
 import { SeenFilterSwitch } from '@/components/movie/seen-filter-switch';
-import { parseAsBoolean } from 'nuqs/server';
 import { GlassButton } from '@/components/ui/glass-button';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { countryOptions } from '@/lib/movie-filters';
 import { getCatalogFilters } from '@/lib/api/catalog-filters';
 import { loadListMoviesSearchParams } from '@/lib/searchParams';
+import { isModelConfigured } from '@/lib/movie-text-search/model';
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -52,11 +52,7 @@ export default async function ListPage({ params, searchParams }: PageProps) {
   // Parse search params
   const resolvedSearchParams = await searchParams;
   const listParams = await loadListMoviesSearchParams(resolvedSearchParams);
-  const { title } = listParams;
-
-  const hideSeen = parseAsBoolean
-    .withDefault(false)
-    .parseServerSide(resolvedSearchParams.ocultarVistas);
+  const { title, ocultarVistas: hideSeen } = listParams;
 
   // Fetch genres, directors and countries, plus the member's own seen marks
   const [genresList, directorsList, countriesList, seenIds, seenProgress] =
@@ -164,6 +160,7 @@ export default async function ListPage({ params, searchParams }: PageProps) {
 
         {/* Filters */}
         <ListMovieFilters
+          listId={listId}
           genres={genresList}
           directors={directorsList}
           countries={countryOptions([
@@ -172,6 +169,7 @@ export default async function ListPage({ params, searchParams }: PageProps) {
           ])}
           accepted={filters}
           themes={themes}
+          showPrivacyNote={isModelConfigured()}
         />
 
         <div className="mb-4">
