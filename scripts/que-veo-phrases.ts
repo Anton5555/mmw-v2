@@ -15,8 +15,8 @@ import 'dotenv/config';
 import { Client } from 'pg';
 import { hasMovieFilters } from '../src/lib/movie-filters';
 import { queVeoParams } from '../src/lib/que-veo-filters';
-import { searchQueVeo, type SearchOptions } from '../src/lib/que-veo-search';
-import { PHRASES, type Phrase } from '../src/lib/que-veo-search/phrases.fixture';
+import { searchMovieText, type SearchOptions } from '../src/lib/movie-text-search';
+import { PHRASES, type Phrase } from '../src/lib/movie-text-search/phrases.fixture';
 
 async function loadKnown() {
   const connectionString = process.env.DATABASE_URL;
@@ -63,7 +63,7 @@ async function main() {
   }
 
   // Imported only when asked: it validates the app's env.
-  const model = withModel ? await import('../src/lib/que-veo-search/model') : null;
+  const model = withModel ? await import('../src/lib/movie-text-search/model') : null;
   if (model && !model.isModelConfigured()) {
     throw new Error('Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN');
   }
@@ -84,7 +84,7 @@ async function main() {
           }
         : null;
       const start = performance.now();
-      const filters = await searchQueVeo(t, { ...known, model: ask, year });
+      const filters = await searchMovieText(t, { ...known, model: ask, year });
       rows.push({
         phrase: t,
         filters: hasMovieFilters(filters) ? compact(queVeoParams(filters)) : '-',

@@ -25,14 +25,15 @@ export const SENTRY_TUNNEL_PATH = '/monitoring';
  * `SentryUser`), nothing else. Requests carry passwords, the VIP code, reset
  * tokens and IMDB LTA scores that members must not see before RATING_CLOSED,
  * so bodies, query strings, cookies, DB query data and local variables stay
- * off. Every key is listed (DeepRequired), so an SDK update that adds a new
+ * off. `referer` is not allowed either: a header's value is sent whole, and on
+ * /mam the URL holds what the member typed. Every key is listed (DeepRequired), so an SDK update that adds a new
  * category fails typecheck until someone decides on it.
  */
 const SENTRY_DATA_COLLECTION = {
   userInfo: false,
   cookies: false,
   httpHeaders: {
-    request: { allow: ['user-agent', 'referer'] },
+    request: { allow: ['user-agent'] },
     response: false,
   },
   httpBodies: [],
@@ -45,6 +46,22 @@ const SENTRY_DATA_COLLECTION = {
   stackFrameVariables: false,
   frameContextLines: 5,
 } satisfies DeepRequired<DataCollection>;
+
+/**
+ * Next.js sets `http.target` to `req.url` on its server spans, and the SDK does
+ * not apply `urlQueryParams` to it. It also names the span of an error page
+ * (`GET /_error`) after that target.
+ */
+function cutTargetQuery<Span extends { name: string; attributes?: Record<string, unknown> }>(
+  span: Span,
+) {
+  span.name = span.name.split('?')[0];
+  for (const key of ['http.target', 'sentry.segment.name']) {
+    const value = span.attributes?.[key];
+    if (typeof value === 'string') span.attributes![key] = value.split('?')[0];
+  }
+  return span;
+}
 
 /**
  * Node prints process warnings (`(node:8) ExperimentalWarning: ...`,
@@ -73,6 +90,7 @@ export function getSentryOptions(
     // Free plan: sample 10% of production traces, none in preview.
     tracesSampleRate: environment === 'production' ? 0.1 : 0,
     dataCollection: SENTRY_DATA_COLLECTION,
+    beforeSendSpan: cutTargetQuery,
     // `satisfies` rejects options the SDK no longer has (as happened with
     // `sendDefaultPii` in v11), which a spread into Sentry.init would hide.
   } satisfies SentryInitOptions;

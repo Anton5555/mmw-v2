@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { NO_MOVIE_FILTERS } from '@/lib/movie-filters';
-import { searchQueVeo } from './index';
+import { searchMovieText } from './index';
 import type { ModelAnswer } from './model';
 import { PHRASE_DIRECTORS } from './phrases.fixture';
 
@@ -33,13 +33,13 @@ const known = {
 
 async function search(text: string, reply: ModelAnswer | null = null) {
   const model = vi.fn(async () => reply);
-  const filters = await searchQueVeo(text, { ...known, model, year: 2026 });
+  const filters = await searchMovieText(text, { ...known, model, year: 2026 });
   return { filters, model };
 }
 
 const only = (some: Partial<typeof NO_MOVIE_FILTERS>) => ({ ...NO_MOVIE_FILTERS, ...some });
 
-describe('searchQueVeo', () => {
+describe('searchMovieText', () => {
   it('does not call the model when the parser reads everything', async () => {
     const { filters, model } = await search('una de terror de los 80');
 
@@ -48,7 +48,7 @@ describe('searchQueVeo', () => {
   });
 
   it('works without a model', async () => {
-    const filters = await searchQueVeo('una francesa con nenes malditos', {
+    const filters = await searchMovieText('una francesa con nenes malditos', {
       ...known,
       model: null,
     });
@@ -177,7 +177,7 @@ describe('searchQueVeo', () => {
     const countries = Array.from({ length: 59 }, (_, i) => `C${i}`);
     const model = vi.fn(async () => answer({ countries, genres: ['War'] }));
 
-    const filters = await searchQueVeo('una bélica de submarinos, ni yanqui', {
+    const filters = await searchMovieText('una bélica de submarinos, ni yanqui', {
       ...known,
       countries,
       model,
@@ -213,7 +213,7 @@ describe('searchQueVeo', () => {
   });
 
   it('an empty director from the model is no director', async () => {
-    const filters = await searchQueVeo('algo raro', {
+    const filters = await searchMovieText('algo raro', {
       ...known,
       directors: ['봉준호'],
       model: async () => answer({ director: '' }),

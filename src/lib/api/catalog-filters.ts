@@ -1,6 +1,6 @@
 import { cleanCatalogFilters, type CatalogParams } from '@/lib/catalog-filters';
 import { getMovieCountryCodes, getMovieKeywords } from '@/lib/api/movies';
-import { themeLabel } from '@/lib/que-veo-search/themes';
+import { themeLabel } from '@/lib/movie-text-search/themes';
 
 /**
  * Cleans the filters of a MAM or list URL, and names its themes. The long lists

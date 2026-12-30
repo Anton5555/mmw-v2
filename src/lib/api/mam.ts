@@ -196,6 +196,18 @@ export async function getMamMovies(query: MamMovieQuery) {
 }
 
 /**
+ * Whether the grid's title box finds a MAM movie, whatever the other filters.
+ * Not cached: it takes what a member typed.
+ */
+export async function hasMamTitleMatch(title: string) {
+  const movie = await prisma.movie.findFirst({
+    where: { mamTotalPicks: { gt: 0 }, ...titleSearchWhere(title) },
+    select: { id: true },
+  });
+  return movie !== null;
+}
+
+/**
  * Get a specific movie with all its MAM picks
  * Uses cached mamAverageScore and mamTotalPicks
  */

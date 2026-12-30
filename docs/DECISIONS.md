@@ -271,6 +271,12 @@ Text messages (`sendMessage`) time out after 10 s, so a hung post releases its c
 
 **Verified** (user's answers, 2026-12-29, issue #232). MAM and lists took **any** of several genres while ¿Qué veo hoy? took **all** of them. The same choice now means the same thing on every page: both, because "comedia romántica" is one kind of movie, and because a text box that fills these filters can only be trusted if the page it opens reads them the same way. Each page keeps its own URL names (`genre`, `country`, `director` on MAM and lists; `genero`, `pais`, `director` on ¿Qué veo hoy?) so old and shared links keep working with no redirects; the filters added since use one set of names.
 
+### MAM has one box: the title first, and a description only on Enter or a tap
+
+**Verified** (user's answers, 2026-12-29, issue #232). MAM takes descriptions in the title box it already had, not in a second one. A title wins: titles like "Drama", "Francia" or "1917" must keep finding their movie, so the server reads the text as a description only when no MAM title matches. It is read on Enter or with the button of an empty result, never while typing: half-written words would turn into filters, spend the member's daily model searches and send text outside without anyone asking.
+
+Member names are removed from every text sent to the model, from MAM and ¿Qué veo? alike, because both go through one server file. They are the names of every account and every MAM and Top del Año participant, not only the MAM ones that "las que votó X" can filter by; if they cannot be read, nothing is sent. A lone last name shared by a member and a director is removed too: the parser already reads that director inside the app.
+
 ### ¿Qué veo hoy? text box: own parser first, then Gemma on Cloudflare's free plan
 
 **Verified** (user's answers, issue #215). The box had to be totally free. A parser in the app reads the phrase first; only what it cannot read goes to Gemma 4 26B on Cloudflare Workers AI (Workers Free, account with no card). The database finds the movies, so a model can only pick filters. Without the key the box still shows and uses the parser alone, which replaces the issue's "hidden when no key is set", written before the app had a parser.
@@ -314,7 +320,7 @@ Rejected: showing the member's own scores after close (same rule as Estadística
 
 ### Sentry collects stack traces, error messages and the member id, nothing else
 
-**Verified.** `@sentry/nextjs` v11 dropped `sendDefaultPii`; by default it sends IPs, request and response bodies, cookies, query strings, DB query parameters and rows, and stack-frame local variables. In this app those carry passwords, the VIP code, reset-token links and IMDB LTA scores. `SENTRY_DATA_COLLECTION` turns every category off except the `user-agent` and `referer` headers, and `SentryUser` sets only the member id. The object must list every key, so a new SDK category fails typecheck until someone decides on it. Exception messages and server `console.error` arguments are still sent whatever `dataCollection` says, so never `console.error` a request payload, a password or a score.
+**Verified.** `@sentry/nextjs` v11 dropped `sendDefaultPii`; by default it sends IPs, request and response bodies, cookies, query strings, DB query parameters and rows, and stack-frame local variables. In this app those carry passwords, the VIP code, reset-token links and IMDB LTA scores. `SENTRY_DATA_COLLECTION` turns every category off except the `user-agent` header, and `SentryUser` sets only the member id. `referer` was allowed until 2026-12-30: its value is sent whole, and on `/mam` the URL holds what the member typed. For the same reason `beforeSendSpan` cuts the query string from `http.target`. The object must list every key, so a new SDK category fails typecheck until someone decides on it. Exception messages and server `console.error` arguments are still sent whatever `dataCollection` says, so never `console.error` a request payload, a password or a score.
 
 ### Server `console.error` is captured instead of instrumenting each catch
 

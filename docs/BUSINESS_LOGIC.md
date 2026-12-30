@@ -37,7 +37,7 @@ Import order and file names: [MAM_IMPORT.md](MAM_IMPORT.md). After any pick or r
 - **Length:** one choice, "Hasta 90 min", "Hasta 2 horas" (both include the limit) or "Más de 2 horas". Picking one replaces any exact minutes.
 - **Exact years and minutes:** both ends included. A movie with no stored length never matches a length or minutes filter.
 
-Filters only narrow a page: which movies belong to MAM, a list or a member's picks does not change, and they combine with title, IMDb ID, participant, availability and "Ocultar las que vi". Genres and countries show in Spanish. Theme, exact years and exact minutes have no control: they come from the URL (on ¿Qué veo hoy?, from the text box) and show as chips. Active filters show as removable chips under the bar, with "Quitar filtros". Unknown URL values are ignored.
+Filters only narrow a page: which movies belong to MAM, a list or a member's picks does not change, and they combine with title, IMDb ID, participant, availability and "Ocultar las que vi". Genres and countries show in Spanish. Theme, exact years and exact minutes have no control: they come from the URL (on ¿Qué veo hoy? and MAM, also from [the text box](#text-box)) and show as chips. Active filters show as removable chips under the bar, with "Quitar filtros". Unknown URL values are ignored.
 
 Filters live in the URL. MAM and lists use `genre`, `country` and `director` (several), so old links keep working; ¿Qué veo hoy? uses `genero`, `pais` and `director` (one). All three use `decada`, `duracion`, `tema`, `desde`, `hasta`, `minutosMin` and `minutosMax`.
 
@@ -135,14 +135,20 @@ What counts as available (stored offers, in the member's country): subscription 
 
 **Filters** follow [Movie filters](#movie-filters). They only narrow each section and its total: availability, seen movies and which IMDB LTA movies are released do not change, and a filter never brings back an open-lote or locked movie. ¿Qué veo hoy? keeps them in the URL as `genero`, `pais`, `director` (one name), `decada`, `duracion`, `tema`, `desde`, `hasta`, `minutosMin` and `minutosMax`. "Ver más", the seen switch and the "todos los servicios" and "mis servicios" links keep them, and changing one returns every section to its first page. The home card is not filtered.
 
-**The text box** ("¿Qué tenés ganas de ver?", up to 200 characters) turns a phrase into those filters, shown as removable chips. The database finds the movies, so nothing can be invented. A new search replaces the previous filters and keeps the services scope and the seen switch. The typed text never goes in the URL, and is not stored or logged.
+**The text box** ("¿Qué tenés ganas de ver?") turns a phrase into those filters: see [Text box](#text-box). A new search replaces the previous filters and keeps the services scope and the seen switch.
+
+"Elegí por mí" picks one loaded movie from the three sections at random. The MAM grid has the same idea as the `disponible` filter (Disponible en {país} / En mis servicios). Availability is only as fresh as the watch-providers cron.
+
+## Text box
+
+On ¿Qué veo hoy? ("¿Qué tenés ganas de ver?") and in the title box of `/mam`, a phrase of up to 200 characters turns into [movie filters](#movie-filters), shown as removable chips. The database finds the movies, so nothing can be invented. The text is not stored or logged. On ¿Qué veo hoy? it never goes in the URL; on MAM what is typed is in the URL as `title` until it is read as a description.
 
 1. The app's own parser reads the phrase first (genres, countries, regions, decades, years, length, directors and common themes, ignoring accents). If it reads everything, nothing leaves the app.
-2. The text goes to Gemma on Cloudflare Workers AI when it is delicate (see 3), when words are left over, a word matched only by a typo guess, or nothing was found, with only the lists of allowed genres and countries: no names, ids, seen movies or scores. The box says so ("Si no alcanza con nuestro buscador, el texto se procesa con Cloudflare. No se guarda."), only when the key is set.
+2. The text goes to Gemma on Cloudflare Workers AI when it is delicate (see 3), when words are left over, a word matched only by a typo guess, or nothing was found, with only the lists of allowed genres and countries: no member names, ids, seen movies or scores. On ¿Qué veo hoy? the box says so ("Si no alcanza con nuestro buscador, el texto se procesa con Cloudflare. No se guarda."), only when the key is set; MAM has its own line, below.
 3. The parser barely interprets negation. A phrase with a word of negation or dislike ("no", "ni", "sin", "nada", "menos", "odio", "poca"...) is delicate, and the parser reads no filter from it. The exceptions are simple forms. "Que no sea [de] X", "sin X", "nada de X" and "ni X" (X is a genre, country, theme, director, decade, age or length, joined by "ni"/"o") exclude X, only at the very end of the phrase and with no other negation: "una comedia que no sea francesa". "Que no dure más de N", "no más de N", "no pase de N", "no muy larga" (120) and "no tengo mucho tiempo" or "poco tiempo" (100) set a maximum.
 4. For a delicate phrase the model decides everything, except that what a simple form excluded never comes back and a maximum it set wins. An empty answer means no filter.
 5. Otherwise what the parser read exactly stays: its years, decades, length and director win, and countries it read are not widened. In both cases themes are the parser's plus up to three of the model's keywords that some movie has, and the model's genres count only when it gives no such keyword. A typo guess counts only where the model says nothing about it. The model's years beat its decades, more than three decades are a range, and a range whose ends are the wrong way round (years or minutes) is dropped.
-6. Each member gets 20 model searches per 24 hours (`que-veo-search:<userId>` in `appRateLimit`); only searches that need the model count. Over the limit or when it cannot be checked, after 8 seconds, on any error, on an invalid answer or with no key set, the app uses what the parser found, including a typo guess only for a word of six letters or more that is one letter off. If nothing was found: "No entendimos la búsqueda. Probá con los filtros."
+6. Each member gets 20 model searches per 24 hours for the whole app, ¿Qué veo hoy? and MAM together (`que-veo-search:<userId>` in `appRateLimit`); only searches that need the model count. Over the limit or when it cannot be checked, after 8 seconds, on any error, on an invalid answer or with no key set, the app uses what the parser found, including a typo guess only for a word of six letters or more that is one letter off. If nothing was found: "No entendimos la búsqueda. Probá con los filtros."
 
 Limits of the box:
 
@@ -156,7 +162,17 @@ Limits of the box:
 - A theme needs a stored keyword, and one word can add a filter the member did not mean; the chip removes it.
 - Cloudflare's free allowance is 10,000 neurons a day for the whole club (about 5 per search). Over it, searches fall back to the parser.
 
-"Elegí por mí" picks one loaded movie from the three sections at random. The MAM grid has the same idea as the `disponible` filter (Disponible en {país} / En mis servicios). Availability is only as fresh as the watch-providers cron.
+**On MAM** the title box keeps filtering by title or IMDb ID while the member types (that text is in the URL as `title`, as always), and nothing else is read. A description is read only on purpose: with Enter, or with the button "Buscar «…» como descripción" of an empty result.
+
+- The server first looks for a MAM movie that the title search finds, whatever the other filters. If there is one, the title search stays and nothing is sent anywhere (from the button, a notice says that other filters hide it).
+- Otherwise what was understood replaces the movie filters and the participants, empties the title and IMDb ID boxes and closes the phone filter drawer. "Ocultar las que vi" and availability stay unless the text sets them.
+- Read inside the app and removed before anything else: "que no vi", "que no haya visto" and "sin ver" turn on "Ocultar las que vi"; "en mis servicios" (and "que tenga en mis servicios") picks "En mis servicios", only for a member who picked services; "las que votó X", "las que eligió X" and "de la lista de X" set the participant filter, where X is a participant's display name, slug or linked user's name in full, ignoring accents and case. An unknown name is ignored.
+- The privacy line ("Si buscás por descripción y no alcanza con nuestro buscador, el texto se procesa con Cloudflare.") shows only when the key is set: under the desktop bar while the title box has text, always under the title box in the phone drawer, and by the button of the empty result on phones.
+- A text that is only an IMDb ID is never read as a description ("No entendimos la búsqueda. Probá con los filtros."): it is not sent and not counted. The same on ¿Qué veo hoy?.
+- A late answer is ignored if the member picked a filter or cleared the search meanwhile.
+- "Mi lista", special mentions and participant pages keep the title search alone.
+
+**Member names never reach the model**, from either page. The names are those of every account (name and slug, banned ones too), every MAM participant and every Top del Año participant (display name and slug). Taken out of what is sent: each word of a name and its "s" or "es" plural, two or more words of one name written together, and words that together spell a name word, unless they are part of a director's full name. If the names cannot be read, nothing is sent and the parser answers alone. A text with nothing left to ask is not sent and not counted.
 
 ## Home
 
