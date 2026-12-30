@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GENRE_LABELS, NO_MOVIE_FILTERS, type MovieFilters } from '@/lib/movie-filters';
-import { searchQueVeo } from './index';
+import { searchMovieText } from './index';
 import type { ModelAnswer } from './model';
 import { parseQuery, parserFound } from './parser';
 import { PHRASE_DIRECTORS } from './phrases.fixture';
@@ -28,7 +28,7 @@ const answer = (some: Partial<ModelAnswer> = {}): ModelAnswer => ({
 const only = (some: Partial<MovieFilters>) => ({ ...NO_MOVIE_FILTERS, ...some });
 
 const search = (text: string, reply?: ModelAnswer) =>
-  searchQueVeo(text, { ...known, model: reply ? async () => reply : null });
+  searchMovieText(text, { ...known, model: reply ? async () => reply : null });
 
 type Row = [
   text: string,
@@ -143,7 +143,7 @@ describe('delicate phrases', () => {
   it('asks the model about a delicate phrase even when the parser read the rest', async () => {
     const model = vi.fn(async () => answer());
 
-    await searchQueVeo('una comedia, no quiero que sea yanqui', { ...known, model });
+    await searchMovieText('una comedia, no quiero que sea yanqui', { ...known, model });
 
     expect(model).toHaveBeenCalledOnce();
   });

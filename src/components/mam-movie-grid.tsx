@@ -5,6 +5,8 @@ import { Film } from 'lucide-react';
 import { getCurrentSession } from '@/lib/get-session';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
 import { MamRandomMovieButton } from '@/components/mam/mam-random-movie-button';
+import { MamDescriptionButton } from '@/components/mam/description-search';
+import { isModelConfigured } from '@/lib/movie-text-search/model';
 import type { MovieFilters } from '@/lib/movie-filters';
 
 interface MovieGridProps {
@@ -66,6 +68,12 @@ export async function MamMovieGrid({
         <p className="text-muted-foreground">
           Intenta ajustar tus criterios de búsqueda
         </p>
+        {searchParams.title.trim() && (
+          <MamDescriptionButton
+            text={searchParams.title.trim()}
+            showPrivacyNote={isModelConfigured()}
+          />
+        )}
       </div>
     );
   }

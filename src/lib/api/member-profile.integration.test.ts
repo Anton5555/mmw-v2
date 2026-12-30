@@ -7,6 +7,7 @@ import {
 } from '../../../tests/integration/factories';
 import { updateImdbLtaPhase } from './imdb-lta';
 import { getOscarLeaderboard } from './oscars';
+import { getMemberNames } from './member-names';
 import { getMemberProfile, resolveMemberParam } from './member-profile';
 
 beforeEach(async () => {
@@ -159,4 +160,18 @@ describe('member profile (database)', () => {
     await expect(resolveMemberParam('baneado')).resolves.toEqual({ kind: 'notFound' });
     await expect(resolveMemberParam(banned.id)).resolves.toEqual({ kind: 'notFound' });
   });
+});
+
+// These names are taken out of any text before it leaves the app.
+it('getMemberNames has every account, banned too, and every participant', async () => {
+  await createUser({ name: 'Sin Lista', slug: 'sin-lista' });
+  await createUser({ name: 'Con Ban', slug: null, banned: true });
+  await prisma.mamParticipant.create({ data: { displayName: 'De Mam', slug: 'de-mam' } });
+  await prisma.yearTopParticipant.create({ data: { displayName: 'Del Top', slug: 'del-top' } });
+
+  const names = await getMemberNames();
+
+  expect(names.filter(Boolean).sort()).toEqual(
+    ['Sin Lista', 'sin-lista', 'Con Ban', 'De Mam', 'de-mam', 'Del Top', 'del-top'].sort()
+  );
 });

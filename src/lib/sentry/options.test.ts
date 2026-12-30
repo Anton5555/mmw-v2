@@ -47,8 +47,33 @@ describe('getSentryOptions', () => {
       stackFrameVariables: false,
       httpHeaders: { response: false },
     });
+    // Not `referer`: its value is sent whole, query string included.
     expect(dataCollection.httpHeaders.request).toEqual({
-      allow: ['user-agent', 'referer'],
+      allow: ['user-agent'],
+    });
+  });
+
+  // Next.js puts `req.url` here, which the SDK does not filter.
+  it('cuts the query string from the request target of a span', () => {
+    const { beforeSendSpan } = getSentryOptions({});
+    const span = {
+      name: 'GET /mam',
+      attributes: { 'http.target': '/mam?title=algo', 'http.method': 'GET' },
+    } as unknown as Parameters<typeof beforeSendSpan>[0];
+
+    expect(beforeSendSpan(span).attributes).toEqual({
+      'http.target': '/mam',
+      'http.method': 'GET',
+    });
+    expect(
+      beforeSendSpan({
+        ...span,
+        name: 'GET /mam?title=algo',
+        attributes: { 'sentry.segment.name': 'GET /mam?title=algo' },
+      } as typeof span),
+    ).toMatchObject({ name: 'GET /mam', attributes: { 'sentry.segment.name': 'GET /mam' } });
+    expect(beforeSendSpan({ ...span, attributes: undefined })).toMatchObject({
+      name: 'GET /mam',
     });
   });
 

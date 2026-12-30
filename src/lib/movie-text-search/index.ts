@@ -1,5 +1,4 @@
-import { GENRE_LABELS, type MovieFilters } from '@/lib/movie-filters';
-import { cleanQueVeoFilters } from '@/lib/que-veo-filters';
+import { cleanMovieFilters, GENRE_LABELS, type MovieFilters } from '@/lib/movie-filters';
 import type { ModelAnswer } from './model';
 import { normalizeText } from './normalize';
 import {
@@ -150,10 +149,10 @@ function merge(
 }
 
 /**
- * Turns a member's words into ¿Qué veo hoy? filters. The database finds the
+ * Turns a member's words into movie filters. The database finds the
  * movies, so only real genres, countries, directors and keywords come out.
  */
-export async function searchQueVeo(text: string, options: SearchOptions): Promise<MovieFilters> {
+export async function searchMovieText(text: string, options: SearchOptions): Promise<MovieFilters> {
   const parsed = parseQuery(text, options);
   const answer =
     options.model && (parsed.delicate || parsed.unread || isEmpty(parsed.read))
@@ -165,18 +164,18 @@ export async function searchQueVeo(text: string, options: SearchOptions): Promis
     ? merge(parsed, fallback, answer, options)
     : { ...fallback, themes: themeKeywords(fallback) };
 
-  return cleanQueVeoFilters(
+  return cleanMovieFilters(
     {
-      genero: found.genres,
-      pais: found.countries,
-      decada: found.decades.map(String),
-      duracion: null,
-      tema: found.themes,
-      director: found.director,
-      desde: found.yearFrom,
-      hasta: found.yearTo,
-      minutosMin: found.minMinutes,
-      minutosMax: found.maxMinutes,
+      genres: found.genres,
+      countries: found.countries,
+      decades: found.decades.map(String),
+      length: null,
+      themes: found.themes,
+      directors: found.director ? [found.director] : [],
+      yearFrom: found.yearFrom,
+      yearTo: found.yearTo,
+      minMinutes: found.minMinutes,
+      maxMinutes: found.maxMinutes,
     },
     options
   );

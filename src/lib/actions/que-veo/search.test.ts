@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: mocks.getSession } } }));
 vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }));
 vi.mock('@/lib/rate-limit', () => ({ consumeRateLimit: mocks.consumeRateLimit }));
-vi.mock('@/lib/que-veo-search/model', () => ({
+vi.mock('@/lib/movie-text-search/model', () => ({
   isModelConfigured: mocks.isModelConfigured,
   askModel: mocks.askModel,
 }));
@@ -19,6 +19,10 @@ vi.mock('@/lib/api/movies', () => ({
   getMovieCountryCodes: vi.fn(async () => ['AR']),
   getMovieKeywords: vi.fn(async () => []),
 }));
+
+vi.mock('@/lib/api/mam', () => ({ getMamParticipants: vi.fn(async () => []) }));
+
+vi.mock('@/lib/api/member-names', () => ({ getMemberNames: vi.fn(async () => []) }));
 
 import { searchQueVeoAction } from './search';
 

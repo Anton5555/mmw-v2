@@ -6,6 +6,7 @@ import {
 } from '@/lib/api/mam';
 import { getAllGenres, getAllDirectors } from '@/lib/api/movies';
 import { countryOptions } from '@/lib/movie-filters';
+import { isModelConfigured } from '@/lib/movie-text-search/model';
 import { getCatalogFilters } from '@/lib/api/catalog-filters';
 import { loadMamMoviesSearchParams } from '@/lib/searchParams';
 import { MamMovieFilters } from '@/components/mam-movie-filters';
@@ -176,6 +177,8 @@ async function MamPageContent({ searchParams }: MamPageProps) {
         themes={themes}
         watchCountry={watchPrefs?.country ?? null}
         hasServices={(watchPrefs?.providerIds.length ?? 0) > 0}
+        descriptionSearch
+        showPrivacyNote={isModelConfigured()}
       />
 
       <div className="mb-4">

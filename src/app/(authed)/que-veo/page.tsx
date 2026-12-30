@@ -12,8 +12,8 @@ import {
   LENGTH_OPTIONS,
 } from '@/lib/movie-filters';
 import { cleanQueVeoFilters, queVeoParams } from '@/lib/que-veo-filters';
-import { isModelConfigured } from '@/lib/que-veo-search/model';
-import { themeLabel } from '@/lib/que-veo-search/themes';
+import { isModelConfigured } from '@/lib/movie-text-search/model';
+import { themeLabel } from '@/lib/movie-text-search/themes';
 import {
   getAllGenres,
   getDirectorNamesByFilms,

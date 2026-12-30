@@ -12,13 +12,14 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
-import { Search, Users, X, SlidersHorizontal } from 'lucide-react';
+import { Loader2, Search, Users, X, SlidersHorizontal } from 'lucide-react';
 import {
   ParticipantAvatar,
   getParticipantDisplayName,
 } from './participant-avatar';
 import { useMamMoviesParams } from '@/lib/hooks/useMamMoviesParams';
 import { AvailabilityFilter } from '@/components/mam/availability-filter';
+import { MamPrivacyNote, useMamDescriptionSearch } from '@/components/mam/description-search';
 import { MovieFilterChips } from '@/components/movie-filter-chips';
 import { MovieFilterSelects } from '@/components/movie-filter-selects';
 import { catalogParams, catalogRawFilters } from '@/lib/catalog-filters';
@@ -28,6 +29,7 @@ import {
   NO_MOVIE_FILTERS,
   type MovieFilters,
 } from '@/lib/movie-filters';
+import { cn } from '@/lib/utils';
 
 interface Participant {
   id: number;
@@ -63,9 +65,23 @@ interface MamMovieFiltersProps {
   /** Only the MAM page filters by availability; omit on pages that don't (the control is hidden). */
   watchCountry?: string | null;
   hasServices?: boolean;
+  /** Only the MAM page reads the title box as a description on Enter. */
+  descriptionSearch?: boolean;
+  /** Say that a description may leave the app (only when the model is set up). */
+  showPrivacyNote?: boolean;
 }
 
+const DESCRIPTION_PLACEHOLDER = 'Título, o qué tenés ganas de ver';
+
+/** What the title box gains when it also takes a description. */
+type DescriptionBox = Pick<
+  React.ComponentProps<'input'>,
+  'onKeyDown' | 'readOnly' | 'enterKeyHint' | 'aria-busy'
+>;
+
 function FiltersContent({
+  descriptionBox,
+  showPrivacyNote,
   participants,
   genres,
   directors,
@@ -77,6 +93,8 @@ function FiltersContent({
   params,
   setParams,
 }: {
+  descriptionBox?: DescriptionBox;
+  showPrivacyNote: boolean;
   participants: Participant[];
   genres: FilterOption[];
   directors: FilterOption[];
@@ -95,12 +113,13 @@ function FiltersContent({
         <label className="text-sm text-zinc-400">
           Búsqueda directa
         </label>
-        <div className="grid grid-cols-2 gap-2">
+        <div className={cn('grid gap-2', !descriptionBox && 'grid-cols-2')}>
           <Input
-            placeholder="Título"
+            placeholder={descriptionBox ? DESCRIPTION_PLACEHOLDER : 'Título'}
             className="bg-zinc-800/50 border-0 rounded-xl h-12 text-sm"
             value={params.title}
             onChange={(e) => setParams({ title: e.target.value, page: 1 })}
+            {...descriptionBox}
           />
           <Input
             placeholder="IMDB ID"
@@ -109,6 +128,12 @@ function FiltersContent({
             onChange={(e) => setParams({ imdb: e.target.value, page: 1 })}
           />
         </div>
+        {descriptionBox && showPrivacyNote && <MamPrivacyNote />}
+        {descriptionBox && (
+          <p role="status" className="text-xs text-zinc-400 empty:sr-only">
+            {descriptionBox.readOnly ? 'Buscando…' : ''}
+          </p>
+        )}
       </div>
 
       {watchCountry && (
@@ -172,9 +197,32 @@ export function MamMovieFilters({
   themes,
   watchCountry = null,
   hasServices = false,
+  descriptionSearch = false,
+  showPrivacyNote = false,
 }: MamMovieFiltersProps) {
   const { params, setParams } = useMamMoviesParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { search, isPending } = useMamDescriptionSearch();
+
+  const descriptionBox: DescriptionBox | undefined = descriptionSearch
+    ? {
+        enterKeyHint: 'search',
+        readOnly: isPending,
+        'aria-busy': isPending,
+        onKeyDown: (event) => {
+          if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          const text = event.currentTarget.value;
+          search(text, {
+            // A title: the box keeps filtering by it.
+            onTitle: () => {
+              if (text !== text.trim()) void setParams({ title: text.trim(), page: 1 });
+            },
+            onDescription: () => setDrawerOpen(false),
+          });
+        },
+      }
+    : undefined;
 
   const value = catalogRawFilters(params);
   const onChange = (patch: Partial<MovieFilters>) =>
@@ -216,6 +264,8 @@ export function MamMovieFilters({
       onChange={onChange}
       params={params}
       setParams={setParams}
+      descriptionBox={descriptionBox}
+      showPrivacyNote={showPrivacyNote}
     />
   );
 
@@ -254,15 +304,27 @@ export function MamMovieFilters({
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top,0px))] z-20 mb-8 hidden md:block">
         <div className="space-y-2 rounded-sm border border-border bg-card px-5 py-2">
           <div className="flex items-center gap-3">
-            <Search className="w-5 h-5 text-muted-foreground shrink-0" />
+            {isPending ? (
+              <Loader2 className="w-5 h-5 text-muted-foreground shrink-0 animate-spin" aria-hidden />
+            ) : (
+              <Search className="w-5 h-5 text-muted-foreground shrink-0" />
+            )}
+            {descriptionSearch && (
+              <p role="status" className="sr-only">
+                {isPending ? 'Buscando…' : ''}
+              </p>
+            )}
             {/* Main Search Input */}
             <Input
-              placeholder="Buscar por título o IMDB..."
+              placeholder={
+                descriptionSearch ? DESCRIPTION_PLACEHOLDER : 'Buscar por título o IMDB...'
+              }
               value={params.title}
               onChange={(e) => {
                 setParams({ title: e.target.value, page: 1 });
               }}
               className="bg-transparent border-0 focus-visible:ring-0 text-white placeholder:text-muted-foreground min-w-0 flex-1 text-sm h-8"
+              {...descriptionBox}
             />
 
             <AvailabilityFilter
@@ -322,6 +384,10 @@ export function MamMovieFilters({
           </div>
         </div>
       </div>
+
+      {descriptionSearch && showPrivacyNote && params.title.trim() && (
+        <MamPrivacyNote className="-mt-5 mb-8 hidden md:block" />
+      )}
 
       <MovieFilterChips
         value={value}
