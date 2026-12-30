@@ -25,6 +25,7 @@ import { markNotSeenAction } from '@/lib/actions/imdb-lta/mark-not-seen';
 import { markWantToWatchAction } from '@/lib/actions/imdb-lta/mark-want-to-watch';
 import type { BatchParticipant, BatchParticipation } from '@/lib/api/imdb-lta';
 import { posterSrc } from '@/lib/poster-src';
+import { releaseYear } from '@/lib/utils/release-year';
 
 export type BatchDeckMovie = {
   id: number;
@@ -588,13 +589,7 @@ function DeckCard({
   onSkip: () => void;
 }) {
   const src = posterSrc(movie.posterUrl);
-  const year = (() => {
-    try {
-      return new Date(movie.releaseDate).getFullYear();
-    } catch {
-      return null;
-    }
-  })();
+  const year = releaseYear(movie.releaseDate);
   const showOriginalTitle =
     movie.originalTitle &&
     movie.originalTitle.trim().toLowerCase() !==

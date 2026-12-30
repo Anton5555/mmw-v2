@@ -2,17 +2,13 @@ import { AppImage } from '@/components/ui/app-image';
 import Link from 'next/link';
 import type { MyNominationSummary } from '@/lib/api/imdb-lta';
 import { posterSrc } from '@/lib/poster-src';
+import { releaseYear } from '@/lib/utils/release-year';
 
 type RevisarMyNominationsProps = {
   nominations: Array<
     Omit<MyNominationSummary, 'releaseDate'> & { releaseDate: string }
   >;
 };
-
-function yearOf(iso: string) {
-  const year = new Date(iso).getFullYear();
-  return Number.isFinite(year) ? year : null;
-}
 
 function badgeFor(batchState: MyNominationSummary['batchState']) {
   switch (batchState) {
@@ -65,7 +61,7 @@ export function RevisarMyNominations({
       <ul className="grid grid-cols-2 gap-3 px-4 min-[420px]:grid-cols-3 sm:grid-cols-4 sm:px-6 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
         {nominations.map((movie) => {
           const src = posterSrc(movie.posterUrl);
-          const year = yearOf(movie.releaseDate);
+          const year = releaseYear(movie.releaseDate);
           const badge = badgeFor(movie.batchState);
           return (
             <li key={movie.id} className="space-y-1.5">

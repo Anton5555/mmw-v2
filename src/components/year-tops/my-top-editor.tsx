@@ -24,6 +24,7 @@ import type { MyYearTop } from '@/lib/api/year-top-submission';
 import type { ActionResult } from '@/lib/errors';
 import { runAction } from '@/lib/run-action';
 import { posterSrc } from '@/lib/poster-src';
+import { releaseYear } from '@/lib/utils/release-year';
 import type { YearTopPickType } from '@generated/prisma/client';
 import { DropZone } from './drop-zone';
 import { PickRow } from './pick-row';
@@ -62,8 +63,7 @@ function MovieThumb({ movie }: { movie: MovieCardData }) {
 }
 
 function movieYear(movie: MovieCardData) {
-  const year = new Date(movie.releaseDate).getFullYear();
-  return Number.isNaN(year) ? '' : String(year);
+  return String(releaseYear(movie.releaseDate) ?? '');
 }
 
 export function MyTopEditor({ year, picksEditable, draftsEditable, data }: MyTopEditorProps) {

@@ -186,6 +186,9 @@ async function main() {
   const appEnv = (name: ServerName, allowedPorts: number[]): Env => ({
     ...systemEnv,
     ...testEnv,
+    // As on Vercel. The browser stays in Argentina time, so a date that is read in
+    // local time differs between the two, as it does for a member.
+    TZ: 'UTC',
     DATABASE_URL: databaseUrl(name),
     DIRECT_URL: databaseUrl(name),
     APP_URL: url('season'),

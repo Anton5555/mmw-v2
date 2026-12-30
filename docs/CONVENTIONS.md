@@ -15,6 +15,7 @@
 - Functional components. Compiler is on, so skip manual memoization.
 - A page-level Suspense fallback uses the shared skeletons (`@/components/shared/page-skeletons`), never a full-screen spinner. A page gated by role or phase shows no title text in its fallback.
 - A TMDB image uses `AppImage` (`@/components/ui/app-image`) or `unoptimized`, never a bare `next/image`. For a poster, pass `posterSrc()` (`@/lib/poster-src`) as the `src`.
+- For the year of a release date, use `releaseYear()` (`@/lib/utils/release-year`), which reads it in UTC, never `getFullYear()`: a release date is stored as UTC midnight.
 - A poster card's box uses `poster-box` (`src/app/globals.css`) as the image's direct parent. It draws the placeholder, so don't add a fallback icon. A card with no caption also passes `data-title` to the image, shown if the poster fails.
 - A component that renders `motion` from `motion/react` wraps itself in `MotionProvider` (`@/components/shared/motion-provider`), which honours "reduce motion". It is not in the root layout; `motion-provider.guard.test.ts` fails for a file that skips it.
 - A heavy form dialog in shared chrome (header, home) loads with `next/dynamic` and `ssr: false`, and its import starts before the click (menu open, pointer enter or focus). The click awaits that import before opening, so a failed download shows the connection toast instead of an error screen.
@@ -94,6 +95,7 @@ Do not point `.env` at production for day-to-day `pnpm dev`.
 - Write a browser test for what only a browser with the built app shows: a flow across pages, history and dialogs, sign-in and redirects, what a page sends to the browser. A rule that a function or component holds gets a unit or integration test.
 - Import `test` from `tests/e2e/fixtures.ts`: it refuses requests to other hosts, fails on console errors and crashes, checks every TMDB image URL and fixes the browser's date.
 - Two servers run from one build with different dates and data: `season` (15 December 2026, IMDB LTA `RATING_OPEN`) and `yearEnd` (30 December 2026, `RATING_CLOSED`). Pick them with `test.use({ server, member })`; the members are in `tests/e2e/data.ts`.
+- The app processes run with `TZ=UTC`, as on Vercel, while the browser stays in Argentina time.
 - A new signed-in page needs a row in `tests/e2e/pages.ts`, or the smoke test fails.
 - Tests share their server's database and run one at a time. A test that writes must not change what another one reads.
 - Seed invented names only, each with the `Zorzalia` marker, so a leak of club data is visible.

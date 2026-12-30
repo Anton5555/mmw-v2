@@ -8,6 +8,7 @@ import { Star } from 'lucide-react';
 import type { YearTopMovieWithPicks } from '@/lib/validations/year-top';
 import { YearTopPickType } from '@generated/prisma/enums';
 import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
+import { releaseYear } from '@/lib/utils/release-year';
 
 interface YearTopMovieCardProps {
   movie: YearTopMovieWithPicks;
@@ -76,7 +77,7 @@ export function YearTopMovieCard({ movie, totalPoints, pickType }: YearTopMovieC
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <span className="text-xs tabular-nums text-muted-foreground">
-              {new Date(movie.releaseDate).getFullYear()}
+              {releaseYear(movie.releaseDate)}
             </span>
               {(totalPoints ?? 0) > 0 && (
                 <span className="hidden items-center gap-0.5 bg-primary px-1 text-[11px] font-bold tabular-nums text-primary-foreground [@media(hover:none)]:inline-flex">

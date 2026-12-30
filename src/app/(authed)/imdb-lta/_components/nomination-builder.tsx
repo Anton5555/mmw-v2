@@ -42,6 +42,7 @@ import {
 import type { MovieCardData } from '@/lib/api/movies';
 import { posterSrc } from '@/lib/poster-src';
 import { distinctOriginalTitle } from '@/lib/original-title';
+import { releaseYear } from '@/lib/utils/release-year';
 
 type NominationMovieClient = {
   id: number;
@@ -62,14 +63,6 @@ type NominationBuilderProps = {
   isNominationOpen: boolean;
   phase: string;
 };
-
-function releaseYear(isoDate: string | Date) {
-  try {
-    return new Date(isoDate).getFullYear();
-  } catch {
-    return null;
-  }
-}
 
 function progressState(count: number) {
   if (count >= IMDB_LTA_MAX_NOMINATIONS) return 'max';

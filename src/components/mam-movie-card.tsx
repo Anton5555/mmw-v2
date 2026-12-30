@@ -17,6 +17,7 @@ import { Star } from 'lucide-react';
 import type { MamMovieWithPicks } from '@/lib/validations/mam';
 import { SeenCheckButton } from '@/components/movie/seen-check-button';
 import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
+import { releaseYear } from '@/lib/utils/release-year';
 import {
   POSTER_TRANSITION_NAME,
   usePosterRole,
@@ -136,7 +137,7 @@ export function MamMovieCard({
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <span className="text-xs tabular-nums text-muted-foreground">
-              {new Date(movie.releaseDate).getFullYear()}
+              {releaseYear(movie.releaseDate)}
             </span>
               {(movie.totalPoints ?? 0) > 0 && (
                 <span className="hidden items-center gap-0.5 bg-primary px-1 text-[11px] font-bold tabular-nums text-primary-foreground [@media(hover:none)]:inline-flex">
