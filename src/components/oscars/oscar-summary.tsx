@@ -13,6 +13,7 @@ import { MotionProvider } from '@/components/shared/motion-provider';
 import { toast } from 'sonner';
 import { toPng } from 'html-to-image';
 import { posterSrc } from '@/lib/poster-src';
+import { formatBallotDate } from '@/lib/oscars/format-dates';
 
 interface OscarSummaryProps {
   ballot: UserBallot;
@@ -95,11 +96,7 @@ function OscarSummaryContent({ ballot, editionYear }: OscarSummaryProps) {
           <div>
             <h2 className="text-xl font-bold">Los Oscalos {editionYear}</h2>
             <p className="text-sm text-zinc-500">
-              Voto registrado el {new Date(ballot.submittedAt).toLocaleDateString('es-ES', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}
+              Voto registrado el {formatBallotDate(new Date(ballot.submittedAt))}
             </p>
           </div>
         </div>

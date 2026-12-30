@@ -5,9 +5,11 @@ import {
   DetailSkeleton,
   PageSkeleton,
 } from '@/components/shared/page-skeletons';
+import { getPublicPicks } from '@/lib/api/member-common';
 import { getMemberProfile, resolveMemberParam } from '@/lib/api/member-profile';
 import { getSeenProgress } from '@/lib/api/movie-seen';
-import { getCurrentSession } from '@/lib/get-session';
+import { requireSession } from '@/lib/require-session';
+import { MemberCommon, MemberCommonSkeleton } from './_components/member-common';
 import { MemberHeader } from './_components/member-header';
 import { MemberSections } from './_components/member-sections';
 
@@ -41,10 +43,7 @@ async function MemberPageContent({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const session = await getCurrentSession();
-  if (!session?.user) {
-    redirect('/api/auth/clear-session');
-  }
+  const session = await requireSession();
 
   const { slug: param } = await params;
   // Slugs and user ids are plain ASCII; anything else cannot match a member.
@@ -57,9 +56,10 @@ async function MemberPageContent({
 
   const { member } = resolution;
   const isOwn = session.user.id === member.id;
-  const [profile, seen] = await Promise.all([
+  const [profile, seen, picks] = await Promise.all([
     getMemberProfile(member.id),
     getSeenProgress(member.id),
+    isOwn ? [] : getPublicPicks(member.id),
   ]);
 
   return (
@@ -71,6 +71,11 @@ async function MemberPageContent({
           isOwn={isOwn}
           user={isOwn ? session.user : null}
         />
+        {picks.length > 0 && (
+          <Suspense fallback={<MemberCommonSkeleton />}>
+            <MemberCommon memberId={member.id} name={member.name} />
+          </Suspense>
+        )}
         <MemberSections
           profile={profile}
           memberId={member.id}

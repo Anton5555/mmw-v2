@@ -284,6 +284,9 @@ describe('OscarBallotForm — ceremony cutoff (3h before)', () => {
     renderForm({ ceremonyDate: hoursFromNow(2) });
 
     expect(screen.getByRole('heading', { name: 'Formulario bloqueado' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/1 de marzo de 2026 a las 11:00 \(hora de Argentina\)/),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/se bloqueará en/)).not.toBeInTheDocument();
 
     await reachReview(user);

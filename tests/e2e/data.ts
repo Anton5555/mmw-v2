@@ -32,7 +32,7 @@ export const MEMBERS = {
   clara: member('clara', 'Clara'),
   /** Year end: nothing pending. */
   dante: member('dante', 'Dante'),
-  /** Only there to rate movies. */
+  /** Rates movies and has a ballot in both Oscalos editions. */
   emma: member('emma', 'Emma'),
   fabio: member('fabio', 'Fabio'),
   gael: member('gael', 'Gael'),
@@ -44,6 +44,7 @@ export type MemberKey = keyof typeof MEMBERS;
 export const SESSIONS: readonly [ServerName, MemberKey][] = [
   ['season', 'abril'],
   ['season', 'bruno'],
+  ['season', 'emma'],
   ['season', 'nadia'],
   ['yearEnd', 'clara'],
   ['yearEnd', 'dante'],

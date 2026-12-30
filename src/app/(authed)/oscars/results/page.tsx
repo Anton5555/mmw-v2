@@ -9,6 +9,7 @@ import { OscarResultsPageClient } from '@/components/oscars/oscar-results-page-c
 import { hasArchiveLink } from '@/lib/api/oscars-archive';
 import { ArchiveLink } from '@/components/oscars/archive-link';
 import { getCurrentSession } from '@/lib/get-session';
+import { formatCeremony } from '@/lib/oscars/format-dates';
 import {
   DetailSkeleton,
   PageSkeleton,
@@ -84,13 +85,7 @@ async function OscarsResultsPageContent() {
           {!ceremonyStarted && edition.ceremonyDate && (
             <p className="mt-2 text-sm text-zinc-500">
               Ceremonia:{' '}
-              {new Date(edition.ceremonyDate).toLocaleString('es-ES', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
+              {formatCeremony(new Date(edition.ceremonyDate))}
             </p>
           )}
           {showArchiveLink && (

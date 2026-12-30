@@ -81,6 +81,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@next/eslint-plugin-next": "^16.1.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.1.18",

@@ -90,7 +90,7 @@ Sources: [Telegram movie trivia bot](8f695428-bcb6-4536-9802-d6a03a42f5d5), [IMD
 
 ### Oscar ballots are one-shot
 
-**Verified.** Unique `(user, edition)` and no update path. Closing 3 hours before the ceremony (Los Angeles clock in the message) is so late votes cannot trail public information. Other members' picks are shown only once the edition is closed (`isEditionClosed`), so late voters cannot copy them.
+**Verified.** Unique `(user, edition)` and no update path. Closing 3 hours before the ceremony is so late votes cannot trail public information. The ceremony is shown in Argentina time, because the admin types it that way and the club is mostly there; the Los Angeles clock once used in the message was dropped. Other members' picks are shown only once the edition is closed (`isEditionClosed`), so late voters cannot copy them.
 
 ### New Oscar editions start inactive
 
@@ -326,6 +326,12 @@ Rejected: the model for every search (slower, spends the allowance on phrases th
 
 Rejected: showing the member's own scores after close (same rule as Estadísticas: personal stats, not on a page others open); showing nothing from LTA (nominations are public once the season is over).
 
+### Member profiles show movies in common, without a number
+
+**Verified** (user's answers, #210). Another member's profile starts with "Coinciden en" (movies you both picked) and "De sus elegidas, te faltan" (their picks you have not seen), to give members a reason to open profiles and suggestions that come from a person. It compares with posters only: no number, percentage or ranking. Only public picks and the viewer's own seen marks and ratings are used, so "Seen marks are private" holds. A viewer with no public picks still sees "te faltan".
+
+Rejected for now: "Con quién coincidís más" (#210), and any count or percentage of the match.
+
 ### Sentry: no session replays
 
 **Verified.** Replays record what members see, which in this app includes IMDB LTA scores that members must not see before `RATING_CLOSED`, and they eat the free plan's quota. Errors, a user id and stack traces are enough for a club of this size.
@@ -370,6 +376,8 @@ Rejected: lazy-loading the `motion` slate (the first click would wait for the do
 
 Rejected: running them on every PR (the build and the tests take minutes, and a PR run should finish in under 90 s); test credentials for the outside services (they can still send, and they make the run flaky).
 
+**Lighthouse rejected (#212).** Page weight is read with Playwright (`tests/e2e/weight.spec.ts`). Lighthouse adds about 20 MB of dependencies, needs real images, and its scores vary between runs.
+
 ## Rejected
 
 | Idea | Why it lost |
@@ -385,4 +393,5 @@ Rejected: running them on every PR (the build and the tests take minutes, and a 
 | GitHub Action as the only production migrator | It can run beside a deploy and fight it. |
 | Native app or Capacitor WebView wrapper | Needs a new API and second UI; WebViews break Google sign-in. The TWA/PWA load the real site. |
 | Links to torrent sites (YTS) or Stremio piracy add-ons | Linking knowingly to infringing copies is a legal risk, and Google Play can pull the TWA for it. "Dónde verla" uses legal providers instead. |
+| "Con quién coincidís más" and a match score between members | Out for now (#210). Profiles compare with posters only. |
 | Database reset as a data-repair tool | It destroyed MAM reviews once. Re-import instead. |

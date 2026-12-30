@@ -14,6 +14,7 @@ import type {
 } from '@/lib/validations/oscars';
 import { cn } from '@/lib/utils';
 import { getLeadingInitials } from '@/lib/utils/initials';
+import { formatBallotDateShort } from '@/lib/oscars/format-dates';
 
 interface OscarResultsViewProps {
   stats: CategoryPredictionStats[];
@@ -108,11 +109,7 @@ function OscarResultsViewContent({
                       {entry.score} / {totalCategories}
                     </td>
                     <td className="hidden px-4 py-3 text-sm text-zinc-500 sm:table-cell">
-                      {new Date(entry.submittedAt).toLocaleDateString('es-ES', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
+                      {formatBallotDateShort(new Date(entry.submittedAt))}
                     </td>
                   </motion.tr>
                 ))}

@@ -13,6 +13,7 @@
 ## React and Next
 
 - Functional components. Compiler is on, so skip manual memoization.
+- New code that formats a date or time for a member sets the time zone (the servers run in UTC). Oscalos dates use the helpers in `@/lib/oscars/format-dates`.
 - A page-level Suspense fallback uses the shared skeletons (`@/components/shared/page-skeletons`), never a full-screen spinner. A page gated by role or phase shows no title text in its fallback.
 - A TMDB image uses `AppImage` (`@/components/ui/app-image`) or `unoptimized`, never a bare `next/image`. For a poster, pass `posterSrc()` (`@/lib/poster-src`) as the `src`.
 - For the year of a release date, use `releaseYear()` (`@/lib/utils/release-year`), which reads it in UTC, never `getFullYear()`: a release date is stored as UTC midnight.
@@ -97,6 +98,8 @@ Do not point `.env` at production for day-to-day `pnpm dev`.
 - Two servers run from one build with different dates and data: `season` (15 December 2026, IMDB LTA `RATING_OPEN`) and `yearEnd` (30 December 2026, `RATING_CLOSED`). Pick them with `test.use({ server, member })`; the members are in `tests/e2e/data.ts`.
 - The app processes run with `TZ=UTC`, as on Vercel, while the browser stays in Argentina time.
 - A new signed-in page needs a row in `tests/e2e/pages.ts`, or the smoke test fails.
+- The smoke test also runs axe on every page and fails on `serious` and `critical` problems, naming the rule, the element and the reason. Fix the page; do not disable the rule. An accessible name must contain the control's visible text. Before axe it waits for streamed content and entrance fades (`unsettled`); reduced motion would not help, because fades stay on with it.
+- `tests/e2e/weight.spec.ts` limits the main pages to 750 KB of compressed JavaScript, and a poster wider than `w342` to twice the device pixels it is shown at. For JavaScript, find what the change brought into the client bundle and load it later or keep it on the server; raise the limit only for growth that is meant, and say so in the PR. For a poster, fix its `sizes`.
 - Tests share their server's database and run one at a time. A test that writes must not change what another one reads.
 - Seed invented names only, each with the `Zorzalia` marker, so a leak of club data is visible.
 - `tests/e2e/preload.mjs` goes into every app process: `.env*` files do not exist for it, only loopback ports of the run accept connections, and the clock is shifted. The run fails if the app tried to reach a host other than TMDB. The one outside request is the build's Google Fonts download (Turbopack, `next/font/google`), which the preload cannot see, so an outage there fails the run.
