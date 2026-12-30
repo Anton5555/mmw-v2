@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { movieFiltersSchema } from '@/lib/validations/movie-filters';
 
 // MAM movie query validation schema - simplified
 export const mamMovieQuerySchema = z.object({
@@ -14,36 +15,7 @@ export const mamMovieQuerySchema = z.object({
     },
     z.string().optional()
   ),
-  // Accept both array and string for genre filter
-  genre: z.preprocess(
-    (val) => {
-      if (Array.isArray(val)) {
-        return val.join(',');
-      }
-      return val;
-    },
-    z.string().optional()
-  ),
-  // Accept both array and string for director filter
-  director: z.preprocess(
-    (val) => {
-      if (Array.isArray(val)) {
-        return val.join(',');
-      }
-      return val;
-    },
-    z.string().optional()
-  ),
-  // Accept both array and string for country filter (country codes)
-  country: z.preprocess(
-    (val) => {
-      if (Array.isArray(val)) {
-        return val.join(',');
-      }
-      return val;
-    },
-    z.string().optional()
-  ),
+  filters: movieFiltersSchema.optional(),
   // Only streaming available to this member. Prefs come from the page, never the session.
   watch: z
     .object({

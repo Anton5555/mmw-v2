@@ -267,6 +267,10 @@ Text messages (`sendMessage`) time out after 10 s, so a hung post releases its c
 
 **Verified** (user's answers, 2026-12-29, issue #215). The issue asks for a box where members type what they feel like watching. Such a box can only search what the app stores, and it stored no length, keywords or Spanish plot. So those are stored first (by the watch-providers job, which already calls TMDB for every movie), together with plain filters, which need no AI. Several genres mean all of them, because "comedia romántica" is one kind of movie; several countries or decades mean any.
 
+### One set of movie filters, and two genres mean both everywhere
+
+**Verified** (user's answers, 2026-12-29, issue #232). MAM and lists took **any** of several genres while ¿Qué veo hoy? took **all** of them. The same choice now means the same thing on every page: both, because "comedia romántica" is one kind of movie, and because a text box that fills these filters can only be trusted if the page it opens reads them the same way. Each page keeps its own URL names (`genre`, `country`, `director` on MAM and lists; `genero`, `pais`, `director` on ¿Qué veo hoy?) so old and shared links keep working with no redirects; the filters added since use one set of names.
+
 ### ¿Qué veo hoy? text box: own parser first, then Gemma on Cloudflare's free plan
 
 **Verified** (user's answers, issue #215). The box had to be totally free. A parser in the app reads the phrase first; only what it cannot read goes to Gemma 4 26B on Cloudflare Workers AI (Workers Free, account with no card). The database finds the movies, so a model can only pick filters. Without the key the box still shows and uses the parser alone, which replaces the issue's "hidden when no key is set", written before the app had a parser.

@@ -1,8 +1,5 @@
-import {
-  cleanQueVeoFilters,
-  GENRE_LABELS,
-  type QueVeoFilters,
-} from '@/lib/que-veo-filters';
+import { GENRE_LABELS, type MovieFilters } from '@/lib/movie-filters';
+import { cleanQueVeoFilters } from '@/lib/que-veo-filters';
 import type { ModelAnswer } from './model';
 import { normalizeText } from './normalize';
 import {
@@ -156,7 +153,7 @@ function merge(
  * Turns a member's words into ¿Qué veo hoy? filters. The database finds the
  * movies, so only real genres, countries, directors and keywords come out.
  */
-export async function searchQueVeo(text: string, options: SearchOptions): Promise<QueVeoFilters> {
+export async function searchQueVeo(text: string, options: SearchOptions): Promise<MovieFilters> {
   const parsed = parseQuery(text, options);
   const answer =
     options.model && (parsed.delicate || parsed.unread || isEmpty(parsed.read))

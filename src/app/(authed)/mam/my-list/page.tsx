@@ -1,6 +1,8 @@
 import { Suspense } from 'react';
 import { getMamCountriesWithMovieCounts, getUserMamPicks } from '@/lib/api/mam';
-import { loadMamMoviesSearchParams } from '@/lib/searchParams';
+import { loadMamMoviesSearchParams, serializeMam } from '@/lib/searchParams';
+import { countryOptions, hasMovieFilters } from '@/lib/movie-filters';
+import { getCatalogFilters } from '@/lib/api/catalog-filters';
 import { getAllGenres, getAllDirectors } from '@/lib/api/movies';
 import { MamMovieCard } from '@/components/mam-movie-card';
 import { MamMovieFilters } from '@/components/mam-movie-filters';
@@ -55,33 +57,22 @@ async function MyListPageContent({ searchParams }: MyListPageProps) {
   const userId = session.user.id;
 
   // Load and validate search parameters
-  const { title, imdb, genre, director, page, limit } =
-    await loadMamMoviesSearchParams(searchParams);
+  const params = await loadMamMoviesSearchParams(searchParams);
+  const { title, imdb, page, limit } = params;
 
-  // Convert arrays to comma-separated strings for API
-  const genreString =
-    genre.length > 0 ? genre.join(',') : undefined;
-  const directorString =
-    director.length > 0 ? director.join(',') : undefined;
-
-  // Fetch genres, directors, and user's picks in parallel
-  const [genresList, directorsList, countriesList, moviesData, seenIds] = await Promise.all([
+  // Fetch genres, directors and countries: the directors also check the URL
+  const [genresList, directorsList, countriesList, seenIds] = await Promise.all([
     getAllGenres(),
     getAllDirectors(),
     getMamCountriesWithMovieCounts(),
-    getUserMamPicks(userId, {
-      title,
-      imdb,
-      genre: genreString,
-      director: directorString,
-      page,
-      limit,
-    }),
     getSeenMovieIds(userId),
   ]);
+  const { filters, themes } = await getCatalogFilters(params, { directors: directorsList });
+  const moviesData = await getUserMamPicks(userId, { title, imdb, filters, page, limit });
   const seenSet = new Set(seenIds);
 
   const { movies, pagination } = moviesData;
+  const isNarrowed = Boolean(title || imdb) || hasMovieFilters(filters);
 
   return (
     <>
@@ -90,7 +81,13 @@ async function MyListPageContent({ searchParams }: MyListPageProps) {
         <MamMovieFilters
           participants={[]}
           genres={genresList}
-          directors={directorsList} countries={countriesList}
+          directors={directorsList}
+          countries={countryOptions([
+            ...countriesList.map((c) => c.code),
+            ...filters.countries,
+          ])}
+          accepted={filters}
+          themes={themes}
         />
       </div>
 
@@ -108,10 +105,12 @@ async function MyListPageContent({ searchParams }: MyListPageProps) {
         <div className="text-center py-12">
           <Film className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
           <h3 className="text-lg font-semibold mb-2">
-            No tienes películas en tu lista
+            {isNarrowed ? 'No se encontraron películas' : 'No tienes películas en tu lista'}
           </h3>
           <p className="text-muted-foreground">
-            Las películas que selecciones aparecerán aquí con tus reseñas.
+            {isNarrowed
+              ? 'Intenta ajustar tus criterios de búsqueda'
+              : 'Las películas que selecciones aparecerán aquí con tus reseñas.'}
           </p>
         </div>
       ) : (
@@ -143,15 +142,7 @@ async function MyListPageContent({ searchParams }: MyListPageProps) {
         <div className="mt-8 flex items-center justify-center gap-2">
           {pagination.hasPrevPage && (
             <Link
-              href={`/mam/my-list?${(() => {
-                const params = new URLSearchParams();
-                if (title) params.set('title', title);
-                if (imdb) params.set('imdb', imdb);
-                genre.forEach((g) => params.append('genre', g));
-                director.forEach((d) => params.append('director', d));
-                params.set('page', (page - 1).toString());
-                return params.toString();
-              })()}`}
+              href={serializeMam('/mam/my-list', { ...params, page: page - 1 })}
               className="px-3 py-2 text-sm border rounded-md hover:bg-accent transition-colors"
             >
               Anterior
@@ -164,15 +155,7 @@ async function MyListPageContent({ searchParams }: MyListPageProps) {
 
           {pagination.hasNextPage && (
             <Link
-              href={`/mam/my-list?${(() => {
-                const params = new URLSearchParams();
-                if (title) params.set('title', title);
-                if (imdb) params.set('imdb', imdb);
-                genre.forEach((g) => params.append('genre', g));
-                director.forEach((d) => params.append('director', d));
-                params.set('page', (page + 1).toString());
-                return params.toString();
-              })()}`}
+              href={serializeMam('/mam/my-list', { ...params, page: page + 1 })}
               className="px-3 py-2 text-sm border rounded-md hover:bg-accent transition-colors"
             >
               Siguiente

@@ -2,6 +2,8 @@ import { Suspense } from 'react';
 import { getMamCountriesWithMovieCounts, getMamParticipants } from '@/lib/api/mam';
 import { getAllGenres, getAllDirectors } from '@/lib/api/movies';
 import { loadMamMoviesSearchParams } from '@/lib/searchParams';
+import { countryOptions } from '@/lib/movie-filters';
+import { getCatalogFilters } from '@/lib/api/catalog-filters';
 import { MamMovieFilters } from '@/components/mam-movie-filters';
 import { MamSkeletonGrid } from '@/components/mam-skeleton-grid';
 import { SpecialMentionsGrid } from './_components/special-mentions-grid';
@@ -28,13 +30,14 @@ export default async function SpecialMentionsPage({
     getMamCountriesWithMovieCounts(),
   ]);
 
+  const { filters, themes } = await getCatalogFilters(params, { directors: directorsList });
+
   // Create a stable key for Suspense based on search params
   const suspenseKey = JSON.stringify({
     title: params.title,
     imdb: params.imdb,
     participants: params.participants,
-    genre: params.genre,
-    director: params.director,
+    filters,
     page: params.page,
     limit: params.limit,
   });
@@ -58,13 +61,18 @@ export default async function SpecialMentionsPage({
           participants={participantsList}
           genres={genresList}
           directors={directorsList}
-          countries={countriesList}
+          countries={countryOptions([
+            ...countriesList.map((c) => c.code),
+            ...filters.countries,
+          ])}
+          accepted={filters}
+          themes={themes}
         />
 
         {/* Movie Grid with client-side loading state and Suspense */}
         <MamMovieGridWrapper initialParams={params}>
           <Suspense key={suspenseKey} fallback={<MamSkeletonGrid />}>
-            <SpecialMentionsGrid searchParams={params} />
+            <SpecialMentionsGrid searchParams={params} filters={filters} />
           </Suspense>
         </MamMovieGridWrapper>
       </div>

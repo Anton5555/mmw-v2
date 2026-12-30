@@ -1,7 +1,7 @@
 import * as Sentry from '@sentry/nextjs';
 import { z } from 'zod';
 import { env } from '@/env';
-import { GENRE_LABELS } from '@/lib/que-veo-filters';
+import { GENRE_LABELS } from '@/lib/movie-filters';
 
 /**
  * The only place the text of a search leaves the app: Cloudflare Workers AI.

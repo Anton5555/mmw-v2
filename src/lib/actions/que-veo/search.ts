@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { getDirectorNamesByFilms, getMovieCountryCodes, getMovieKeywords } from '@/lib/api/movies';
 import { requireUser } from '@/lib/auth-guards';
 import { AppError, serverAction } from '@/lib/errors';
-import { hasQueVeoFilters, queVeoParams } from '@/lib/que-veo-filters';
+import { hasMovieFilters } from '@/lib/movie-filters';
+import { queVeoParams } from '@/lib/que-veo-filters';
 import { searchQueVeo } from '@/lib/que-veo-search';
 import { askModel, isModelConfigured } from '@/lib/que-veo-search/model';
 import { consumeRateLimit } from '@/lib/rate-limit';
@@ -61,7 +62,7 @@ export async function searchQueVeoAction(input: string) {
             }
           : null,
       });
-      if (!hasQueVeoFilters(filters)) {
+      if (!hasMovieFilters(filters)) {
         throw new AppError('No entendimos la búsqueda. Probá con los filtros.');
       }
       return { params: queVeoParams(filters) };

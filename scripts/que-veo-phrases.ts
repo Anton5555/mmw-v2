@@ -13,7 +13,8 @@
 
 import 'dotenv/config';
 import { Client } from 'pg';
-import { hasQueVeoFilters, queVeoParams } from '../src/lib/que-veo-filters';
+import { hasMovieFilters } from '../src/lib/movie-filters';
+import { queVeoParams } from '../src/lib/que-veo-filters';
 import { searchQueVeo, type SearchOptions } from '../src/lib/que-veo-search';
 import { PHRASES, type Phrase } from '../src/lib/que-veo-search/phrases.fixture';
 
@@ -86,7 +87,7 @@ async function main() {
       const filters = await searchQueVeo(t, { ...known, model: ask, year });
       rows.push({
         phrase: t,
-        filters: hasQueVeoFilters(filters) ? compact(queVeoParams(filters)) : '-',
+        filters: hasMovieFilters(filters) ? compact(queVeoParams(filters)) : '-',
         source,
         ms: Math.round(performance.now() - start),
         'parser misses': miss ?? '',

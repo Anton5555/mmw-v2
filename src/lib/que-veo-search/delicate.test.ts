@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GENRE_LABELS, NO_QUE_VEO_FILTERS, type QueVeoFilters } from '@/lib/que-veo-filters';
+import { GENRE_LABELS, NO_MOVIE_FILTERS, type MovieFilters } from '@/lib/movie-filters';
 import { searchQueVeo } from './index';
 import type { ModelAnswer } from './model';
 import { parseQuery, parserFound } from './parser';
@@ -25,16 +25,16 @@ const answer = (some: Partial<ModelAnswer> = {}): ModelAnswer => ({
   ...some,
 });
 
-const only = (some: Partial<QueVeoFilters>) => ({ ...NO_QUE_VEO_FILTERS, ...some });
+const only = (some: Partial<MovieFilters>) => ({ ...NO_MOVIE_FILTERS, ...some });
 
 const search = (text: string, reply?: ModelAnswer) =>
   searchQueVeo(text, { ...known, model: reply ? async () => reply : null });
 
 type Row = [
   text: string,
-  without: Partial<QueVeoFilters>,
+  without: Partial<MovieFilters>,
   reply: Partial<ModelAnswer>,
-  withModel: Partial<QueVeoFilters>,
+  withModel: Partial<MovieFilters>,
 ];
 
 const max = (maxMinutes: number) => ({ maxMinutes });
@@ -70,7 +70,7 @@ const ROWS: Row[] = [
   ['una de terror con poca sangre', {}, horror, horror],
   ['no estoy de humor para dramas, una comedia', {}, comedy, comedy],
   ['nunca vi una coreana', {}, { countries: ['KR'] }, { countries: ['KR'] }],
-  ['no conozco nada de Kurosawa', {}, { director: 'Akira Kurosawa' }, { director: 'Akira Kurosawa' }],
+  ['no conozco nada de Kurosawa', {}, { director: 'Akira Kurosawa' }, { directors: ['Akira Kurosawa'] }],
   ['una de terror que no dé mucho miedo', {}, horror, horror],
   ['no me decido entre terror y suspenso', {}, { genres: ['Thriller'] }, { genres: ['Thriller'] }],
   ['quiero nada más que terror', {}, horror, horror],
@@ -92,7 +92,7 @@ describe('delicate phrases', () => {
   it.each(['terror, no gracias', 'terror, ni loco', 'terror pero no', 'no quiero: terror'])(
     '"%s" adds no genre',
     async (text) => {
-      expect(await search(text)).toEqual(NO_QUE_VEO_FILTERS);
+      expect(await search(text)).toEqual(NO_MOVIE_FILTERS);
     }
   );
 
@@ -132,8 +132,8 @@ describe('delicate phrases', () => {
   });
 
   it('keeps nothing when the model agrees there is no wish', async () => {
-    expect(await search('terror, mejor no', answer())).toEqual(NO_QUE_VEO_FILTERS);
-    expect(await search('no quiero terror, drama o guerra', answer())).toEqual(NO_QUE_VEO_FILTERS);
+    expect(await search('terror, mejor no', answer())).toEqual(NO_MOVIE_FILTERS);
+    expect(await search('no quiero terror, drama o guerra', answer())).toEqual(NO_MOVIE_FILTERS);
   });
 
   it('a word that is also an object property is just a word', () => {
@@ -165,7 +165,7 @@ describe('delicate phrases', () => {
 });
 
 describe('years and lengths', () => {
-  it.each<[string, Partial<QueVeoFilters>]>([
+  it.each<[string, Partial<MovieFilters>]>([
     ['antes de los 80', { yearTo: 1979 }],
     ['antes de los ochenta', { yearTo: 1979 }],
     ['anteriores a los 80', { yearTo: 1979 }],
@@ -187,7 +187,7 @@ describe('years and lengths', () => {
     expect(await search(text)).toEqual(only(expected));
   });
 
-  it.each<[string, string, Partial<ModelAnswer>, Partial<QueVeoFilters>]>([
+  it.each<[string, string, Partial<ModelAnswer>, Partial<MovieFilters>]>([
     ['years beat decades', 'submarinos', { decades: [1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970], yearTo: 1979 }, { yearTo: 1979 }],
     ['more than 3 decades are a range', 'submarinos', { decades: [1990, 1950, 1960, 1970] }, { yearFrom: 1950, yearTo: 1999 }],
     ['min above max', 'submarinos', { minMinutes: 150, maxMinutes: 100 }, {}],
