@@ -66,6 +66,8 @@ function YearTopMovieGridWrapperContent({
     <AnimatePresence mode="wait">
       <motion.div
         key={renderedParams.year}
+        // The grid replaces its skeleton in here: see `SectionTransition`.
+        data-tab-reveal
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0 }}
