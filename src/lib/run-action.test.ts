@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/nextjs';
+import { UnrecognizedActionError } from 'next/dist/client/components/unrecognized-action-error';
 import { toast } from 'sonner';
 import { describe, expect, it, vi } from 'vitest';
 import { runAction } from './run-action';
@@ -29,6 +30,16 @@ describe('runAction', () => {
     expect(result).toBeNull();
     expect(toast.error).toHaveBeenCalledWith('Ya puntuaste');
     expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it('asks to reload when the server action is from an older deploy', async () => {
+    const error = new UnrecognizedActionError('Server Action was not found');
+    const result = await runAction(Promise.reject(error));
+    expect(result).toBeNull();
+    expect(Sentry.captureException).toHaveBeenCalledWith(error);
+    expect(toast.error).toHaveBeenCalledWith(
+      'Hay una versión nueva de la app. Recargá la página y probá de nuevo.'
+    );
   });
 
   it('reports a rejected promise and toasts a connection message', async () => {
