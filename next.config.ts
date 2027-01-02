@@ -21,10 +21,17 @@ const nextConfig: NextConfig = {
   // Enable Cache Components (new caching model)
   cacheComponents: true,
 
+  // Otherwise `next dev` creates an AGENTS.md (`experimental.agentUpgrade` below
+  // writes its own block there too). This repo's instructions are in CLAUDE.md.
+  agentRules: false,
+
   // Server actions default to a 1 MB body; avatars may be up to 4 MB
   // (Vercel caps function request bodies at 4.5 MB).
   experimental: {
     serverActions: { bodySizeLimit: '4.5mb' },
+    // Upgrade reminders can stop `next dev` and `next build` when a coding agent
+    // runs them.
+    agentUpgrade: false,
   },
 
   async headers() {
