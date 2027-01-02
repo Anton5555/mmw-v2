@@ -6,17 +6,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // This gives it the `images` widths of next.config.ts.
 vi.mock('next/image', async () => {
   const { getImgProps } = await import('next/dist/shared/lib/get-img-props');
-  const { imageConfigDefault } = await import('next/dist/shared/lib/image-config');
+  const { imageConfigDefault, prepareImageConfig } = await import(
+    'next/dist/shared/lib/image-config'
+  );
   const { default: defaultLoader } = await import('next/dist/shared/lib/image-loader');
   return {
     getImageProps: (imgProps: Parameters<typeof getImgProps>[0]) =>
       getImgProps(imgProps, {
         defaultLoader,
-        imgConf: {
+        imgConf: prepareImageConfig({
           ...imageConfigDefault,
           deviceSizes: [640, 750, 828, 1080, 1200, 1920],
           imageSizes: [300, 400, 500, 600, 750, 1000],
-        },
+        }),
       }),
   };
 });
