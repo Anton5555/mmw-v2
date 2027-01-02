@@ -56,16 +56,31 @@ function NoteField({
   onSave,
 }: {
   movie: MyFavorite;
-  onSave: (note: string) => void;
+  /** Resolves to false when the save failed. */
+  onSave: (note: string) => Promise<boolean>;
 }) {
   const saved = movie.note ?? '';
   const [draft, setDraft] = useState(saved);
   const [previous, setPrevious] = useState(saved);
-  // Follow the server value unless the member has typed something else.
+  /** Last note sent that the server data does not show yet. */
+  const [sent, setSent] = useState<string | null>(null);
+  // Follow the server value unless the member has typed something else. While a
+  // newer note is on its way, an older one arriving does not replace it.
   if (saved !== previous) {
     setPrevious(saved);
-    if (draft.trim() === previous) setDraft(saved);
+    if (sent === null) {
+      if (draft.trim() === previous) setDraft(saved);
+    } else if (saved === sent) {
+      setSent(null);
+    }
   }
+  const save = async () => {
+    const note = draft.trim();
+    if (note === (sent ?? saved)) return;
+    setSent(note);
+    // After a failure the next blur tries again.
+    if (!(await onSave(note))) setSent((current) => (current === note ? null : current));
+  };
   const countId = `nota-${movie.id}`;
 
   return (
@@ -81,9 +96,7 @@ function NoteField({
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
         }}
-        onBlur={() => {
-          if (draft.trim() !== saved) onSave(draft.trim());
-        }}
+        onBlur={() => void save()}
       />
       <span id={countId} className="shrink-0 text-xs tabular-nums text-muted-foreground">
         {draft.length}/{NOTE_MAX_LENGTH}
@@ -127,6 +140,7 @@ export function FavoritesEditor({ data }: { data: MyFavorites }) {
   const saveNote = async (movieId: number, note: string) => {
     const result = await runAction(setFavoriteNoteAction({ movieId, note }));
     if (result) router.refresh();
+    return result !== null;
   };
 
   const add = (list: MemberFavoriteList) => async (movie: MovieCardData) => {
@@ -300,7 +314,7 @@ export function FavoritesEditor({ data }: { data: MyFavorites }) {
                         </Button>
                       </div>
                       {list === 'PODIUM' && (
-                        <NoteField movie={movie} onSave={(note) => void saveNote(movie.id, note)} />
+                        <NoteField movie={movie} onSave={(note) => saveNote(movie.id, note)} />
                       )}
                     </PickRow>
                   );

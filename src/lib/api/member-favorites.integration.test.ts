@@ -5,6 +5,7 @@ import { prisma, resetDatabase } from '../../../tests/integration/db';
 import { createMovies, createUser } from '../../../tests/integration/factories';
 import {
   getMemberFavorites,
+  getMyFavorites,
   placeFavorite,
   removeFavorite,
   setFavoriteNote,
@@ -91,6 +92,14 @@ describe('member favourites', () => {
 
     await add(e, 'PODIUM', 2); // up
     expect(await stored()).toEqual({ podium: [c, e, b], runnersUp: [d, a] });
+
+    // The profile and the editor show that same order.
+    const shown = await getMemberFavorites(userId);
+    expect(shown.podium.map((m) => m.movieId)).toEqual([c, e, b]);
+    expect(shown.runnersUp.map((m) => m.movieId)).toEqual([d, a]);
+    const mine = await getMyFavorites(userId);
+    expect(mine.podium.map((m) => m.id)).toEqual([c, e, b]);
+    expect(mine.runnersUp.map((m) => m.id)).toEqual([d, a]);
 
     await removeFavorite({ userId, movieId: c });
     await removeFavorite({ userId, movieId: d });
