@@ -14,6 +14,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireSession } from '@/lib/require-session';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
+import {
+  SelectableCard,
+  SeenSelectionButton,
+  SeenSelectionProvider,
+} from '@/components/movie/seen-selection';
 import { memberHref } from '@/lib/users/member-href';
 import { getInitials } from '@/lib/utils/initials';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -129,81 +134,97 @@ async function ParticipantPageContent({
           </div>
         </div>
 
-        {/* Results Count */}
-        {movies.length > 0 && (
-          <div className="mb-6">
-            <p className="text-muted-foreground text-sm">
-              Mostrando {movies.length} de {pagination.totalCount} películas
-            </p>
-          </div>
-        )}
+        <SeenSelectionProvider
+          movies={movies.map((movie) => ({
+            id: movie.id,
+            seen: seenSet.has(movie.id),
+          }))}
+        >
+          {/* Results Count */}
+          {movies.length > 0 && (
+            <div className="mb-6 flex items-center justify-between gap-3">
+              <p className="text-muted-foreground text-sm">
+                Mostrando {movies.length} de {pagination.totalCount} películas
+              </p>
+              <SeenSelectionButton />
+            </div>
+          )}
 
-        {/* Movie Grid */}
-        {movies.length === 0 ? (
-          <div className="text-center py-12">
-            <Film className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-lg font-semibold mb-2">
-              No hay películas en esta lista
-            </h3>
-            <p className="text-muted-foreground">
-              {participant.displayName} aún no ha seleccionado películas para su
-              lista personal.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-4">
-            {moviesWithPicks.map(({ movie, userPick }) => (
-              <MamMovieCard
-                key={movie.id}
-                movie={movie}
-                userPick={userPick}
-                showReview={true}
-                seen={seenSet.has(movie.id)}
-              />
-            ))}
-          </div>
-        )}
+          {/* Movie Grid */}
+          {movies.length === 0 ? (
+            <div className="text-center py-12">
+              <Film className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+              <h3 className="text-lg font-semibold mb-2">
+                No hay películas en esta lista
+              </h3>
+              <p className="text-muted-foreground">
+                {participant.displayName} aún no ha seleccionado películas para su
+                lista personal.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-4">
+              {moviesWithPicks.map(({ movie, userPick }) => (
+                <SelectableCard
+                  key={movie.id}
+                  movieId={movie.id}
+                  title={
+                    movie.originalLanguage === 'es'
+                      ? movie.originalTitle
+                      : movie.title
+                  }
+                >
+                  <MamMovieCard
+                    movie={movie}
+                    userPick={userPick}
+                    showReview={true}
+                    seen={seenSet.has(movie.id)}
+                  />
+                </SelectableCard>
+              ))}
+            </div>
+          )}
+          {/* Pagination */}
+          {pagination.totalPages > 1 && (
+            <div className="mt-8 flex items-center justify-center gap-2">
+              {pagination.hasPrevPage && (
+                <Link
+                  href={`/mam/participant/${slug}?${new URLSearchParams({
+                    ...Object.fromEntries(
+                      Object.entries({ title, imdb }).filter(
+                        ([, value]) => value !== ''
+                      )
+                    ),
+                    page: (page - 1).toString(),
+                  }).toString()}`}
+                  className="px-3 py-2 text-sm border rounded-md hover:bg-accent transition-colors"
+                >
+                  Anterior
+                </Link>
+              )}
 
-        {/* Pagination */}
-        {pagination.totalPages > 1 && (
-          <div className="mt-8 flex items-center justify-center gap-2">
-            {pagination.hasPrevPage && (
-              <Link
-                href={`/mam/participant/${slug}?${new URLSearchParams({
-                  ...Object.fromEntries(
-                    Object.entries({ title, imdb }).filter(
-                      ([, value]) => value !== ''
-                    )
-                  ),
-                  page: (page - 1).toString(),
-                }).toString()}`}
-                className="px-3 py-2 text-sm border rounded-md hover:bg-accent transition-colors"
-              >
-                Anterior
-              </Link>
-            )}
+              <span className="px-3 py-2 text-sm">
+                Página {pagination.page} de {pagination.totalPages}
+              </span>
 
-            <span className="px-3 py-2 text-sm">
-              Página {pagination.page} de {pagination.totalPages}
-            </span>
-
-            {pagination.hasNextPage && (
-              <Link
-                href={`/mam/participant/${slug}?${new URLSearchParams({
-                  ...Object.fromEntries(
-                    Object.entries({ title, imdb }).filter(
-                      ([, value]) => value !== ''
-                    )
-                  ),
-                  page: (page + 1).toString(),
-                }).toString()}`}
-                className="px-3 py-2 text-sm border rounded-md hover:bg-accent transition-colors"
-              >
-                Siguiente
-              </Link>
-            )}
-          </div>
-        )}
+              {pagination.hasNextPage && (
+                <Link
+                  href={`/mam/participant/${slug}?${new URLSearchParams({
+                    ...Object.fromEntries(
+                      Object.entries({ title, imdb }).filter(
+                        ([, value]) => value !== ''
+                      )
+                    ),
+                    page: (page + 1).toString(),
+                  }).toString()}`}
+                  className="px-3 py-2 text-sm border rounded-md hover:bg-accent transition-colors"
+                >
+                  Siguiente
+                </Link>
+              )}
+            </div>
+          )}
+        </SeenSelectionProvider>
       </div>
     </div>
   );

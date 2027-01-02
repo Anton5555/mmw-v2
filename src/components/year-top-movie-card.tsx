@@ -10,14 +10,22 @@ import { YearTopPickType } from '@generated/prisma/enums';
 import { POSTER_CARD_SIZES, posterSrc } from '@/lib/poster-src';
 import { releaseYear } from '@/lib/utils/release-year';
 import { CardPoster, usePosterCard } from '@/components/movie/poster-card';
+import { SeenCheckButton } from '@/components/movie/seen-check-button';
 
 interface YearTopMovieCardProps {
   movie: YearTopMovieWithPicks;
   totalPoints?: number;
   pickType?: YearTopPickType | 'BEST_AND_WORST';
+  /** Whether the signed-in member saw it. Leave out to hide the check button. */
+  seen?: boolean;
 }
 
-export function YearTopMovieCard({ movie, totalPoints, pickType }: YearTopMovieCardProps) {
+export function YearTopMovieCard({
+  movie,
+  totalPoints,
+  pickType,
+  seen,
+}: YearTopMovieCardProps) {
   const displayTitle =
     movie.originalLanguage === 'es' ? movie.originalTitle : movie.title;
 
@@ -76,6 +84,10 @@ export function YearTopMovieCard({ movie, totalPoints, pickType }: YearTopMovieC
             </div>
           </div>
         </Link>
+
+        {seen !== undefined && (
+          <SeenCheckButton movieId={movie.id} seen={seen} />
+        )}
 
         {/* Caption: year and voters sit on top (visually), title under them; any spare height falls below */}
         <div className="flex flex-1 flex-col-reverse justify-end gap-1.5 border-t border-border px-3 pb-3 pt-2.5">

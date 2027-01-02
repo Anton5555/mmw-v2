@@ -18,7 +18,7 @@ vi.mock('@/lib/api/lists', async (importOriginal) => ({
 import { loadMoreMoviesAction } from './load-more-movies';
 import { NO_MOVIE_FILTERS } from '@/lib/movie-filters';
 
-const base = { listId: 4, skip: 0, take: 20 };
+const base = { listId: 4, take: 20, loadedIds: [1, 2] };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -28,20 +28,36 @@ beforeEach(() => {
 });
 
 describe('loadMoreMoviesAction seen ids', () => {
-  it('hideSeen uses the session user ids as excludeMovieIds', async () => {
+  it('with hideSeen excludes the loaded ids and the session user seen ids', async () => {
     await loadMoreMoviesAction({ ...base, hideSeen: true });
     expect(mocks.getSeenMovieIds).toHaveBeenCalledWith('u1');
     expect(mocks.getListMovies).toHaveBeenCalledWith(
-      expect.objectContaining({ excludeMovieIds: [5, 6] })
+      expect.objectContaining({ skip: 0, excludeMovieIds: [1, 2, 5, 6] })
     );
   });
 
-  it('ignores client-sent excludeMovieIds when hideSeen is off', async () => {
-    await loadMoreMoviesAction({ ...base, hideSeen: false, excludeMovieIds: [1, 2] });
+  it('ignores client-sent skip and excludeMovieIds', async () => {
+    const input = { ...base, hideSeen: false, skip: 40, excludeMovieIds: [9] };
+    await loadMoreMoviesAction(input);
     expect(mocks.getSeenMovieIds).not.toHaveBeenCalled();
     expect(mocks.getListMovies).toHaveBeenCalledWith(
-      expect.objectContaining({ excludeMovieIds: undefined })
+      expect.objectContaining({ skip: 0, excludeMovieIds: [1, 2] })
     );
+  });
+
+  it.each([
+    ['zero', [0]],
+    ['a negative id', [-1]],
+    ['a decimal', [1.5]],
+    ['an id over INT4', [2_147_483_648]],
+    ['a string', ['1']],
+    ['more than 5000 ids', Array.from({ length: 5001 }, (_, i) => i + 1)],
+    ['nothing', undefined],
+  ])('rejects loaded ids with %s', async (_name, loadedIds) => {
+    await expect(
+      loadMoreMoviesAction({ ...base, loadedIds: loadedIds as number[] })
+    ).resolves.toMatchObject({ ok: false });
+    expect(mocks.getListMovies).not.toHaveBeenCalled();
   });
 
   it('rejects a non-boolean hideSeen', async () => {

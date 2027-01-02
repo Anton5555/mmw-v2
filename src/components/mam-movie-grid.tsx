@@ -8,17 +8,17 @@ import { MamRandomMovieButton } from '@/components/mam/mam-random-movie-button';
 import { MamDescriptionButton } from '@/components/mam/description-search';
 import { isModelConfigured } from '@/lib/movie-text-search/model';
 import type { MovieFilters } from '@/lib/movie-filters';
+import { redirect } from 'next/navigation';
+import type { inferParserType } from 'nuqs/server';
+import { mamMoviesSearchParams, serializeMam } from '@/lib/searchParams';
+import {
+  SelectableCard,
+  SeenSelectionButton,
+  SeenSelectionProvider,
+} from '@/components/movie/seen-selection';
 
 interface MovieGridProps {
-  searchParams: {
-    title: string;
-    imdb: string;
-    participants: string[];
-    disponible: 'pais' | 'servicios' | null;
-    page: number;
-    limit: number;
-    ocultarVistas?: boolean;
-  };
+  searchParams: inferParserType<typeof mamMoviesSearchParams>;
   /** Cleaned and sorted: they are part of the cache key. */
   filters: MovieFilters;
   /** The member's country and services; read by the page, never inside the cached query. */
@@ -58,6 +58,17 @@ export async function MamMovieGrid({
     excludeMovieIds: searchParams.ocultarVistas ? seenIds : undefined,
   });
 
+  // Past the last page, as after marking all of it with "Ocultar las que vi".
+  if (
+    movies.length === 0 &&
+    pagination.totalCount > 0 &&
+    searchParams.page > pagination.totalPages
+  ) {
+    redirect(
+      serializeMam('/mam', { ...searchParams, page: pagination.totalPages })
+    );
+  }
+
   if (movies.length === 0) {
     return (
       <div className="text-center py-12">
@@ -79,26 +90,43 @@ export async function MamMovieGrid({
   }
 
   return (
-    <>
+    <SeenSelectionProvider
+      movies={movies.map((movie) => ({
+        id: movie.id,
+        seen: seenSet.has(movie.id),
+      }))}
+    >
       {/* Results Count & Random Pick */}
-      <div className="mb-6 flex items-center justify-between gap-3">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm tabular-nums text-muted-foreground">
           <span className="text-zinc-200">{movies.length}</span> de{' '}
           {pagination.totalCount} películas
         </p>
-        <MamRandomMovieButton movies={movies} />
+        <div className="ml-auto flex gap-2">
+          <SeenSelectionButton />
+          <MamRandomMovieButton movies={movies} />
+        </div>
       </div>
 
       {/* Movie Grid */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 gap-y-5">
         {movies.map((movie, index) => (
-          <MamMovieCard
+          <SelectableCard
             key={movie.id}
-            movie={movie}
-            rank={movie.rank}
-            seen={seenSet.has(movie.id)}
-            eager={index < EAGER_POSTERS}
-          />
+            movieId={movie.id}
+            title={
+              movie.originalLanguage === 'es'
+                ? movie.originalTitle
+                : movie.title
+            }
+          >
+            <MamMovieCard
+              movie={movie}
+              rank={movie.rank}
+              seen={seenSet.has(movie.id)}
+              eager={index < EAGER_POSTERS}
+            />
+          </SelectableCard>
         ))}
       </div>
 
@@ -109,6 +137,6 @@ export async function MamMovieGrid({
         hasPrevPage={pagination.hasPrevPage}
         hasNextPage={pagination.hasNextPage}
       />
-    </>
+    </SeenSelectionProvider>
   );
 }

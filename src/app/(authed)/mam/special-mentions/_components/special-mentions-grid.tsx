@@ -5,6 +5,11 @@ import { Film } from 'lucide-react';
 import { getCurrentSession } from '@/lib/get-session';
 import { getSeenMovieIds } from '@/lib/api/movie-seen';
 import type { MovieFilters } from '@/lib/movie-filters';
+import {
+  SelectableCard,
+  SeenSelectionButton,
+  SeenSelectionProvider,
+} from '@/components/movie/seen-selection';
 
 interface SpecialMentionsGridProps {
   searchParams: {
@@ -56,24 +61,39 @@ export async function SpecialMentionsGrid({
   }
 
   return (
-    <>
+    <SeenSelectionProvider
+      movies={movies.map((movie) => ({
+        id: movie.id,
+        seen: seenSet.has(movie.id),
+      }))}
+    >
       {/* Results Count */}
-      <div className="mb-6">
+      <div className="mb-6 flex items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
           Mostrando {movies.length} de {pagination.totalCount} menciones
           especiales
         </p>
+        <SeenSelectionButton />
       </div>
 
       {/* Movie Grid */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 gap-y-5">
         {movies.map((movie) => (
-          <MamMovieCard
+          <SelectableCard
             key={movie.id}
-            movie={movie}
-            rank={movie.rank}
-            seen={seenSet.has(movie.id)}
-          />
+            movieId={movie.id}
+            title={
+              movie.originalLanguage === 'es'
+                ? movie.originalTitle
+                : movie.title
+            }
+          >
+            <MamMovieCard
+              movie={movie}
+              rank={movie.rank}
+              seen={seenSet.has(movie.id)}
+            />
+          </SelectableCard>
         ))}
       </div>
 
@@ -84,6 +104,6 @@ export async function SpecialMentionsGrid({
         hasPrevPage={pagination.hasPrevPage}
         hasNextPage={pagination.hasNextPage}
       />
-    </>
+    </SeenSelectionProvider>
   );
 }

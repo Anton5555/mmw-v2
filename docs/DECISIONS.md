@@ -162,6 +162,8 @@ Members mark movies as seen (`MovieSeen`). Other members see counts on a profile
 
 Rejected: fully public marks (a member's taste and gaps become a social scoreboard), fully private with no counts (the profile has nothing to show), and per-movie "N miembros la vieron" (in a small club it leaks who saw what by elimination, and nobody asked for a club-wide figure).
 
+Marking several movies at once only marks. Rejected: unmarking in bulk, since one slip could remove many marks with no undo. Year-top cards had no seen control at first; they got the eye with the selection mode, so that the movie grids behave alike.
+
 ### Discord events are a one-way copy of the calendar
 
 **Verified.** A member can have a `DISCORD` event created in the club's Discord server (see BUSINESS_LOGIC "Discord events"). Sync goes from the app to Discord only. A Discord failure never blocks the calendar: the event is saved or deleted and the member gets a warning, and a retry button after a failed create or edit. Deleting is not blocked either, because a bot that lost access would leave events nobody can delete. Every Discord event points at one fixed voice channel, set in configuration.
