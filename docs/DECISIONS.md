@@ -363,6 +363,12 @@ Rejected: showing the member's own scores after close (same rule as Estadística
 
 Rejected for now: "Con quién coincidís más" (#210), and any count or percentage of the match.
 
+### Favourites are a ranked podium of 3 plus 5 runners-up, in their own table
+
+**Verified** (user's answers). To set the profile apart from Letterboxd's four favourites, a member ranks three movies, each with an optional note, and keeps up to five runners-up in "Casi entran". A movie put into a full podium pushes the last one down instead of refusing, so nothing is lost. `MemberFavorite` is its own table: favourites have no year, season or publish step, and give no points.
+
+Rejected: four or five favourites (four is Letterboxd's), and reusing MAM top picks or a `List` (MAM picks come from imports and count for the league; a list is collaborative and goes through review).
+
 ### Sentry: no session replays
 
 **Verified.** Replays record what members see, which in this app includes IMDB LTA scores that members must not see before `RATING_CLOSED`, and they eat the free plan's quota. Errors, a user id and stack traces are enough for a club of this size.

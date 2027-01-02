@@ -70,6 +70,7 @@ export const PAGES: SignedInPage[] = [
   page('mam/participant/[slug]', '/mam/participant/bruno', MEMBERS.bruno.name, movieTitle(1), posters),
   page('mam/special-mentions', '/mam/special-mentions', 'Menciones especiales', movieTitle(20), posters),
   page('miembro/[slug]', '/miembro/emma', MEMBERS.emma.name, movieTitle(44), posters),
+  page('mi-podio', '/mi-podio', 'Mi podio', null),
   page('miembros', '/miembros', 'Miembros', MEMBERS.emma.name),
   page('oscars/admin', '/oscars/admin', 'Ediciones', `Nominada ${MARKER} A`, admin),
   page('oscars/archivo/[year]', '/oscars/archivo/2025', 'Oscalos 2025', MEMBERS.emma.name),

@@ -74,6 +74,12 @@ export function buildCommands({
       keywords: ['top', 'mi top'],
     },
     {
+      id: 'favorites-mine',
+      label: 'Mi podio',
+      href: '/mi-podio',
+      keywords: ['podio', 'favoritas', 'casi entran'],
+    },
+    {
       id: 'oscars-predictions',
       label: 'Mis predicciones (Oscalos)',
       href: '/oscars/predictions',

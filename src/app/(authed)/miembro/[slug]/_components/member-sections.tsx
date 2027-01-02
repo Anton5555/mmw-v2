@@ -161,12 +161,15 @@ export function MemberSections({
   memberId,
   seen,
   isOwn,
+  hasFavorites = false,
   now,
 }: {
   profile: MemberProfile;
   memberId: string;
   seen: MemberSeen;
   isOwn: boolean;
+  /** Favourites show above these sections, so the page is not empty. */
+  hasFavorites?: boolean;
   now: Date;
 }) {
   const { mam, yearTops, lists, trivia, ltaNominations } = profile;
@@ -182,7 +185,7 @@ export function MemberSections({
     hasSeen || hasLists || oscars.length > 0 || trivia.length > 0;
 
   if (!hasMain && !hasSide) {
-    return isOwn ? (
+    return isOwn && !hasFavorites ? (
       <p className="rounded-3xl border border-border bg-zinc-950/60 p-6 text-sm text-zinc-400">
         Todavía no hay nada tuyo por acá. Marcá películas como vistas o sumá una
         a una lista abierta.

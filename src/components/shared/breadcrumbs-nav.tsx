@@ -36,6 +36,7 @@ const PATH_TRANSLATIONS: Record<string, string> = {
   'que-veo': '¿Qué veo hoy?',
   miembros: 'Miembros',
   miembro: 'Miembros',
+  'mi-podio': 'Mi podio',
 };
 
 // Pages that name themselves (BreadcrumbLabel) under a single parent crumb. The

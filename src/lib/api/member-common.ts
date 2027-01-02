@@ -110,16 +110,17 @@ export async function getPublicPicks(userId: string): Promise<PublicPick[]> {
 }
 
 /**
- * Every movie the user picked anywhere, Peores, special mentions and open years
- * included. Only call with the session user's id.
+ * Every movie the user picked anywhere, Peores, special mentions, open years and
+ * their own favourites included. Only call with the session user's id.
  */
 async function getOwnPickedMovieIds(userId: string): Promise<number[]> {
   const where = { participant: { userId } };
-  const [mam, yearTops] = await Promise.all([
+  const [mam, yearTops, favorites] = await Promise.all([
     prisma.mamPick.findMany({ where, select: { movieId: true } }),
     prisma.yearTopPick.findMany({ where, select: { movieId: true } }),
+    prisma.memberFavorite.findMany({ where: { userId }, select: { movieId: true } }),
   ]);
-  return [...mam, ...yearTops].map((pick) => pick.movieId);
+  return [...mam, ...yearTops, ...favorites].map((pick) => pick.movieId);
 }
 
 function toCard(

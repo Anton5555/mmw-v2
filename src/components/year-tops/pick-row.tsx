@@ -15,26 +15,25 @@ import {
   PICK_DROP_ROW,
   isPickDrag,
   toEdge,
-  type DragOrigin,
   type PickDragData,
 } from './pick-dnd';
 
-type PickRowProps = {
+type PickRowProps<Zone extends string> = {
   movieId: number;
   /** Which list the row belongs to; it is the drag origin. */
-  from: DragOrigin;
+  from: Zone;
   /** Drag is on only while picks are editable. */
   dragEnabled: boolean;
-  /** Top 10 and Peores rows are drop targets too (drop line between rows). */
-  rowDropZone?: 'TOP_10' | 'WORST_3';
-  isRefused: (source: PickDragData) => boolean;
+  /** Rows of a ranked list are drop targets too (drop line between rows). */
+  rowDropZone?: Zone;
+  isRefused: (source: PickDragData<Zone>) => boolean;
   as?: 'li' | 'div';
   className?: string;
   children: ReactNode;
 };
 
 /** A movie row with a grip handle. Only the handle starts a drag, so buttons and page scroll keep working. */
-export function PickRow({
+export function PickRow<Zone extends string>({
   movieId,
   from,
   dragEnabled,
@@ -43,7 +42,7 @@ export function PickRow({
   as: Tag = 'li',
   className,
   children,
-}: PickRowProps) {
+}: PickRowProps<Zone>) {
   const rowRef = useRef<HTMLElement>(null);
   const handleRef = useRef<HTMLSpanElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -64,7 +63,7 @@ export function PickRow({
       draggable({
         element: row,
         dragHandle: handle,
-        getInitialData: (): PickDragData => ({ kind: PICK_DRAG_KIND, movieId, from }),
+        getInitialData: (): PickDragData<Zone> => ({ kind: PICK_DRAG_KIND, movieId, from }),
         onDragStart: () => setIsDragging(true),
         onDrop: () => setIsDragging(false),
       }),
@@ -74,7 +73,8 @@ export function PickRow({
       cleanups.push(
         dropTargetForElements({
           element: row,
-          canDrop: ({ source }) => isPickDrag(source.data) && !isRefusedRef.current(source.data),
+          canDrop: ({ source }) =>
+            isPickDrag<Zone>(source.data) && !isRefusedRef.current(source.data),
           getData: ({ input, element }) =>
             attachClosestEdge(
               { kind: PICK_DROP_ROW, zone: rowDropZone, movieId },

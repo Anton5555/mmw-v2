@@ -17,7 +17,12 @@ export const PICK_DRAG_KIND = 'year-top-movie';
 export const PICK_DROP_ROW = 'year-top-row';
 export const PICK_DROP_ZONE = 'year-top-zone';
 
-export type PickDragData = { kind: typeof PICK_DRAG_KIND; movieId: number; from: DragOrigin };
+/** `Origin` is the editor's list names; the favourites editor passes its own. */
+export type PickDragData<Origin extends string = DragOrigin> = {
+  kind: typeof PICK_DRAG_KIND;
+  movieId: number;
+  from: Origin;
+};
 
 export type PickDropData =
   | { kind: typeof PICK_DROP_ROW; zone: RankedType; movieId: number }
@@ -27,7 +32,9 @@ export type DropPlan =
   | { type: 'remove'; pickType: YearTopPickType }
   | { type: 'place'; pickType: YearTopPickType; position: number; from?: YearTopPickType };
 
-export function isPickDrag(data: Record<string | symbol, unknown>): data is PickDragData {
+export function isPickDrag<Origin extends string = DragOrigin>(
+  data: Record<string | symbol, unknown>
+): data is PickDragData<Origin> {
   return data.kind === PICK_DRAG_KIND && typeof data.movieId === 'number';
 }
 

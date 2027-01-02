@@ -62,6 +62,20 @@ describe('Vistas block', () => {
     expect(render(NO_SEEN, true)).toContain('Todavía no hay nada tuyo');
   });
 
+  it('drops the own-profile empty text when there are favourites', () => {
+    const html = renderToStaticMarkup(
+      <MemberSections
+        profile={EMPTY_PROFILE}
+        memberId="u1"
+        seen={NO_SEEN}
+        isOwn
+        hasFavorites
+        now={new Date('2027-01-01T00:00:00Z')}
+      />
+    );
+    expect(html).toBe('');
+  });
+
   it('counts as content for the own-profile empty state', () => {
     expect(render(SEEN, true)).not.toContain('Todavía no hay nada tuyo');
   });

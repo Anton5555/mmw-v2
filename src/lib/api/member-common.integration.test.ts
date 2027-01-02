@@ -78,6 +78,23 @@ describe('getMemberCommon', () => {
     expect(missing).toEqual([]);
   });
 
+  it('drops the viewer’s own favourites from "Te faltan", in either list', async () => {
+    const [me, them] = [await createMember(), await createMember()];
+    const [podium, runnerUp, other] = await createMovies(3);
+    for (const movie of [podium, runnerUp, other]) await them.mam(movie.id);
+    await prisma.memberFavorite.createMany({
+      data: [
+        { userId: me.id, movieId: podium.id, list: 'PODIUM', position: 1 },
+        { userId: me.id, movieId: runnerUp.id, list: 'RUNNER_UP', position: 1 },
+      ],
+    });
+
+    const { shared, missing } = await getMemberCommon(me.id, them.id);
+
+    expect(ids(missing)).toEqual([other.id]);
+    expect(shared).toEqual([]);
+  });
+
   it('never shows unpublished years or drafts, for either member', async () => {
     const [me, them] = [await createMember(), await createMember()];
     const [openShared, closedTheirs, openMine, draft] = await createMovies(4);
