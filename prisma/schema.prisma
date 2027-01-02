@@ -66,6 +66,7 @@ model Movie {
   yearTopPicks         YearTopPick[]
   yearTopDrafts        YearTopDraft[]
   yearTopStats         YearTopMovieStats[]
+  memberFavorites      MemberFavorite[]
   oscarNominees        OscarNominee[]
   genres               MovieGenre[]
   directors            MovieDirector[]
@@ -195,6 +196,7 @@ model User {
   MamParticipant      MamParticipant?
   yearTopParticipants     YearTopParticipant[]
   yearTopDrafts           YearTopDraft[]
+  memberFavorites         MemberFavorite[]
   oscarBallots            OscarBallot[]
   imdbLtaNominationList   ImdbLtaNominationList?
   imdbLtaNominations      ImdbLtaNomination[]
@@ -379,6 +381,30 @@ model DailyRecommendation {
   movie       Movie?          @relation(fields: [movieId], references: [id], onDelete: Cascade)
   list        List?           @relation(fields: [listId], references: [id], onDelete: Cascade)
   participant MamParticipant? @relation(fields: [participantId], references: [id], onDelete: Cascade)
+}
+
+/// PODIUM is the ranked all-time top 3; RUNNER_UP is "Casi entran", up to 5.
+enum MemberFavoriteList {
+  PODIUM
+  RUNNER_UP
+}
+
+model MemberFavorite {
+  id        Int                @id @default(autoincrement())
+  userId    String
+  movieId   Int
+  list      MemberFavoriteList
+  /// 1-based rank inside its list.
+  position  Int
+  /// Shown only while the movie is on the podium.
+  note      String?
+  createdAt DateTime           @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, movieId])
+  @@index([movieId])
 }
 
 enum YearTopSeasonStatus {

@@ -6,10 +6,12 @@ import {
   PageSkeleton,
 } from '@/components/shared/page-skeletons';
 import { getPublicPicks } from '@/lib/api/member-common';
+import { getMemberFavorites } from '@/lib/api/member-favorites';
 import { getMemberProfile, resolveMemberParam } from '@/lib/api/member-profile';
 import { getSeenProgress } from '@/lib/api/movie-seen';
 import { requireSession } from '@/lib/require-session';
 import { MemberCommon, MemberCommonSkeleton } from './_components/member-common';
+import { MemberFavorites } from './_components/member-favorites';
 import { MemberHeader } from './_components/member-header';
 import { MemberSections } from './_components/member-sections';
 
@@ -56,8 +58,9 @@ async function MemberPageContent({
 
   const { member } = resolution;
   const isOwn = session.user.id === member.id;
-  const [profile, seen, picks] = await Promise.all([
+  const [profile, favorites, seen, picks] = await Promise.all([
     getMemberProfile(member.id),
+    getMemberFavorites(member.id),
     getSeenProgress(member.id),
     isOwn ? [] : getPublicPicks(member.id),
   ]);
@@ -71,6 +74,7 @@ async function MemberPageContent({
           isOwn={isOwn}
           user={isOwn ? session.user : null}
         />
+        <MemberFavorites favorites={favorites} isOwn={isOwn} />
         {picks.length > 0 && (
           <Suspense fallback={<MemberCommonSkeleton />}>
             <MemberCommon memberId={member.id} name={member.name} />
@@ -81,6 +85,7 @@ async function MemberPageContent({
           memberId={member.id}
           seen={seen}
           isOwn={isOwn}
+          hasFavorites={favorites.podium.length + favorites.runnersUp.length > 0}
           now={new Date()}
         />
       </div>
