@@ -6,7 +6,7 @@ vi.mock('./utils/emails', () => ({
   sendVerificationEmail: vi.fn(),
 }));
 
-import { auth, blockClientImage, requirePasskeyVerification } from './auth';
+import { auth, blockClientImage } from './auth';
 
 describe('auth rate limiting', () => {
   it('excludes /get-session from rate limiting', () => {
@@ -41,22 +41,11 @@ describe('passkeys', () => {
     afterVerification?: (data: unknown) => unknown;
   };
 
-  type Authentication = { afterVerification?: (data: unknown) => unknown };
-
-  const options = () => {
+  const registration = () => {
     const plugin = auth.options.plugins.find((entry) => entry.id === 'passkey');
-    return (
-      plugin as unknown as {
-        options: { registration?: Registration; authentication?: Authentication };
-      }
-    ).options;
+    return (plugin as unknown as { options: { registration?: Registration } }).options
+      .registration;
   };
-  const registration = () => options().registration;
-
-  const verified = (userVerified: boolean, context: string | null = null) => ({
-    verification: { registrationInfo: { userVerified } },
-    context,
-  });
 
   it('only adds a passkey to the signed-in account, never creating one', () => {
     expect(registration()?.requireSession ?? true).toBe(true);
@@ -68,47 +57,11 @@ describe('passkeys', () => {
     expect((auth.options.session as { freshAge?: number }).freshAge).toBeUndefined();
   });
 
-  it('refuses a registration without fingerprint, face or PIN', () => {
-    expect(() => registration()?.afterVerification?.(verified(false))).toThrow();
-  });
-
-  it('refuses a sign-in without fingerprint, face or PIN', () => {
-    const after = options().authentication!.afterVerification!;
-    const signIn = (userVerified: boolean) => ({
-      verification: { authenticationInfo: { userVerified } },
-    });
-    expect(() => after(signIn(false))).toThrow();
-    expect(() => after(signIn(true))).not.toThrow();
-  });
-
   it('names the passkey after the device, and only with a known name', () => {
     const after = registration()!.afterVerification!;
-    expect(after(verified(true, 'Android'))).toEqual({ name: 'Android' });
-    expect(after(verified(true, '<b>x</b>'))).toEqual({ name: 'Dispositivo' });
-    expect(after(verified(true))).toEqual({ name: 'Dispositivo' });
-  });
-});
-
-describe('requirePasskeyVerification', () => {
-  const run = (path: string, returned: unknown) =>
-    (requirePasskeyVerification as unknown as (c: unknown) => Promise<unknown>)({
-      path,
-      context: { returned },
-    });
-  const options = { challenge: 'abc', rpId: 'localhost', userVerification: 'preferred' };
-
-  it('asks for the fingerprint, face or PIN at sign-in', async () => {
-    await expect(run('/passkey/generate-authenticate-options', options)).resolves.toEqual({
-      ...options,
-      userVerification: 'required',
-    });
-  });
-
-  it('leaves an error and other endpoints alone', async () => {
-    await expect(
-      run('/passkey/generate-authenticate-options', new Error('nope'))
-    ).resolves.toBeUndefined();
-    await expect(run('/passkey/generate-register-options', options)).resolves.toBeUndefined();
+    expect(after({ context: 'Android' })).toEqual({ name: 'Android' });
+    expect(after({ context: '<b>x</b>' })).toEqual({ name: 'Dispositivo' });
+    expect(after({ context: null })).toEqual({ name: 'Dispositivo' });
   });
 });
 

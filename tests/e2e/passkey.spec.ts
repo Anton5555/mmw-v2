@@ -1,5 +1,5 @@
 /** Passkeys with a simulated fingerprint reader (Chromium's virtual authenticator). */
-import type { BrowserContext, Page, TestInfo } from '@playwright/test';
+import type { BrowserContext, Page, Response, TestInfo } from '@playwright/test';
 import { Client } from 'pg';
 import { MEMBERS, PASSWORD } from './data';
 import {
@@ -23,21 +23,54 @@ async function query(sql: string, values: unknown[]) {
   }
 }
 
-/** A fingerprint reader that always accepts. */
+/** A fingerprint reader that always accepts, until a test says otherwise. */
 async function addReader(page: Page) {
   const session = await page.context().newCDPSession(page);
   await session.send('WebAuthn.enable');
-  await session.send('WebAuthn.addVirtualAuthenticator', {
-    options: {
-      protocol: 'ctap2',
-      transport: 'internal',
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
+  const options = {
+    protocol: 'ctap2',
+    transport: 'internal',
+    hasResidentKey: true,
+    hasUserVerification: true,
+    isUserVerified: true,
+    automaticPresenceSimulation: true,
+  } as const;
+  const { authenticatorId } = await session.send('WebAuthn.addVirtualAuthenticator', { options });
+  return {
+    stopVerifying: () =>
+      session.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified: false }),
+    /** Chromium makes no passkey on a reader that has verification and fails it. */
+    async replaceWithOneThatCannotVerify() {
+      await session.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId });
+      await session.send('WebAuthn.addVirtualAuthenticator', {
+        options: { ...options, hasUserVerification: false, isUserVerified: false },
+      });
     },
+  };
+}
+
+/**
+ * Changes the options on their way to the page, as an attacker would: asked for
+ * `required`, Chromium itself stops an unverified answer before it is sent.
+ */
+async function tamper(page: Page, endpoint: string, change: object) {
+  await page.route(`**/api/auth/passkey/${endpoint}*`, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), ...change } });
   });
 }
+
+const answerTo = (page: Page, endpoint: string) =>
+  page.waitForResponse((response) => response.url().endsWith(`/api/auth/passkey/${endpoint}`));
+
+/** The code tells this refusal from others with the same status, such as a lost challenge. */
+async function expectRefused(answer: Response, code: string) {
+  expect(answer.status()).toBe(400);
+  expect(await answer.json()).toMatchObject({ code });
+}
+
+const count = async (table: 'passkey' | 'session') =>
+  (await query(`SELECT 1 FROM "${table}" WHERE "userId" = $1`, [MEMBER.id])).rowCount;
 
 async function signInWithPassword(context: BrowserContext, testInfo: TestInfo) {
   const url = serverUrl('yearEnd');
@@ -73,20 +106,23 @@ async function signOut(page: Page) {
   await expect(page).toHaveURL(/\/$|\/sign-in$/);
 }
 
-/** Without the email field's offer, only the button can start the prompt. */
 async function useButton(page: Page) {
-  await page.addInitScript(() => {
-    window.PublicKeyCredential.isConditionalMediationAvailable = async () => false;
-  });
   await page.goto('/sign-in');
   await (await hydrated(page.getByRole('button', { name: 'Entrar con huella' }))).click();
 }
 
 test.use({ server: 'yearEnd', member: null });
 
+let reader: Awaited<ReturnType<typeof addReader>>;
+
 test.beforeEach(async ({ page }, testInfo) => {
   await page.setExtraHTTPHeaders(clientIp(testInfo));
-  await addReader(page);
+  reader = await addReader(page);
+  // Without the email field's offer, only the button can start the prompt. Set
+  // before the first load: signing out reaches /sign-in without a new one.
+  await page.addInitScript(() => {
+    window.PublicKeyCredential.isConditionalMediationAvailable = async () => false;
+  });
 });
 
 // Other tests share the database: leave the member as seeded.
@@ -105,6 +141,30 @@ test.describe('signing out', () => {
     await useButton(page);
     await expect(page).toHaveURL(/\/home$/);
     await expect(account(page)).toBeVisible();
+  });
+
+  test.describe('from a device that did not verify the person', () => {
+    test.use({
+      refused: { status: 400, path: '/api/auth/passkey/verify-authentication' },
+    });
+
+    test('the sign-in is refused', async ({ page, context }, testInfo) => {
+      await signInWithPassword(context, testInfo);
+      await addPasskey(page);
+      await signOut(page);
+      await reader.stopVerifying();
+      await tamper(page, 'generate-authenticate-options', { userVerification: 'discouraged' });
+      const sessions = await count('session');
+
+      const answer = answerTo(page, 'verify-authentication');
+      await useButton(page);
+      await expectRefused(await answer, 'AUTHENTICATION_FAILED');
+      await expect(
+        page.getByText('No pudimos entrar con tu huella. Probá de nuevo.')
+      ).toBeVisible();
+      await expect(page).toHaveURL(/\/sign-in$/);
+      expect(await count('session')).toBe(sessions);
+    });
   });
 
   test.describe('after deleting it', () => {
@@ -129,6 +189,27 @@ test.describe('signing out', () => {
   });
 });
 
+test.describe('a device that did not verify the person', () => {
+  test.use({
+    refused: { status: 400, path: '/api/auth/passkey/verify-registration' },
+  });
+
+  test('cannot add a passkey', async ({ page, context }, testInfo) => {
+    await signInWithPassword(context, testInfo);
+    await reader.replaceWithOneThatCannotVerify();
+    await tamper(page, 'generate-register-options', {
+      authenticatorSelection: { residentKey: 'required', userVerification: 'discouraged' },
+    });
+
+    const settings = await openSettings(page);
+    const answer = answerTo(page, 'verify-registration');
+    await settings.getByRole('button', { name: 'Agregar este dispositivo' }).click();
+    await expectRefused(await answer, 'FAILED_TO_VERIFY_REGISTRATION');
+    await expect(page.getByText('No pudimos agregar la huella. Probá de nuevo.')).toBeVisible();
+    expect(await count('passkey')).toBe(0);
+  });
+});
+
 test.describe('an old session', () => {
   test.use({
     signsOut: true,
@@ -146,8 +227,6 @@ test.describe('an old session', () => {
       [token]
     );
     expect(aged.rowCount).toBe(1);
-    // The five minute cache still has the old date.
-    await context.clearCookies({ name: 'better-auth.session_data' });
 
     const settings = await openSettings(page);
     await settings.getByRole('button', { name: 'Agregar este dispositivo' }).click();

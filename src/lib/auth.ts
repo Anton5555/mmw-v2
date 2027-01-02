@@ -33,46 +33,14 @@ export const blockClientImage = createAuthMiddleware(async (ctx) => {
   }
 });
 
-/**
- * The plugin asks for `userVerification: 'preferred'` at sign-in, which lets a
- * device skip it, and the answer is then refused. Ask for it instead. The
- * endpoint's challenge cookie is kept: only the body is replaced.
- */
-export const requirePasskeyVerification = createAuthMiddleware(async (ctx) => {
-  if (ctx.path !== '/passkey/generate-authenticate-options') return;
-  const options = ctx.context.returned;
-  // An error has no challenge.
-  if (!options || typeof options !== 'object' || !('challenge' in options)) return;
-  return { ...options, userVerification: 'required' };
-});
-
 // Registration stays tied to a session (the plugin's default): a passkey never
 // creates an account, so sign-up keeps its VIP gate.
 const passkeys = passkey({
   ...getPasskeyOptions(env.NEXT_PUBLIC_APP_URL),
   registration: {
-    // The plugin itself accepts a registration without user verification.
-    afterVerification: ({ verification, context }) => {
-      if (!verification.registrationInfo?.userVerified) {
-        throw new APIError('BAD_REQUEST', {
-          message: 'Falta la huella, la cara o el PIN.',
-        });
-      }
-      // The client sends the device's name as `context`: its `name` option
-      // would also replace the email in the device's passkey picker.
-      return { name: passkeyDeviceName(context) };
-    },
-  },
-  authentication: {
-    // Nor does the plugin check it at sign-in: a stolen security key alone
-    // must not be enough.
-    afterVerification: ({ verification }) => {
-      if (!verification.authenticationInfo.userVerified) {
-        throw new APIError('UNAUTHORIZED', {
-          message: 'Falta la huella, la cara o el PIN.',
-        });
-      }
-    },
+    // The client sends the device's name as `context`: its `name` option would
+    // also replace the email in the device's passkey picker.
+    afterVerification: ({ context }) => ({ name: passkeyDeviceName(context) }),
   },
 });
 
@@ -156,7 +124,7 @@ export const auth = betterAuth({
       '/passkey/verify-authentication': { window: 60, max: 5 },
     },
   },
-  hooks: { before: blockClientImage, after: requirePasskeyVerification },
+  hooks: { before: blockClientImage },
   secret: env.BETTER_AUTH_SECRET,
   baseURL: getAuthBaseURL(process.env.VERCEL_ENV, env.NEXT_PUBLIC_APP_URL),
   plugins: [admin(), ...getPasskeyPlugins(process.env.VERCEL_ENV, passkeys)],

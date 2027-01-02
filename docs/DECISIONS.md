@@ -256,7 +256,7 @@ The email form has a checkbox "Mantener la sesión iniciada", ticked by default.
 **Verified.** "Sign in with fingerprint" is a passkey (`@better-auth/passkey`) that replaces the password or Google at sign-in (#253). A lock when the app opens was rejected: sessions last 90 days, so it would add friction without adding security, as the session cookie stays valid behind it.
 
 - **Adding needs a sign-in from the last 24 hours** (Better Auth's default `freshAge`). A passkey is a new, lasting way into the account, so an old or forgotten session must not be able to create one. Most sessions are older, so the profile asks to sign in again instead of failing.
-- **Adding and signing in require user verification** (fingerprint, face or PIN), so a stolen security key is not enough alone. The plugin does not check that it happened, and at sign-in asks for it only as "preferred", so we make sign-in ask for it (`requirePasskeyVerification`) and check both answers on the server.
+- **Adding and signing in require user verification** (fingerprint, face or PIN), so a stolen security key is not enough alone. The plugin checks it on the server since 1.7.16 because we pass `userVerification: 'required'` (`getPasskeyOptions`), so removing that line turns the check off. Before that we checked both answers ourselves; that code was removed (the user's decision). The browser tests cover both refusals.
 - **Hidden on previews,** like Google: a passkey belongs to one hostname and each preview has its own.
 - **The production hostname is now fixed in practice.** The `rpID` is the hostname of `NEXT_PUBLIC_APP_URL`. Changing it makes every saved passkey useless, and members would have to add them again.
 
