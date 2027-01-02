@@ -1,7 +1,8 @@
 import * as Sentry from '@sentry/nextjs';
+import { UnrecognizedActionError } from 'next/dist/client/components/unrecognized-action-error';
 import { toast } from 'sonner';
 import { describe, expect, it, vi } from 'vitest';
-import { runAction } from './run-action';
+import { NEW_VERSION_ERROR, runAction } from './run-action';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
@@ -37,5 +38,19 @@ describe('runAction', () => {
     expect(result).toBeNull();
     expect(Sentry.captureException).toHaveBeenCalledWith(error);
     expect(toast.error).toHaveBeenCalledWith('No se pudo conectar. Probá de nuevo.');
+  });
+
+  it('offers a reload when the page is from an older deploy', async () => {
+    const error = new UnrecognizedActionError('not found');
+    const result = await runAction(Promise.reject(error));
+    expect(result).toBeNull();
+    expect(Sentry.captureException).toHaveBeenCalledWith(error);
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+      NEW_VERSION_ERROR,
+      expect.objectContaining({
+        duration: Number.POSITIVE_INFINITY,
+        action: expect.objectContaining({ label: 'Recargar' }),
+      })
+    );
   });
 });

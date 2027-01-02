@@ -163,7 +163,7 @@ async function ParticipantPageContent({
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-4">
+            <div className="isolate grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-4">
               {moviesWithPicks.map(({ movie, userPick }) => (
                 <SelectableCard
                   key={movie.id}
