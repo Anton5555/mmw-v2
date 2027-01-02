@@ -1,3 +1,5 @@
+import type { PasskeyOptions } from '@better-auth/passkey';
+
 /** Preview hosts of this Vercel project: `mmw-v2-<hash|git-branch>-<team>.vercel.app`. */
 const PREVIEW_HOST_PATTERN = 'mmw-v2-*-anton-martinezs-projects.vercel.app';
 
@@ -34,17 +36,18 @@ export function getSocialProviders<T extends object>(
  * A passkey only works on the hostname it was made for, so changing the app
  * URL's hostname makes every saved one useless. It must be discoverable
  * (sign-in asks for no email) and adding one requires the fingerprint, face or
- * device PIN.
+ * device PIN: `userVerification: 'required'` is what makes the plugin check it,
+ * both when adding and at sign-in.
  */
 export function getPasskeyOptions(appUrl: string) {
   return {
     rpID: new URL(appUrl).hostname,
     rpName: 'El VIP de MM',
     authenticatorSelection: {
-      residentKey: 'required' as const,
-      userVerification: 'required' as const,
+      residentKey: 'required',
+      userVerification: 'required',
     },
-  };
+  } satisfies PasskeyOptions;
 }
 
 /** Every preview has its own hostname, so previews have no passkeys. */
