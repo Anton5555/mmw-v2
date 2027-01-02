@@ -10,8 +10,20 @@ import {
 import { serverAction } from '@/lib/errors';
 import { requireUser } from '@/lib/auth-guards';
 
+const loadedIdsSchema = z
+  .array(z.number().int().positive().max(2_147_483_647)) // INT4 max
+  .max(5000);
+
+/**
+ * The next movies of a list: those the grid does not have yet. It takes the
+ * loaded ids and no `skip`, which the client could not keep right: marking or
+ * removing movies changes what is left before it hears of it.
+ */
 export const loadMoreMoviesAction = async (
-  input: ListMoviesInput & { hideSeen?: boolean }
+  input: Omit<ListMoviesInput, 'skip' | 'excludeMovieIds'> & {
+    hideSeen?: boolean;
+    loadedIds: number[];
+  }
 ) =>
   serverAction(
     {
@@ -21,15 +33,15 @@ export const loadMoreMoviesAction = async (
     async () => {
       const session = await requireUser();
 
-      const { hideSeen: rawHideSeen, ...rest } = input;
+      const { hideSeen: rawHideSeen, loadedIds: rawLoadedIds, ...rest } = input;
       const hideSeen = z.boolean().optional().parse(rawHideSeen);
-      const excludeMovieIds = hideSeen
-        ? await getSeenMovieIds(session.user.id)
-        : undefined;
+      const loadedIds = loadedIdsSchema.parse(rawLoadedIds);
+      const seenIds = hideSeen ? await getSeenMovieIds(session.user.id) : [];
 
       return await getListMovies({
         ...listMoviesSchema.parse(rest),
-        excludeMovieIds,
+        skip: 0,
+        excludeMovieIds: [...loadedIds, ...seenIds],
       });
     }
   );

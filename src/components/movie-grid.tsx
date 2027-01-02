@@ -8,6 +8,10 @@ import { memberHref } from '@/lib/users/member-href';
 import { runAction } from '@/lib/run-action';
 import { useInView } from 'react-intersection-observer';
 import { FocusCards } from './ui/focus-cards';
+import {
+  SeenSelectionButton,
+  SeenSelectionProvider,
+} from './movie/seen-selection';
 import { loadMoreMoviesAction } from '@/lib/actions/lists/load-more-movies';
 import { removeListMovieAction } from '@/lib/actions/lists/remove-list-movie';
 import { canRemoveMovie } from '@/lib/lists/permissions';
@@ -53,6 +57,11 @@ export function MovieGrid({
   const router = useRouter();
   const [movies, setMovies] = useState(initialMovies);
   const seenSet = new Set(seenIds);
+  // A movie marked past the first page stays in state (a first-page one remounts
+  // the grid), so hide it here.
+  const shownMovies = hideSeen
+    ? movies.filter((m) => !seenSet.has(m.id))
+    : movies;
   const [removingId, setRemovingId] = useState<number | null>(null);
 
   const handleRemove = async (movieId: number) => {
@@ -117,17 +126,21 @@ export function MovieGrid({
   const [isLoading, setIsLoading] = useState(false);
 
   const { ref, inView } = useInView();
+  // A failed load waits for the sentinel to come back, or it would retry without
+  // end.
+  const [failed, setFailed] = useState(false);
+  if (failed && !inView) setFailed(false);
 
   useEffect(() => {
     const loadMore = async () => {
-      if (isLoading || !hasMore) return;
+      if (isLoading || !hasMore || failed) return;
 
       setIsLoading(true);
 
       try {
         const result = await loadMoreMoviesAction({
           listId,
-          skip: movies.length,
+          loadedIds: movies.map((m) => m.id),
           take: ITEMS_PER_PAGE,
           title,
           filters,
@@ -136,16 +149,22 @@ export function MovieGrid({
 
         if (!result.ok) {
           console.error('Failed to load more movies:', result.error);
+          setFailed(true);
           return;
         }
 
         const newMovies = result.movies;
         if (Array.isArray(newMovies)) {
-          setMovies((prev) => [...prev, ...newMovies]);
-          setHasMore(!!result.hasMore);
+          setMovies((prev) => {
+            const have = new Set(prev.map((m) => m.id));
+            return [...prev, ...newMovies.filter((m) => !have.has(m.id))];
+          });
+          // An empty page must not be asked for again.
+          setHasMore(!!result.hasMore && newMovies.length > 0);
         }
       } catch (error) {
         console.error('Failed to load more movies:', error);
+        setFailed(true);
       } finally {
         setIsLoading(false);
       }
@@ -154,12 +173,20 @@ export function MovieGrid({
     if (inView) {
       loadMore();
     }
-  }, [inView, hasMore, isLoading, listId, movies.length, title, filters, hideSeen]);
+  }, [inView, hasMore, isLoading, failed, listId, movies, title, filters, hideSeen]);
 
   return (
-    <>
+    <SeenSelectionProvider
+      movies={shownMovies.map((movie) => ({
+        id: movie.id,
+        seen: seenSet.has(movie.id),
+      }))}
+    >
+      <div className="mb-4 flex justify-end">
+        <SeenSelectionButton />
+      </div>
       <FocusCards
-        cards={movies.map((movie) => ({
+        cards={shownMovies.map((movie) => ({
           id: movie.id,
           title:
             movie.originalLanguage === 'es' ? movie.originalTitle : movie.title,
@@ -175,6 +202,6 @@ export function MovieGrid({
           {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
         </div>
       )}
-    </>
+    </SeenSelectionProvider>
   );
 }

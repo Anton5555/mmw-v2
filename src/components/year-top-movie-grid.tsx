@@ -3,6 +3,13 @@ import { YearTopMovieCard } from '@/components/year-top-movie-card';
 import { YearTopPagination } from '@/components/year-top-pagination';
 import { Film } from 'lucide-react';
 import { YearTopPickType } from '@generated/prisma/client';
+import { requireSession } from '@/lib/require-session';
+import { getSeenMovieIds } from '@/lib/api/movie-seen';
+import {
+  SelectableCard,
+  SeenSelectionButton,
+  SeenSelectionProvider,
+} from '@/components/movie/seen-selection';
 
 interface YearTopMovieGridProps {
   searchParams: {
@@ -17,6 +24,8 @@ interface YearTopMovieGridProps {
 }
 
 export async function YearTopMovieGrid({ searchParams }: YearTopMovieGridProps) {
+  const session = await requireSession();
+
   // Convert participants array to comma-separated string for API
   const participantsString =
     searchParams.participants.length > 0
@@ -37,15 +46,20 @@ export async function YearTopMovieGrid({ searchParams }: YearTopMovieGridProps) 
     );
   }
 
-  const { movies, pagination } = await getYearTopMovies({
-    year: searchParams.year,
-    pickType: pickType as YearTopPickType | 'BEST_AND_WORST',
-    title: searchParams.title || undefined,
-    imdb: searchParams.imdb || undefined,
-    participants: participantsString,
-    page: searchParams.page,
-    limit: searchParams.limit,
-  });
+  // The member's seen marks are read apart: the movie query is cached for all.
+  const [{ movies, pagination }, seenIds] = await Promise.all([
+    getYearTopMovies({
+      year: searchParams.year,
+      pickType: pickType as YearTopPickType | 'BEST_AND_WORST',
+      title: searchParams.title || undefined,
+      imdb: searchParams.imdb || undefined,
+      participants: participantsString,
+      page: searchParams.page,
+      limit: searchParams.limit,
+    }),
+    getSeenMovieIds(session.user.id),
+  ]);
+  const seenSet = new Set(seenIds);
 
   if (movies.length === 0) {
     return (
@@ -67,23 +81,39 @@ export async function YearTopMovieGrid({ searchParams }: YearTopMovieGridProps) 
   });
   
   return (
-    <>
+    <SeenSelectionProvider
+      movies={validMovies.map((movie) => ({
+        id: movie.id,
+        seen: seenSet.has(movie.id),
+      }))}
+    >
       {/* Results Count */}
-      <div className="mb-6">
+      <div className="mb-6 flex items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">
           Mostrando {validMovies.length} de {pagination.totalCount} películas
         </p>
+        <SeenSelectionButton />
       </div>
 
       {/* Movie Grid */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 gap-y-5">
         {validMovies.map((movie) => (
           <div key={movie.id} className="h-full">
-            <YearTopMovieCard
-              movie={movie}
-              totalPoints={movie.totalPoints}
-              pickType={pickType as YearTopPickType | 'BEST_AND_WORST'}
-            />
+            <SelectableCard
+              movieId={movie.id}
+              title={
+                movie.originalLanguage === 'es'
+                  ? movie.originalTitle
+                  : movie.title
+              }
+            >
+              <YearTopMovieCard
+                movie={movie}
+                totalPoints={movie.totalPoints}
+                pickType={pickType as YearTopPickType | 'BEST_AND_WORST'}
+                seen={seenSet.has(movie.id)}
+              />
+            </SelectableCard>
           </div>
         ))}
       </div>
@@ -95,6 +125,6 @@ export async function YearTopMovieGrid({ searchParams }: YearTopMovieGridProps) 
         hasPrevPage={pagination.hasPrevPage}
         hasNextPage={pagination.hasNextPage}
       />
-    </>
+    </SeenSelectionProvider>
   );
 }

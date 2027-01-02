@@ -6,6 +6,10 @@ import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { SeenCheckButton } from '@/components/movie/seen-check-button';
 import { CardPoster, usePosterCard } from '@/components/movie/poster-card';
+import {
+  SelectableCard,
+  useSeenSelecting,
+} from '@/components/movie/seen-selection';
 
 const SIZES = '(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 20vw';
 
@@ -113,6 +117,8 @@ export function FocusCards({
   className?: string;
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
+  // No hover dimming while picking movies.
+  const selecting = useSeenSelecting();
 
   return (
     <div
@@ -123,16 +129,18 @@ export function FocusCards({
     >
       {cards.map((card, index) => (
         <div key={card.id} className="group relative min-w-0">
-          <Card
-            card={card}
-            index={index}
-            hovered={hovered}
-            setHovered={setHovered}
-          />
-          {card.seen !== undefined && (
-            <SeenCheckButton movieId={card.id} seen={card.seen} />
-          )}
-          {card.footer}
+          <SelectableCard movieId={card.id} title={card.title}>
+            <Card
+              card={card}
+              index={index}
+              hovered={selecting ? null : hovered}
+              setHovered={setHovered}
+            />
+            {card.seen !== undefined && (
+              <SeenCheckButton movieId={card.id} seen={card.seen} />
+            )}
+            {card.footer}
+          </SelectableCard>
         </div>
       ))}
     </div>

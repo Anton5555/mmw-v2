@@ -102,12 +102,13 @@ A list page can be searched by title and narrowed with the [movie filters](#movi
 
 ## Vistas
 
-A member marks any movie as seen ("La vi" in the movie detail page and sheet, and an eye button on MAM and list poster cards). Unmarking deletes the row (`MovieSeen`, unique per user and movie). Year-top cards, IMDB LTA screens (other than the shared movie detail) and Oscar nominees have no seen control.
+A member marks any movie as seen ("La vi" in the movie detail page and sheet, and an eye button on MAM, list and Top del Año poster cards). Unmarking deletes the row (`MovieSeen`, unique per user and movie). IMDB LTA screens (other than the shared movie detail) and Oscar nominees have no seen control.
 
 - **Private titles, public counts.** A member's seen movie ids are only loaded for that member (`getSeenMovieIds(session.user.id)`). Another member's profile may show counts only (`getSeenProgress`). No API or page returns or lists another member's seen movies, and there is no per-movie "N la vieron".
 - **Separate from IMDB LTA and MAM picks.** Rating or skipping in IMDB LTA does not mark or unmark a movie, no LTA table is read for progress, and a MAM pick does not mark it seen either.
 - **Progress.** Top MAM is movies with `mamTotalPicks > 0` and `mamRank <= 100`; `mamRank` is a dense rank, so ties can make the real denominator more than 100 (the copy then says "del top 100 MAM"). MAM is movies with `mamTotalPicks > 0`. A list counts all its `MovieList` rows, whatever its status.
-- **Filter.** "Ocultar las que vi" (`ocultarVistas`) on the MAM grid and list grid removes the member's own seen movies, resolved on the server from the session.
+- **Several at once.** "Seleccionar" on every MAM grid (main grid, Menciones especiales, participant pages, Mi lista), list grids (any status) and Top del Año grids starts a selection mode. It only marks: unmarking stays one movie at a time. Only movies loaded on screen and not yet seen can be picked ("Seleccionar todas" picks all of those), at most 1000 per save, and the selection does not carry over to another page or filter.
+- **Filter.** "Ocultar las que vi" (`ocultarVistas`) on the MAM grid and list grid removes the member's own seen movies, resolved on the server from the session. A MAM grid page past the last one (as after marking all of it) goes to the last page with results, keeping the filters.
 
 ## Dónde verla
 

@@ -14,6 +14,9 @@ vi.mock('@/lib/actions/movies/get-movie-sheet-data', () => ({
 vi.mock('@/lib/actions/movies/set-movie-seen', () => ({
   setMovieSeenAction: vi.fn(),
 }));
+vi.mock('@/lib/actions/movies/mark-movies-seen', () => ({
+  markMoviesSeenAction: vi.fn(),
+}));
 vi.mock('./movie-detail', () => ({
   MovieDetail: ({ flightSizes }: { flightSizes?: string }) => (
     <p data-flight-sizes={flightSizes}>detalle</p>

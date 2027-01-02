@@ -9,13 +9,16 @@ const FALLBACK_ERROR = 'No se pudo guardar. Probá de nuevo.';
 /**
  * Optimistic seen state for one movie. The local value only counts while the
  * server value it was based on is unchanged; once a refresh brings a new
- * `seen`, the server value wins again.
+ * `seen`, it is dropped.
  */
 export function useSeenMark(movieId: number, seen: boolean) {
   const [local, setLocal] = useState<{ base: boolean; value: boolean } | null>(
     null
   );
   const [pending, startTransition] = useTransition();
+  // Dropped, not just ignored: if the server value later went back to `base` (a
+  // bulk mark after an unmark), a kept local value would apply again.
+  if (local && local.base !== seen) setLocal(null);
   const current = local && local.base === seen ? local.value : seen;
 
   const toggle = () => {
