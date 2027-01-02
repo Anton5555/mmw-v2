@@ -37,7 +37,7 @@
 - Admin-only actions follow the same rule: an admin sees an `AppError` message, never a raw one. Where the detail helps, build it into the `AppError` (a failed Telegram send is `No se pudo enviar a Telegram: <detail>`, `src/lib/utils/telegram-error.ts`), and never include what was sent.
 - `console.warn` does not reach Sentry (only `console.error` is captured). A catch around a Telegram send must not `console.error` a `TelegramSendError` again, because the send already logged it: use `logBackgroundTelegramError` (`src/lib/utils/telegram-error.ts`).
 - Never put action input, a password, the VIP code or a score in an `AppError` message or a log line.
-- Clients call `runAction(action(...), { success })` from `@/lib/run-action`: it toasts the error, returns `null` on failure and reports a rejected call (network) to Sentry. Check `result.ok` yourself where the failure needs custom UI, and keep optimistic rollbacks on a failed result.
+- Clients call `runAction(action(...), { success })` from `@/lib/run-action`: it toasts the error, returns `null` on failure and reports a rejected call (network) to Sentry. A call from a page older than the current deploy gets "Hay una versión nueva. Recargá la página." with a reload button instead, because retrying can't work. Check `result.ok` yourself where the failure needs custom UI, and keep optimistic rollbacks on a failed result.
 - `src/lib/actions/server-actions.guard.test.ts` fails for a `'use server'` export that does not `return serverAction(...)`. The one allowlisted file is `src/app/(auth)/sign-up/actions.ts` (`verifyVipCode` runs before sign-in and returns a plain boolean); a file on the list that already passes fails the test too.
 
 ## Auth

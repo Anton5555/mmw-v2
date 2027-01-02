@@ -77,7 +77,7 @@ export async function SpecialMentionsGrid({
       </div>
 
       {/* Movie Grid */}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 gap-y-5">
+      <div className="isolate grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 gap-y-5">
         {movies.map((movie) => (
           <SelectableCard
             key={movie.id}

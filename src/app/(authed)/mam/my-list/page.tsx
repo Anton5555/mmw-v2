@@ -126,7 +126,7 @@ async function MyListPageContent({ searchParams }: MyListPageProps) {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-4">
+          <div className="isolate grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-4">
             {movies.map((movie) => {
               // Extract user's pick data (should only be one pick per movie for user's list)
               const userPick = movie.picks[0]
